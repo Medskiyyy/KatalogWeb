@@ -750,13 +750,13 @@ function KelirStage({
             backgroundImage: `url(${ASSETS.megaMendung})`,
             backgroundRepeat: "repeat-x",
             backgroundSize: "auto 100%",
-            filter: "brightness(0) blur(1.6px)",
-            opacity: 0.13,
+            filter: "brightness(0) blur(0.8px)",
+            opacity: 0.14,
           }}
         />
       </motion.div>
 
-      {alamLayer(ASSETS.alamJauh, alamJauhX, "bottom-[16svh] h-[34svh]", 0.12, 2.6)}
+      {alamLayer(ASSETS.alamJauh, alamJauhX, "bottom-[16svh] h-[34svh]", 0.13, 1.5)}
 
       <motion.div
         style={enabled ? { y: beringinY } : undefined}
@@ -770,7 +770,7 @@ function KelirStage({
         />
       </motion.div>
 
-      {alamLayer(ASSETS.alamTengah, alamTengahX, "bottom-[7svh] h-[28svh]", 0.17, 1.9)}
+      {alamLayer(ASSETS.alamTengah, alamTengahX, "bottom-[7svh] h-[28svh]", 0.18, 1)}
 
       {enabled && (
         <motion.div
@@ -841,7 +841,7 @@ function KelirStage({
         {simpingan("right", SIMPINGAN_RIGHT)}
       </motion.div>
 
-      {alamLayer(ASSETS.alamDekat, alamDekatX, "bottom-[12px] h-[15svh]", 0.3, 1.2)}
+      {alamLayer(ASSETS.alamDekat, alamDekatX, "bottom-[12px] h-[15svh]", 0.3, 0.6)}
 
       <div
         className="absolute inset-0"
