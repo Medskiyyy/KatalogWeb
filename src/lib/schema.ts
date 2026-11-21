@@ -365,6 +365,11 @@ export const SiteConfigSchema = z.discriminatedUnion("templateId", [
   }),
   z.object({
     ...BaseSiteFields,
+    templateId: z.literal("nikah-wayang-kelir"),
+    data: NikahDataSchema,
+  }),
+  z.object({
+    ...BaseSiteFields,
     templateId: z.literal("nikah-sunda"),
     data: NikahDataSchema,
   }),
@@ -549,6 +554,7 @@ export type NikahSiteConfig = Extract<
       | "nikah-garden"
       | "nikah-minang"
       | "nikah-jawa"
+      | "nikah-wayang-kelir"
       | "nikah-sunda"
       | "nikah-motion"
       | ExtendedNikahTemplateId;
@@ -1401,9 +1407,10 @@ export function createDefaultSiteConfig(
       };
 
     case "nikah-jawa":
+    case "nikah-wayang-kelir":
       return {
         slug: cleanedSlug,
-        templateId: "nikah-jawa",
+        templateId,
         title: "Pawiwahan Bagus & Sekarsari",
         seoDescription: "Undangan pernikahan Pawiwahan Adat Jawa Keraton Bagus dan Sekarsari.",
         createdAt: today,

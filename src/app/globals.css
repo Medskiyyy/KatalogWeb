@@ -5,6 +5,7 @@
   --font-archivo: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-jakarta: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif-editorial: var(--font-cormorant), Georgia, serif;
+  --font-gilda: var(--font-gilda), Georgia, serif;
   --font-handwriting: var(--font-caveat), cursive;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }

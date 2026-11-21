@@ -1,0 +1,130 @@
+{
+  "slug": "satria-ayu",
+  "templateId": "nikah-wayang-kelir",
+  "title": "The Wedding of Satria & Ayu",
+  "seoDescription": "Undangan pernikahan sinematik Adat Jawa Wayang Kelir Satria Pratama dan Ayu Kusumawardani.",
+  "createdAt": "2026-11-21",
+  "orderNote": "Demo resmi Template Undangan Adat Jawa Wayang Sinematik",
+  "musicTrack": "builtin:nikah-jawa",
+  "data": {
+    "bride": {
+      "nickname": "Ayu",
+      "fullName": "Ayu Kusumawardani, S.I.Kom",
+      "parents": "Putri dari Bapak Drs. Hendro Wibowo & Ibu Ratna Dewi",
+      "photoUrl": "/demo/nikah-bride.webp"
+    },
+    "groom": {
+      "nickname": "Satria",
+      "fullName": "Satria Pratama, S.T.",
+      "parents": "Putra dari Bapak H. Bambang Wijaya & Ibu Hj. Siti Aminah",
+      "photoUrl": "/demo/nikah-groom.webp"
+    },
+    "weddingDateIso": "2027-02-07T08:00:00+07:00",
+    "blessingQuote": {
+      "text": "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan-pasangan dari jenismu sendiri, supaya kamu cenderung dan merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.",
+      "source": "QS. Ar-Rum Ayat 21"
+    },
+    "akad": {
+      "dateLabel": "Minggu, 07 Februari 2027",
+      "timeLabel": "08.00 - 10.00 WIB",
+      "venueName": "Pendopo Agung Taman Budaya",
+      "address": "Jl. Pahlawan Kusuma Bangsa No. 14, Yogyakarta",
+      "mapsUrl": "https://maps.google.com/?q=Yogyakarta"
+    },
+    "resepsi": {
+      "dateLabel": "Minggu, 07 Februari 2027",
+      "timeLabel": "11.00 - 15.00 WIB",
+      "venueName": "Pendopo Agung Taman Budaya",
+      "address": "Jl. Pahlawan Kusuma Bangsa No. 14, Yogyakarta",
+      "mapsUrl": "https://maps.google.com/?q=Yogyakarta"
+    },
+    "culturalNote": "Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan acara pernikahan putra-putri kami.",
+    "ceremonyExtras": [
+      {
+        "label": "Prosesi Panggih Adat Jawa",
+        "detail": "Dilaksanakan pukul 10.15 WIB di pelataran pendopo setelah ijab qabul selesai."
+      }
+    ],
+    "storyTimeline": [
+      {
+        "year": "2022",
+        "title": "Awal Pertemuan",
+        "description": "Pertama kali bertemu dalam pameran seni dan pelestarian budaya di Yogyakarta, bermula dari obrolan ringan soal arsitektur pendopo klasik hingga terus bertukar kabar."
+      },
+      {
+        "year": "2025",
+        "title": "Lamaran Keluarga",
+        "description": "Setelah saling mengenal dan melangkah bersama melewati banyak musim, kedua keluarga besar bertemu dalam suasana hangat untuk mengikat janji suci."
+      },
+      {
+        "year": "2027",
+        "title": "Lembaran Baru",
+        "description": "Dengan doa restu orang tua dan sahabat tercinta, kami memantapkan langkah untuk membangun rumah tangga yang penuh kasih, syukur, dan ketenangan."
+      }
+    ],
+    "gallery": [
+      "/demo/nikah-jawa-couple.webp",
+      "/demo/nikah-jawa-venue.webp",
+      "/demo/nikah-gallery-1.webp",
+      "/demo/nikah-gallery-2.webp",
+      "/demo/nikah-gallery-3.webp",
+      "/demo/nikah-gallery-4.webp"
+    ],
+    "digitalEnvelopes": [
+      {
+        "bankName": "BCA",
+        "accountNumber": "5681067206",
+        "accountHolder": "Satria Pratama"
+      },
+      {
+        "bankName": "BRI",
+        "accountNumber": "211301014386506",
+        "accountHolder": "Ayu Kusumawardani"
+      }
+    ],
+    "rsvpWhatsapp": "6281234567890",
+    "dresscode": {
+      "note": "Para tamu disarankan mengenakan busana batik atau kebaya bernuansa sogan cokelat, emas, atau krem gading.",
+      "colors": [
+        {
+          "label": "Sogan Espresso",
+          "hex": "#361A03"
+        },
+        {
+          "label": "Emas Klasik",
+          "hex": "#C0A062"
+        },
+        {
+          "label": "Gading Lembut",
+          "hex": "#FFF5EC"
+        }
+      ]
+    },
+    "giftAddress": {
+      "recipient": "Ayu Kusumawardani (0812-3456-7890)",
+      "address": "Jl. Anggrek Raya Blok C4 No. 12, Kemang Pratama, Bekasi"
+    },
+    "initialPrayers": [
+      {
+        "name": "Bastian",
+        "relation": "Hadir",
+        "message": "Selamat menempuh hidup baru Satria dan Ayu! Lancar terus sampai hari H dan langgeng selamanya."
+      },
+      {
+        "name": "Raka Pratama",
+        "relation": "Hadir",
+        "message": "Keren banget nuansa wayang jawanya, semoga menjadi keluarga sakinah mawaddah warahmah."
+      },
+      {
+        "name": "Nadia Putri",
+        "relation": "Masih Ragu",
+        "message": "Barakallahu lakuma wa baraka alaikuma, insyaAllah usahakan datang pas resepsi ya!"
+      },
+      {
+        "name": "Keluarga H. Wijaya",
+        "relation": "Hadir",
+        "message": "Doa terbaik dari keluarga besar untuk Satria dan Ayu. Semoga selalu dilimpahi berkah dan kebahagiaan."
+      }
+    ]
+  }
+}

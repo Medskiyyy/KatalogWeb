@@ -15,6 +15,7 @@ export type TemplateId =
   | "nikah-garden"
   | "nikah-minang"
   | "nikah-jawa"
+  | "nikah-wayang-kelir"
   | "nikah-sunda"
   | "nikah-motion"
   | ExtendedNikahTemplateId
@@ -95,7 +96,7 @@ export const BRAND = {
       features: [
         "Link undangan pasangan aktif 1 tahun penuh",
         "Nama tamu tampil pribadi di sampul undangan sesuai link sebar",
-        "Pilihan 30 tema: Adat Nusantara, Castle & Garden Floral, hingga Midnight Luxury",
+        "Pilihan 31 tema: Adat Nusantara, Castle & Garden Floral, hingga Midnight Luxury",
         "Amplop digital salin rekening 1 klik dan konfirmasi hadir WhatsApp",
       ],
     },
@@ -421,6 +422,32 @@ export const BRAND = {
         "Prosesi Adat (Siraman, Midodareni, Panggih, dll):",
         "Kisah Singkat, Warna Busana Batik, Rekening & Alamat Kado:",
         "Nomor WhatsApp Konfirmasi Hadir & Foto Prewedding Adat:",
+      ].join("\n"),
+    },
+    {
+      id: "nikah-wayang-kelir",
+      name: "Undangan Adat Jawa Wayang Sinematik",
+      category: "Pernikahan",
+      demoSlug: "satria-ayu",
+      price: 79000,
+      priceLabel: "Rp79.000",
+      thumbnail: "/demo/wayang-cinematic/bg-diorama.webp",
+      tagline:
+        "Layout split-screen diorama Joglo di desktop dengan animasi pembuka layar kelir wayang kulit saat tombol Buka Undangan diklik, bingkai oval, dan kartu amplop ATM.",
+      highlights: [
+        "Animasi layar kelir wayang kulit menyibak ke diorama Pendopo Joglo saat dibuka",
+        "Tampilan split-screen sinematik di desktop + bingkai pil oval & watermark floral",
+        "Galeri lightbox, kartu rekening gaya ATM salin 1 klik, serta RSVP & doa tamu",
+      ],
+      buyerFormTemplate: [
+        "FORMAT ORDER - UNDANGAN ADAT JAWA WAYANG SINEMATIK",
+        "Pilihan Nama Link Web: (contoh: satria-ayu)",
+        "Mempelai Pria (panggilan, nama lengkap, putra dari Bapak/Ibu):",
+        "Mempelai Wanita (panggilan, nama lengkap, putri dari Bapak/Ibu):",
+        "Jadwal Akad Nikah & Resepsi (hari, tanggal, jam, tempat, link Maps):",
+        "Kisah Cinta Singkat & Rekening Amplop Digital:",
+        "Alamat Kirim Kado Fisik & Nomor WA Konfirmasi Hadir:",
+        "Foto Prewedding (kirim 5-6 foto lewat chat/Drive):",
       ].join("\n"),
     },
     {

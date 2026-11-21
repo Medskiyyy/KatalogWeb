@@ -38,6 +38,7 @@ type WeddingSubFilter = "all" | ExtendedNikahGroup;
 const ADAT_BASE_IDS = new Set<TemplateCatalogItem["id"]>([
   "nikah-minang",
   "nikah-jawa",
+  "nikah-wayang-kelir",
   "nikah-sunda",
 ]);
 const ROMANTIC_BASE_IDS = new Set<TemplateCatalogItem["id"]>([
@@ -101,6 +102,7 @@ const HERO_TAB_LABELS: Record<TemplateCatalogItem["id"], string> = {
   "nikah-garden": "Nikah Garden",
   "nikah-minang": "Adat Padang",
   "nikah-jawa": "Adat Jawa",
+  "nikah-wayang-kelir": "Wayang Sinematik",
   "nikah-sunda": "Adat Sunda",
   "nikah-motion": "Motion Bunga",
   ...(Object.fromEntries(
@@ -127,6 +129,7 @@ const STAGE_TINTS: Record<TemplateCatalogItem["id"], string> = {
   "nikah-garden": "#ECF3EE",
   "nikah-minang": "#FAF0EE",
   "nikah-jawa": "#F7F1E5",
+  "nikah-wayang-kelir": "#EFE6DA",
   "nikah-sunda": "#EEF4EF",
   "nikah-motion": "#F4ECE0",
   ...(Object.fromEntries(

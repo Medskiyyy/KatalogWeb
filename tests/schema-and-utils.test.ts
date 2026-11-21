@@ -36,7 +36,7 @@ describe("Demo JSON configs & Zod schema", () => {
       (entry) => entry.isFile() && entry.name.endsWith(".json")
     );
 
-    expect(jsonFiles.length).toBeGreaterThanOrEqual(42);
+    expect(jsonFiles.length).toBeGreaterThanOrEqual(43);
 
     for (const file of jsonFiles) {
       const raw = await fs.readFile(path.join(sitesDir, file.name), "utf-8");
@@ -46,9 +46,9 @@ describe("Demo JSON configs & Zod schema", () => {
     }
   });
 
-  it("creates valid default configs for all 42 template IDs", () => {
+  it("creates valid default configs for all 43 template IDs", () => {
     const templateIds: TemplateId[] = BRAND.templates.map((item) => item.id);
-    expect(BRAND.templates).toHaveLength(42);
+    expect(BRAND.templates).toHaveLength(43);
     for (const templateId of templateIds) {
       const config = createDefaultSiteConfig(templateId, `demo-${templateId}`);
       expect(() => SiteConfigSchema.parse(config)).not.toThrow();

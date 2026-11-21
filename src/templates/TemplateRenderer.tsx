@@ -12,6 +12,7 @@ import { UltahEditorialTemplate } from "@/templates/ultah/UltahEditorialTemplate
 import { NikahGardenTemplate } from "@/templates/nikah/NikahGardenTemplate";
 import { NikahMinangTemplate } from "@/templates/nikah/NikahMinangTemplate";
 import { NikahJawaTemplate } from "@/templates/nikah/NikahJawaTemplate";
+import { NikahWayangTemplate } from "@/templates/nikah/NikahWayangTemplate";
 import { NikahSundaTemplate } from "@/templates/nikah/NikahSundaTemplate";
 import { NikahMotionTemplate } from "@/templates/nikah/NikahMotionTemplate";
 import { NikahThemedTemplate } from "@/templates/nikah/NikahThemedTemplate";
@@ -54,6 +55,8 @@ export function TemplateRenderer({ site, embedded = false }: TemplateRendererPro
       return <NikahMinangTemplate site={site} embedded={embedded} />;
     case "nikah-jawa":
       return <NikahJawaTemplate site={site} embedded={embedded} />;
+    case "nikah-wayang-kelir":
+      return <NikahWayangTemplate site={site} embedded={embedded} />;
     case "nikah-sunda":
       return <NikahSundaTemplate site={site} embedded={embedded} />;
     case "nikah-motion":

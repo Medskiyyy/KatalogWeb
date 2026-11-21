@@ -3,6 +3,7 @@ import {
   Archivo,
   Caveat,
   Cormorant_Garamond,
+  Gilda_Display,
   JetBrains_Mono,
   Onest,
   Plus_Jakarta_Sans,
@@ -33,6 +34,13 @@ const cormorant = Cormorant_Garamond({
   weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
   variable: "--font-cormorant",
+  display: "swap",
+});
+
+const gilda = Gilda_Display({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-gilda",
   display: "swap",
 });
 
@@ -99,7 +107,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${onest.variable} ${archivo.variable} ${jakarta.variable} ${cormorant.variable} ${caveat.variable} ${jetbrainsMono.variable}`}
+      className={`${onest.variable} ${archivo.variable} ${jakarta.variable} ${cormorant.variable} ${gilda.variable} ${caveat.variable} ${jetbrainsMono.variable}`}
     >
       {process.env.NODE_ENV !== "production" ? (
         <head>
