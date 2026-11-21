@@ -433,11 +433,11 @@ export const BRAND = {
       priceLabel: "Rp79.000",
       thumbnail: "/demo/wayang-cinematic/bg-diorama.webp",
       tagline:
-        "Layout split-screen diorama Joglo di desktop dengan animasi pembuka layar kelir wayang kulit saat tombol Buka Undangan diklik, bingkai oval, dan kartu amplop ATM.",
+        "Undangan bernuansa pagelaran wayang kulit: bayangan wayang mempelai bergerak di balik kelir yang disinari lampu blencong, lalu bertemu di akhir undangan.",
       highlights: [
-        "Animasi layar kelir wayang kulit menyibak ke diorama Pendopo Joglo saat dibuka",
-        "Tampilan split-screen sinematik di desktop + bingkai pil oval & watermark floral",
-        "Galeri lightbox, kartu rekening gaya ATM salin 1 klik, serta RSVP & doa tamu",
+        "Pembuka gunungan emas diangkat seperti dalang memulai pertunjukan, diiringi bunyi gong",
+        "Bayangan wayang putra & putri ikut bergerak saat undangan digulir, foto mempelai muncul dari siluet",
+        "Galeri berjajar seperti simpingan wayang, rekening salin 1 klik, serta RSVP & doa tamu",
       ],
       buyerFormTemplate: [
         "FORMAT ORDER - UNDANGAN ADAT JAWA WAYANG SINEMATIK",
