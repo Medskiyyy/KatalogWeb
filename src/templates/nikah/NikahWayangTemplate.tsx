@@ -68,6 +68,19 @@ const ASSETS = {
   gunungan: "/demo/wayang-cinematic/gunungan.webp",
   blencong: "/demo/wayang-cinematic/blencong.webp",
   kelirTexture: "/demo/wayang-cinematic/kelir-texture.webp",
+  alamJauh: "/demo/wayang-cinematic/alam-jauh.webp",
+  alamTengah: "/demo/wayang-cinematic/alam-tengah.webp",
+  alamDekat: "/demo/wayang-cinematic/alam-dekat.webp",
+  megaMendung: "/demo/wayang-cinematic/mega-mendung.webp",
+  burung: "/demo/wayang-cinematic/burung-terbang.webp",
+  beringin: "/demo/wayang-cinematic/pohon-beringin.webp",
+  semar: "/demo/wayang-cinematic/punakawan-semar.webp",
+  gareng: "/demo/wayang-cinematic/punakawan-gareng.webp",
+  petruk: "/demo/wayang-cinematic/punakawan-petruk.webp",
+  bagong: "/demo/wayang-cinematic/punakawan-bagong.webp",
+  kresna: "/demo/wayang-cinematic/simpingan-kresna.webp",
+  bima: "/demo/wayang-cinematic/simpingan-bima.webp",
+  buta: "/demo/wayang-cinematic/simpingan-buta.webp",
 };
 
 const KAWUNG_STRIP =
@@ -96,17 +109,18 @@ const RSVP_OPTIONS = ["Hadir", "Masih Ragu", "Tidak Hadir"] as const;
 
 const SIMPINGAN_HEIGHTS = [300, 236, 276, 220, 292, 248];
 
-const SIMPINGAN_ROW: {
-  src: string;
-  faces: "left" | "right";
-  h: number;
-  offset: number;
-  blur: number;
-}[] = [
-  { src: ASSETS.wayangLeft, faces: "right", h: 40, offset: -16, blur: 2.4 },
-  { src: ASSETS.wayangPutri, faces: "left", h: 34, offset: 1, blur: 2.8 },
-  { src: ASSETS.wayangLeft, faces: "right", h: 30, offset: 14, blur: 3.2 },
-  { src: ASSETS.wayangPutri, faces: "left", h: 25, offset: 25, blur: 3.6 },
+type SimpinganItem = { src: string; h: number; offset: number; blur: number };
+
+const SIMPINGAN_LEFT: SimpinganItem[] = [
+  { src: ASSETS.bima, h: 44, offset: -14, blur: 2.2 },
+  { src: ASSETS.kresna, h: 40, offset: 6, blur: 2.8 },
+  { src: ASSETS.gareng, h: 36, offset: 24, blur: 3.4 },
+];
+
+const SIMPINGAN_RIGHT: SimpinganItem[] = [
+  { src: ASSETS.buta, h: 46, offset: -16, blur: 2.2 },
+  { src: ASSETS.petruk, h: 40, offset: 6, blur: 2.8 },
+  { src: ASSETS.bagong, h: 36, offset: 22, blur: 3.4 },
 ];
 
 function padTwo(value: number): string {
@@ -613,47 +627,87 @@ function KelirStage({
   const kayonY = useTransform(smoothClose, (c) => `${(1 - clamp01(c)) * 55}%`);
   const kayonOpacity = useTransform(smoothClose, [0.35, 1], [0, 0.9]);
 
-  const natureY = useTransform(smoothPage, [0, 1], ["0%", "-7%"]);
-  const simpinganOpacity = useTransform(presence, (v) => 0.24 - 0.08 * v);
+  const alamJauhX = useTransform(smoothPage, (p) => `${-p * 18}%`);
+  const alamTengahX = useTransform(smoothPage, (p) => `${-p * 34}%`);
+  const alamDekatX = useTransform(smoothPage, (p) => `${-p * 55}%`);
+  const alamY = useTransform(smoothPage, [0, 1], ["0%", "-4%"]);
+  const megaX = useTransform(smoothPage, (p) => `${10 - p * 60}%`);
+  const beringinY = useTransform(smoothPage, [0, 1], ["6%", "-6%"]);
+  const simpinganOpacity = useTransform(presence, (v) => 0.26 - 0.08 * v);
   const simpinganY = useTransform(smoothPage, (p) => `${Math.sin(p * 9) * 2}%`);
 
-  const wanderA = useTransform<number, string>([smoothPage, presence], ([p]) => {
+  const birdX = useTransform(smoothPage, (p) => {
+    const f = (p * 3.2) % 1;
+    return `${130 - f * 260}%`;
+  });
+  const birdY = useTransform(smoothPage, (p) => {
+    const f = (p * 3.2) % 1;
+    return `${Math.sin(f * Math.PI * 3) * 18}px`;
+  });
+  const birdOpacity = useTransform<number, number>([smoothPage, presence], ([p, v]) => {
+    const f = (p * 3.2) % 1;
+    return Math.sin(Math.PI * f) * 0.32 * (1 - v * 0.6);
+  });
+
+  const wanderA = useTransform(smoothPage, (p) => {
     const f = (p * 2.4) % 1;
-    return `${-120 + f * 360}%`;
+    return `${-140 + f * 520}%`;
   });
   const wanderAOpacity = useTransform<number, number>([smoothPage, presence], ([p, v]) => {
     const f = (p * 2.4) % 1;
-    return Math.sin(Math.PI * f) * 0.2 * (1 - v);
+    return Math.sin(Math.PI * f) * 0.26 * (1 - v);
   });
-  const wanderB = useTransform<number, string>([smoothPage, presence], ([p]) => {
+  const wanderB = useTransform(smoothPage, (p) => {
     const f = (p * 2.4 + 0.5) % 1;
-    return `${240 - f * 360}%`;
+    return `${380 - f * 520}%`;
   });
   const wanderBOpacity = useTransform<number, number>([smoothPage, presence], ([p, v]) => {
     const f = (p * 2.4 + 0.5) % 1;
-    return Math.sin(Math.PI * f) * 0.2 * (1 - v);
+    return Math.sin(Math.PI * f) * 0.26 * (1 - v);
   });
-  const wanderBob = useTransform(smoothPage, (p) => `${Math.abs(Math.sin(p * 120)) * -3}%`);
+  const wanderBob = useTransform(smoothPage, (p) => `${Math.abs(Math.sin(p * 120)) * -4}%`);
 
-  const simpingan = (side: "left" | "right") =>
-    SIMPINGAN_ROW.map((item, idx) => {
-      const facingIn = side === "left" ? item.faces === "right" : item.faces === "left";
-      return (
-        <img
-          key={`${side}-${idx}`}
-          src={item.src}
-          alt=""
-          className="absolute bottom-[10px] w-auto"
-          style={{
-            height: `${item.h}svh`,
-            [side]: `${item.offset}%`,
-            transform: facingIn ? undefined : "scaleX(-1)",
-            filter: `brightness(0) blur(${item.blur}px)`,
-            zIndex: SIMPINGAN_ROW.length - idx,
-          }}
-        />
-      );
-    });
+  const simpingan = (side: "left" | "right", row: SimpinganItem[]) =>
+    row.map((item, idx) => (
+      <img
+        key={`${side}-${idx}`}
+        src={item.src}
+        alt=""
+        className="absolute bottom-[10px] w-auto"
+        style={{
+          height: `${item.h}svh`,
+          [side]: `${item.offset}%`,
+          transform: side === "right" ? "scaleX(-1)" : undefined,
+          filter: `brightness(0) blur(${item.blur}px)`,
+          zIndex: row.length - idx,
+        }}
+      />
+    ));
+
+  const alamLayer = (
+    src: string,
+    x: MotionValue<string>,
+    className: string,
+    opacity: number,
+    blur: number
+  ) => (
+    <motion.div
+      style={enabled ? { x, y: alamY } : undefined}
+      className={cn("absolute left-0 w-[400%]", className)}
+    >
+      <div
+        className="h-full w-full"
+        style={{
+          backgroundImage: `url(${src})`,
+          backgroundRepeat: "repeat-x",
+          backgroundSize: "auto 100%",
+          backgroundPosition: "left bottom",
+          filter: `brightness(0) blur(${blur}px)`,
+          opacity,
+        }}
+      />
+    </motion.div>
+  );
 
   return (
     <div
@@ -687,20 +741,50 @@ function KelirStage({
       />
 
       <motion.div
-        style={enabled ? { y: natureY, scale: 1.14 } : { scale: 1.14 }}
-        className="absolute inset-0 origin-bottom"
+        style={enabled ? { x: megaX } : undefined}
+        className="absolute top-[9%] left-0 h-[13svh] w-[260%]"
       >
-        <img
-          src={ASSETS.diorama}
-          alt=""
-          className="h-full w-full object-cover object-bottom opacity-[0.2] mix-blend-multiply"
+        <div
+          className="h-full w-full"
           style={{
-            filter: "blur(1.5px)",
-            maskImage: "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.55) 30%, #000 70%)",
-            WebkitMaskImage: "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.55) 30%, #000 70%)",
+            backgroundImage: `url(${ASSETS.megaMendung})`,
+            backgroundRepeat: "repeat-x",
+            backgroundSize: "auto 100%",
+            filter: "brightness(0) blur(1.6px)",
+            opacity: 0.13,
           }}
         />
       </motion.div>
+
+      {alamLayer(ASSETS.alamJauh, alamJauhX, "bottom-[16svh] h-[34svh]", 0.12, 2.6)}
+
+      <motion.div
+        style={enabled ? { y: beringinY } : undefined}
+        className="absolute right-[-18%] bottom-[12svh] h-[58svh]"
+      >
+        <img
+          src={ASSETS.beringin}
+          alt=""
+          className="h-full w-auto"
+          style={{ filter: "brightness(0) blur(2.4px)", opacity: 0.13 }}
+        />
+      </motion.div>
+
+      {alamLayer(ASSETS.alamTengah, alamTengahX, "bottom-[7svh] h-[28svh]", 0.17, 1.9)}
+
+      {enabled && (
+        <motion.div
+          style={{ x: birdX, y: birdY, opacity: birdOpacity }}
+          className="absolute top-[22%] left-0 h-[9svh] will-change-transform"
+        >
+          <img
+            src={ASSETS.burung}
+            alt=""
+            className="h-full w-auto -scale-x-100"
+            style={{ filter: "brightness(0) blur(0.8px)" }}
+          />
+        </motion.div>
+      )}
 
       {enabled && (
         <div className="absolute inset-0">
@@ -726,10 +810,10 @@ function KelirStage({
         <>
           <motion.div
             style={{ x: wanderA, y: wanderBob, opacity: wanderAOpacity }}
-            className="absolute bottom-[6svh] left-0 h-[70svh] will-change-transform"
+            className="absolute bottom-[6svh] left-0 h-[58svh] will-change-transform"
           >
             <img
-              src={ASSETS.wayangLeft}
+              src={ASSETS.semar}
               alt=""
               className="h-full w-auto"
               style={{ filter: "brightness(0) blur(5px)" }}
@@ -737,12 +821,12 @@ function KelirStage({
           </motion.div>
           <motion.div
             style={{ x: wanderB, y: wanderBob, opacity: wanderBOpacity }}
-            className="absolute bottom-[10svh] left-0 h-[64svh] will-change-transform"
+            className="absolute bottom-[8svh] left-0 h-[54svh] will-change-transform"
           >
             <img
-              src={ASSETS.wayangPutri}
+              src={ASSETS.bagong}
               alt=""
-              className="h-full w-auto"
+              className="h-full w-auto -scale-x-100"
               style={{ filter: "brightness(0) blur(5px)" }}
             />
           </motion.div>
@@ -753,9 +837,11 @@ function KelirStage({
         style={enabled ? { opacity: simpinganOpacity, y: simpinganY } : { opacity: 0.2 }}
         className="absolute inset-0"
       >
-        {simpingan("left")}
-        {simpingan("right")}
+        {simpingan("left", SIMPINGAN_LEFT)}
+        {simpingan("right", SIMPINGAN_RIGHT)}
       </motion.div>
+
+      {alamLayer(ASSETS.alamDekat, alamDekatX, "bottom-[12px] h-[15svh]", 0.3, 1.2)}
 
       <div
         className="absolute inset-0"
