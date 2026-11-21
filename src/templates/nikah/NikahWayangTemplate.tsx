@@ -13,6 +13,7 @@ import {
   motion,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
 } from "motion/react";
 import {
@@ -54,8 +55,21 @@ interface WishEntry {
   message: string;
 }
 
+type ScrollVariant = "zoom-up" | "slide-left" | "slide-right" | "pop" | "card";
+
 const CINEMATIC_EASE = [0.22, 1, 0.36, 1] as const;
-const VIEWPORT_TRIGGER = { once: true, amount: 0.12 } as const;
+
+const SCROLL_VIEWPORT_ELEMENT = {
+  once: false,
+  amount: 0.18,
+  margin: "0px 0px -48px 0px",
+} as const;
+
+const SCROLL_VIEWPORT_CARD = {
+  once: false,
+  amount: "some",
+  margin: "0px 0px -36px 0px",
+} as const;
 
 const ASSETS = {
   diorama: "/demo/wayang-cinematic/bg-diorama.webp",
@@ -63,6 +77,14 @@ const ASSETS = {
   wayangLeft: "/demo/wayang-cinematic/wayang-shadow-left.webp",
   wayangRight: "/demo/wayang-cinematic/wayang-shadow-right.webp",
 };
+
+const EMBER_POSITIONS = [
+  { left: "14%", bottom: "14%", size: 3, dur: "7.2s", delay: "0s" },
+  { left: "28%", bottom: "26%", size: 2, dur: "8.8s", delay: "1.4s" },
+  { left: "52%", bottom: "18%", size: 3, dur: "9.4s", delay: "0.8s" },
+  { left: "72%", bottom: "24%", size: 2, dur: "7.8s", delay: "2.1s" },
+  { left: "86%", bottom: "12%", size: 3, dur: "8.3s", delay: "0.4s" },
+];
 
 function padTwo(value: number): string {
   return String(Math.max(0, value)).padStart(2, "0");
@@ -125,13 +147,31 @@ function buildGoogleCalendarUrl(params: {
   return `https://calendar.google.com/calendar/render?${query.toString()}`;
 }
 
-function ZoomUpBlock({
+function getRevealInitial(variant: ScrollVariant) {
+  switch (variant) {
+    case "slide-left":
+      return { opacity: 0, x: -56, y: 24, scale: 0.88, rotate: -3 };
+    case "slide-right":
+      return { opacity: 0, x: 56, y: 24, scale: 0.88, rotate: 3 };
+    case "pop":
+      return { opacity: 0, y: 48, scale: 0.72 };
+    case "card":
+      return { opacity: 0, y: 58, scale: 0.88 };
+    case "zoom-up":
+    default:
+      return { opacity: 0, y: 64, scale: 0.8 };
+  }
+}
+
+function ScrollReveal({
   children,
+  variant = "zoom-up",
   delay = 0,
   disabled = false,
   className,
 }: {
   children: React.ReactNode;
+  variant?: ScrollVariant;
   delay?: number;
   disabled?: boolean;
   className?: string;
@@ -140,16 +180,114 @@ function ZoomUpBlock({
     return <div className={className}>{children}</div>;
   }
 
+  const initialState = getRevealInitial(variant);
+  const duration = variant === "pop" ? 0.9 : 0.95;
+  const viewportConfig =
+    variant === "card" ? SCROLL_VIEWPORT_CARD : SCROLL_VIEWPORT_ELEMENT;
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30, scale: 0.94 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={VIEWPORT_TRIGGER}
-      transition={{ duration: 0.85, delay, ease: CINEMATIC_EASE }}
+      initial={initialState}
+      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }}
+      viewport={viewportConfig}
+      transition={{ duration, delay, ease: CINEMATIC_EASE }}
       className={className}
     >
       {children}
     </motion.div>
+  );
+}
+
+function GoldHairline({
+  color = "#C0A062",
+  disabled = false,
+  className,
+}: {
+  color?: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  if (disabled) {
+    return (
+      <div
+        aria-hidden="true"
+        className={cn("mx-auto h-px w-24", className)}
+        style={{ backgroundColor: color }}
+      />
+    );
+  }
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      initial={{ scaleX: 0, opacity: 0.2 }}
+      whileInView={{ scaleX: 1, opacity: 1 }}
+      viewport={SCROLL_VIEWPORT_ELEMENT}
+      transition={{ duration: 0.9, ease: CINEMATIC_EASE }}
+      className={cn("mx-auto h-px w-24 origin-center", className)}
+      style={{ backgroundColor: color }}
+    />
+  );
+}
+
+function FloatingEmbers({ enabled }: { enabled: boolean }) {
+  if (!enabled) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      {EMBER_POSITIONS.map((dot, idx) => (
+        <span
+          key={idx}
+          className="ember-float absolute rounded-full bg-[#E8C882]/40"
+          style={{
+            left: dot.left,
+            bottom: dot.bottom,
+            width: `${dot.size}px`,
+            height: `${dot.size}px`,
+            animationDuration: dot.dur,
+            animationDelay: dot.delay,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ParallaxSectionBg({
+  src,
+  enabled,
+  opacityClassName = "opacity-100",
+}: {
+  src: string;
+  enabled: boolean;
+  opacityClassName?: string;
+}) {
+  const bgRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: bgRef,
+    offset: ["start end", "end start"],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], ["-10%", "10%"]);
+
+  return (
+    <div
+      ref={bgRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      <motion.img
+        src={src}
+        alt=""
+        style={enabled ? { y, scale: 1.2 } : undefined}
+        className={cn(
+          "h-full w-full object-cover object-center",
+          opacityClassName
+        )}
+      />
+    </div>
   );
 }
 
@@ -167,7 +305,8 @@ function ParallaxInterlude({
     target: containerRef,
     offset: ["start end", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], ["-8%", "8%"]);
+  const y = useTransform(scrollYProgress, [0, 1], ["-14%", "14%"]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1.26, 1.08]);
 
   return (
     <div
@@ -177,18 +316,98 @@ function ParallaxInterlude({
       <motion.img
         src={src}
         alt={alt}
-        style={enabled ? { y, scale: 1.18 } : undefined}
+        style={enabled ? { y, scale } : undefined}
         className="h-full w-full object-cover"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#361A03]/35 via-transparent to-[#361A03]/45"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#361A03]/40 via-transparent to-[#361A03]/50"
       />
     </div>
   );
 }
 
-function GununganEmblem({ className }: { className?: string }) {
+function ParallaxClosingImg({
+  src,
+  alt,
+  enabled,
+}: {
+  src: string;
+  alt: string;
+  enabled: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end end"],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], ["-5%", "5%"]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1.18, 1.0]);
+
+  return (
+    <div ref={ref} className="absolute inset-0 overflow-hidden">
+      <motion.img
+        src={src}
+        alt={alt}
+        style={enabled ? { y, scale } : undefined}
+        className="h-full w-full object-cover object-top"
+      />
+    </div>
+  );
+}
+
+function GununganEmblem({
+  className,
+  animated = false,
+}: {
+  className?: string;
+  animated?: boolean;
+}) {
+  if (!animated) {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 120 170"
+        fill="none"
+        className={className}
+      >
+        <path
+          d="M60 6C48 26 24 62 18 108C14 134 26 154 60 156C94 154 106 134 102 108C96 62 72 26 60 6Z"
+          stroke="#C0A062"
+          strokeWidth="2.2"
+          fill="#C0A062"
+          fillOpacity="0.1"
+        />
+        <path
+          d="M60 16C50 34 31 66 26 106C23 128 33 145 60 147C87 145 97 128 94 106C89 66 70 34 60 16Z"
+          stroke="#C0A062"
+          strokeWidth="1.2"
+        />
+        <path d="M60 22V156" stroke="#C0A062" strokeWidth="1.6" />
+        <path
+          d="M60 64C48 56 38 66 44 76C49 84 60 80 60 80C60 80 71 84 76 76C82 66 72 56 60 64Z"
+          stroke="#C0A062"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M60 92C44 82 31 94 37 108C42 119 60 114 60 114C60 114 78 119 83 108C89 94 76 82 60 92Z"
+          stroke="#C0A062"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M42 146V128H78V146"
+          stroke="#C0A062"
+          strokeWidth="1.5"
+        />
+        <path d="M51 146V132H69V146" stroke="#C0A062" strokeWidth="1.2" />
+        <circle cx="60" cy="44" r="4" stroke="#C0A062" strokeWidth="1.3" />
+        <circle cx="47" cy="52" r="2.2" fill="#C0A062" />
+        <circle cx="73" cy="52" r="2.2" fill="#C0A062" />
+        <path d="M55 156L60 166L65 156" stroke="#C0A062" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+
   return (
     <svg
       aria-hidden="true"
@@ -196,33 +415,61 @@ function GununganEmblem({ className }: { className?: string }) {
       fill="none"
       className={className}
     >
-      <path
+      <motion.path
         d="M60 6C48 26 24 62 18 108C14 134 26 154 60 156C94 154 106 134 102 108C96 62 72 26 60 6Z"
         stroke="#C0A062"
         strokeWidth="2.2"
         fill="#C0A062"
         fillOpacity="0.1"
+        initial={{ pathLength: 0, opacity: 0.2 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={SCROLL_VIEWPORT_ELEMENT}
+        transition={{ duration: 1.35, ease: CINEMATIC_EASE }}
       />
-      <path
+      <motion.path
         d="M60 16C50 34 31 66 26 106C23 128 33 145 60 147C87 145 97 128 94 106C89 66 70 34 60 16Z"
         stroke="#C0A062"
         strokeWidth="1.2"
+        initial={{ pathLength: 0, opacity: 0.2 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={SCROLL_VIEWPORT_ELEMENT}
+        transition={{ duration: 1.35, delay: 0.1, ease: CINEMATIC_EASE }}
       />
-      <path d="M60 22V156" stroke="#C0A062" strokeWidth="1.6" />
-      <path
+      <motion.path
+        d="M60 22V156"
+        stroke="#C0A062"
+        strokeWidth="1.6"
+        initial={{ pathLength: 0, opacity: 0.2 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={SCROLL_VIEWPORT_ELEMENT}
+        transition={{ duration: 1.0, delay: 0.15, ease: CINEMATIC_EASE }}
+      />
+      <motion.path
         d="M60 64C48 56 38 66 44 76C49 84 60 80 60 80C60 80 71 84 76 76C82 66 72 56 60 64Z"
         stroke="#C0A062"
         strokeWidth="1.4"
+        initial={{ pathLength: 0, opacity: 0.2 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={SCROLL_VIEWPORT_ELEMENT}
+        transition={{ duration: 1.2, delay: 0.2, ease: CINEMATIC_EASE }}
       />
-      <path
+      <motion.path
         d="M60 92C44 82 31 94 37 108C42 119 60 114 60 114C60 114 78 119 83 108C89 94 76 82 60 92Z"
         stroke="#C0A062"
         strokeWidth="1.4"
+        initial={{ pathLength: 0, opacity: 0.2 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={SCROLL_VIEWPORT_ELEMENT}
+        transition={{ duration: 1.2, delay: 0.25, ease: CINEMATIC_EASE }}
       />
-      <path
+      <motion.path
         d="M42 146V128H78V146"
         stroke="#C0A062"
         strokeWidth="1.5"
+        initial={{ pathLength: 0, opacity: 0.2 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={SCROLL_VIEWPORT_ELEMENT}
+        transition={{ duration: 1.0, delay: 0.3, ease: CINEMATIC_EASE }}
       />
       <path d="M51 146V132H69V146" stroke="#C0A062" strokeWidth="1.2" />
       <circle cx="60" cy="44" r="4" stroke="#C0A062" strokeWidth="1.3" />
@@ -233,7 +480,49 @@ function GununganEmblem({ className }: { className?: string }) {
   );
 }
 
-function WeddingRingsIcon({ className }: { className?: string }) {
+function WeddingRingsIcon({
+  className,
+  animated = false,
+}: {
+  className?: string;
+  animated?: boolean;
+}) {
+  if (!animated) {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 88 64"
+        fill="none"
+        className={className}
+      >
+        <circle cx="33" cy="38" r="17" stroke="#2D1605" strokeWidth="2.4" />
+        <circle
+          cx="33"
+          cy="38"
+          r="13"
+          stroke="#2D1605"
+          strokeWidth="1.1"
+          opacity="0.55"
+        />
+        <circle cx="55" cy="38" r="17" stroke="#2D1605" strokeWidth="2.4" />
+        <circle
+          cx="55"
+          cy="38"
+          r="13"
+          stroke="#2D1605"
+          strokeWidth="1.1"
+          opacity="0.55"
+        />
+        <path
+          d="M44 20C44 20 36 14.5 36 9.5C36 6.8 38.2 4.8 40.7 4.8C42.3 4.8 43.5 5.6 44 6.8C44.5 5.6 45.7 4.8 47.3 4.8C49.8 4.8 52 6.8 52 9.5C52 14.5 44 20 44 20Z"
+          stroke="#2D1605"
+          strokeWidth="2"
+          fill="#FFF5EC"
+        />
+      </svg>
+    );
+  }
+
   return (
     <svg
       aria-hidden="true"
@@ -241,15 +530,53 @@ function WeddingRingsIcon({ className }: { className?: string }) {
       fill="none"
       className={className}
     >
-      <circle cx="33" cy="38" r="17" stroke="#2D1605" strokeWidth="2.4" />
-      <circle cx="33" cy="38" r="13" stroke="#2D1605" strokeWidth="1.1" opacity="0.55" />
-      <circle cx="55" cy="38" r="17" stroke="#2D1605" strokeWidth="2.4" />
-      <circle cx="55" cy="38" r="13" stroke="#2D1605" strokeWidth="1.1" opacity="0.55" />
-      <path
+      <motion.circle
+        cx="33"
+        cy="38"
+        r="17"
+        stroke="#2D1605"
+        strokeWidth="2.4"
+        initial={{ pathLength: 0, opacity: 0.2 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={SCROLL_VIEWPORT_ELEMENT}
+        transition={{ duration: 1.1, ease: CINEMATIC_EASE }}
+      />
+      <circle
+        cx="33"
+        cy="38"
+        r="13"
+        stroke="#2D1605"
+        strokeWidth="1.1"
+        opacity="0.55"
+      />
+      <motion.circle
+        cx="55"
+        cy="38"
+        r="17"
+        stroke="#2D1605"
+        strokeWidth="2.4"
+        initial={{ pathLength: 0, opacity: 0.2 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={SCROLL_VIEWPORT_ELEMENT}
+        transition={{ duration: 1.1, delay: 0.14, ease: CINEMATIC_EASE }}
+      />
+      <circle
+        cx="55"
+        cy="38"
+        r="13"
+        stroke="#2D1605"
+        strokeWidth="1.1"
+        opacity="0.55"
+      />
+      <motion.path
         d="M44 20C44 20 36 14.5 36 9.5C36 6.8 38.2 4.8 40.7 4.8C42.3 4.8 43.5 5.6 44 6.8C44.5 5.6 45.7 4.8 47.3 4.8C49.8 4.8 52 6.8 52 9.5C52 14.5 44 20 44 20Z"
         stroke="#2D1605"
         strokeWidth="2"
         fill="#FFF5EC"
+        initial={{ pathLength: 0, opacity: 0.2 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={SCROLL_VIEWPORT_ELEMENT}
+        transition={{ duration: 1.0, delay: 0.24, ease: CINEMATIC_EASE }}
       />
     </svg>
   );
@@ -320,6 +647,7 @@ export function NikahWayangTemplate({
   const [introPhase, setIntroPhase] = useState<"idle" | "kelir" | "settled">(
     embedded || shouldReduceMotion ? "settled" : "idle"
   );
+
   const clientSearch = useSyncExternalStore(
     subscribeNoop,
     getClientSearch,
@@ -368,6 +696,34 @@ export function NikahWayangTemplate({
     seconds: 0,
     isPast: false,
   });
+
+  // Global scroll progress & continuous parallax transforms
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: pageScrollProgress } = useScroll();
+  const smoothPageProgress = useSpring(pageScrollProgress, {
+    stiffness: 120,
+    damping: 24,
+    restDelta: 0.001,
+  });
+
+  const asideDioramaScale = useTransform(smoothPageProgress, [0, 1], [1.02, 1.11]);
+  const asideDioramaY = useTransform(smoothPageProgress, [0, 1], ["0%", "-4%"]);
+  const asideWayangLeftX = useTransform(smoothPageProgress, [0, 1], [0, -18]);
+  const asideWayangRightX = useTransform(smoothPageProgress, [0, 1], [0, 18]);
+  const asideWayangY = useTransform(smoothPageProgress, [0, 1], [0, 20]);
+
+  const { scrollYProgress: heroScrollOut } = useScroll({
+    target: heroSectionRef,
+    offset: ["start start", "end start"],
+  });
+  const heroBackdropY = useTransform(heroScrollOut, [0, 1], ["0%", "18%"]);
+  const heroBackdropScale = useTransform(heroScrollOut, [0, 1], [1, 1.08]);
+  const heroWayangLeftX = useTransform(heroScrollOut, [0, 1], ["0%", "-26%"]);
+  const heroWayangRightX = useTransform(heroScrollOut, [0, 1], ["0%", "26%"]);
+  const heroWayangOpacity = useTransform(heroScrollOut, [0, 1], [1, 0.35]);
+  const heroCardY = useTransform(heroScrollOut, [0, 1], ["0%", "-14%"]);
+  const heroCardScale = useTransform(heroScrollOut, [0, 1], [1, 0.92]);
+  const heroCardOpacity = useTransform(heroScrollOut, [0, 1], [1, 0.4]);
 
   useEffect(() => {
     const targetMs = new Date(data.weddingDateIso).getTime();
@@ -525,7 +881,7 @@ export function NikahWayangTemplate({
     rsvpStatus,
   ]);
 
-  const showScrollCueAnimations = !disableMotion;
+  const showParallaxMotion = !disableMotion;
 
   return (
     <main className="relative min-h-screen w-full bg-[#361A03] font-[family-name:var(--font-jakarta)] text-[#FFF5EC] selection:bg-[#C0A062]/30 selection:text-white">
@@ -543,6 +899,11 @@ export function NikahWayangTemplate({
           45% { transform: translateY(8px); opacity: 1; }
           100% { transform: translateY(12px); opacity: 0.15; }
         }
+        @keyframes emberFloat {
+          0% { transform: translateY(0px) scale(0.8); opacity: 0.15; }
+          50% { transform: translateY(-28px) scale(1.15); opacity: 0.7; }
+          100% { transform: translateY(-56px) scale(0.75); opacity: 0.1; }
+        }
         .wayang-ambient-left {
           transform-origin: bottom left;
           animation: wayangLeftSway 6.2s ease-in-out infinite alternate;
@@ -554,40 +915,80 @@ export function NikahWayangTemplate({
         .scroll-cue-dot {
           animation: scrollDotDrop 1.6s ease-in-out infinite;
         }
+        .ember-float {
+          animation: emberFloat 8s ease-in-out infinite;
+        }
         @media (prefers-reduced-motion: reduce) {
-          .wayang-ambient-left, .wayang-ambient-right, .scroll-cue-dot {
+          .wayang-ambient-left, .wayang-ambient-right, .scroll-cue-dot, .ember-float {
             animation: none !important;
           }
         }
       `}</style>
 
-      {/* DESKTOP LEFT FIXED JAVANESE DIORAMA PANE */}
+      {/* GLOBAL TOP SCROLL PROGRESS BAR */}
+      {isOpen && !disableMotion && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: smoothPageProgress }}
+          className="pointer-events-none fixed top-0 right-0 left-0 z-40 h-[2.5px] origin-left bg-gradient-to-r from-[#C0A062] via-[#E8C882] to-[#C0A062] shadow-[0_0_8px_rgba(232,200,130,0.65)] lg:left-auto lg:w-[500px]"
+        />
+      )}
+
+      {/* DESKTOP LEFT FIXED JAVANESE DIORAMA PANE (REACTIVE PARALLAX ON SCROLL) */}
       {!embedded && (
         <aside
           aria-hidden="true"
           className="pointer-events-none hidden overflow-hidden bg-[#291401] lg:fixed lg:inset-y-0 lg:left-0 lg:right-[500px] lg:z-10 lg:block"
         >
-          <img
-            src={ASSETS.diorama}
-            alt=""
-            loading="eager"
-            className="absolute inset-0 h-full w-full object-cover object-center"
-          />
+          <motion.div
+            style={
+              showParallaxMotion
+                ? { scale: asideDioramaScale, y: asideDioramaY }
+                : undefined
+            }
+            className="absolute inset-0"
+          >
+            <img
+              src={ASSETS.diorama}
+              alt=""
+              loading="eager"
+              className="h-full w-full object-cover object-center"
+            />
+          </motion.div>
           <div className="absolute inset-0 bg-[#231002]/32" />
           <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#1A0B01]/88 via-[#1A0B01]/40 to-transparent" />
 
-          <img
-            src={ASSETS.wayangLeft}
-            alt=""
-            loading="eager"
-            className="wayang-ambient-left absolute bottom-0 -left-8 z-10 h-[52vh] max-h-[500px] w-auto object-contain opacity-95 drop-shadow-2xl"
-          />
-          <img
-            src={ASSETS.wayangRight}
-            alt=""
-            loading="eager"
-            className="wayang-ambient-right absolute bottom-0 -right-8 z-10 h-[52vh] max-h-[500px] w-auto object-contain opacity-95 drop-shadow-2xl"
-          />
+          <motion.div
+            style={
+              showParallaxMotion
+                ? { x: asideWayangLeftX, y: asideWayangY }
+                : undefined
+            }
+            className="absolute bottom-0 -left-8 z-10 h-[52vh] max-h-[500px]"
+          >
+            <img
+              src={ASSETS.wayangLeft}
+              alt=""
+              loading="eager"
+              className="wayang-ambient-left h-full w-auto object-contain opacity-95 drop-shadow-2xl"
+            />
+          </motion.div>
+
+          <motion.div
+            style={
+              showParallaxMotion
+                ? { x: asideWayangRightX, y: asideWayangY }
+                : undefined
+            }
+            className="absolute bottom-0 -right-8 z-10 h-[52vh] max-h-[500px]"
+          >
+            <img
+              src={ASSETS.wayangRight}
+              alt=""
+              loading="eager"
+              className="wayang-ambient-right h-full w-auto object-contain opacity-95 drop-shadow-2xl"
+            />
+          </motion.div>
 
           <div className="absolute inset-x-0 bottom-6 z-20 px-8 text-center">
             <p className="text-[11px] font-medium tracking-[0.28em] uppercase text-[#C0A062]">
@@ -695,41 +1096,50 @@ export function NikahWayangTemplate({
       <div
         className={cn(
           "relative z-20 w-full bg-[#361A03]",
-          !embedded && "lg:ml-auto lg:w-[500px] lg:shadow-[-20px_0_50px_rgba(12,5,0,0.45)]",
+          !embedded &&
+            "lg:ml-auto lg:w-[500px] lg:shadow-[-20px_0_50px_rgba(12,5,0,0.45)]",
           !isOpen && !embedded && "h-[100dvh] overflow-hidden"
         )}
       >
-        {/* SECTION 1: CINEMATIC WAYANG KELIR OPENING + HERO ARCH CARD */}
+        {/* SECTION 1: CINEMATIC WAYANG KELIR OPENING + HERO SCROLL-OUT PARALLAX */}
         <section
           id="hero"
+          ref={heroSectionRef}
           className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden bg-[#291401] px-5 py-12"
         >
-          {/* Layer 1: Diorama Backdrop with gentle zoom settle */}
+          {/* Layer 1: Diorama Backdrop + Continuous Scroll-Out Depth */}
           <motion.div
-            key={`diorama-${introRunKey}`}
-            initial={
-              disableMotion
-                ? false
-                : { scale: 1.15, opacity: 0.15 }
+            style={
+              showParallaxMotion
+                ? { y: heroBackdropY, scale: heroBackdropScale }
+                : undefined
             }
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{
-              duration: 2.7,
-              delay: disableMotion ? 0 : 0.9,
-              ease: CINEMATIC_EASE,
-            }}
             className="pointer-events-none absolute inset-0"
           >
-            <img
-              src={ASSETS.diorama}
-              alt="Latar Pendopo Joglo Nusantara"
-              loading="eager"
-              className="h-full w-full object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-[#291401]/24" />
+            <motion.div
+              key={`diorama-${introRunKey}`}
+              initial={
+                disableMotion ? false : { scale: 1.15, opacity: 0.15 }
+              }
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{
+                duration: 2.7,
+                delay: disableMotion ? 0 : 0.9,
+                ease: CINEMATIC_EASE,
+              }}
+              className="h-full w-full"
+            >
+              <img
+                src={ASSETS.diorama}
+                alt="Latar Pendopo Joglo Nusantara"
+                loading="eager"
+                className="h-full w-full object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-[#291401]/24" />
+            </motion.div>
           </motion.div>
 
-          {/* Layer 2: Backlit Amber Wayang Kelir Overlay (plays on Open / Replay, fades out to Joglo) */}
+          {/* Layer 2: Backlit Amber Wayang Kelir Overlay */}
           {isOpen && !disableMotion && introRunKey > 0 && (
             <motion.div
               key={`kelir-${introRunKey}`}
@@ -781,189 +1191,240 @@ export function NikahWayangTemplate({
             </motion.div>
           )}
 
-          {/* Layer 3: Choreographed Wayang Shadow Puppets */}
+          {/* Layer 3: Choreographed Wayang Shadow Puppets + Curtain Scroll-Out */}
           <motion.div
-            key={`wayang-left-${introRunKey}`}
             aria-hidden="true"
-            initial={
-              disableMotion || introRunKey === 0
-                ? { x: "-22%", scale: 0.9, opacity: 0.9, rotate: -2 }
-                : { x: "-36%", scale: 1.0, opacity: 0.45, rotate: -6 }
+            style={
+              showParallaxMotion
+                ? { x: heroWayangLeftX, opacity: heroWayangOpacity }
+                : undefined
             }
-            animate={
-              disableMotion || introRunKey === 0
-                ? { x: "-22%", scale: 0.9, opacity: 0.9, rotate: -2 }
-                : {
-                    x: ["-36%", "2%", "0%", "-22%"],
-                    rotate: [-6, 3, 1.5, -2],
-                    scale: [1.0, 1.04, 1.02, 0.9],
-                    opacity: [0.45, 1, 1, 0.9],
-                  }
-            }
-            transition={{
-              duration: 3.05,
-              times: [0, 0.36, 0.62, 1],
-              ease: "easeInOut",
-              type: "tween",
-            }}
-            className="pointer-events-none absolute bottom-4 left-0 z-[15] w-[46%] max-w-[215px] origin-bottom-left"
+            className="pointer-events-none absolute bottom-4 left-0 z-[15] w-[46%] max-w-[215px]"
           >
-            <img
-              src={ASSETS.wayangLeft}
-              alt=""
-              loading="eager"
-              className="wayang-ambient-left w-full object-contain drop-shadow-xl"
-            />
+            <motion.div
+              key={`wayang-left-${introRunKey}`}
+              initial={
+                disableMotion || introRunKey === 0
+                  ? { x: "-22%", scale: 0.9, opacity: 0.9, rotate: -2 }
+                  : { x: "-36%", scale: 1.0, opacity: 0.45, rotate: -6 }
+              }
+              animate={
+                disableMotion || introRunKey === 0
+                  ? { x: "-22%", scale: 0.9, opacity: 0.9, rotate: -2 }
+                  : {
+                      x: ["-36%", "2%", "0%", "-22%"],
+                      rotate: [-6, 3, 1.5, -2],
+                      scale: [1.0, 1.04, 1.02, 0.9],
+                      opacity: [0.45, 1, 1, 0.9],
+                    }
+              }
+              transition={{
+                duration: 3.05,
+                times: [0, 0.36, 0.62, 1],
+                ease: "easeInOut",
+                type: "tween",
+              }}
+              className="w-full origin-bottom-left"
+            >
+              <img
+                src={ASSETS.wayangLeft}
+                alt=""
+                loading="eager"
+                className="wayang-ambient-left w-full object-contain drop-shadow-xl"
+              />
+            </motion.div>
           </motion.div>
 
           <motion.div
-            key={`wayang-right-${introRunKey}`}
             aria-hidden="true"
-            initial={
-              disableMotion || introRunKey === 0
-                ? { x: "22%", scale: 0.9, opacity: 0.9, rotate: 2 }
-                : { x: "36%", scale: 1.0, opacity: 0.45, rotate: 6 }
+            style={
+              showParallaxMotion
+                ? { x: heroWayangRightX, opacity: heroWayangOpacity }
+                : undefined
             }
-            animate={
-              disableMotion || introRunKey === 0
-                ? { x: "22%", scale: 0.9, opacity: 0.9, rotate: 2 }
-                : {
-                    x: ["36%", "-2%", "0%", "22%"],
-                    rotate: [6, -3, -1.5, 2],
-                    scale: [1.0, 1.04, 1.02, 0.9],
-                    opacity: [0.45, 1, 1, 0.9],
-                  }
-            }
-            transition={{
-              duration: 3.05,
-              times: [0, 0.36, 0.62, 1],
-              ease: "easeInOut",
-              type: "tween",
-            }}
-            className="pointer-events-none absolute right-0 bottom-4 z-[15] w-[46%] max-w-[215px] origin-bottom-right"
+            className="pointer-events-none absolute right-0 bottom-4 z-[15] w-[46%] max-w-[215px]"
           >
-            <img
-              src={ASSETS.wayangRight}
-              alt=""
-              loading="eager"
-              className="wayang-ambient-right w-full object-contain drop-shadow-xl"
-            />
+            <motion.div
+              key={`wayang-right-${introRunKey}`}
+              initial={
+                disableMotion || introRunKey === 0
+                  ? { x: "22%", scale: 0.9, opacity: 0.9, rotate: 2 }
+                  : { x: "36%", scale: 1.0, opacity: 0.45, rotate: 6 }
+              }
+              animate={
+                disableMotion || introRunKey === 0
+                  ? { x: "22%", scale: 0.9, opacity: 0.9, rotate: 2 }
+                  : {
+                      x: ["36%", "-2%", "0%", "22%"],
+                      rotate: [6, -3, -1.5, 2],
+                      scale: [1.0, 1.04, 1.02, 0.9],
+                      opacity: [0.45, 1, 1, 0.9],
+                    }
+              }
+              transition={{
+                duration: 3.05,
+                times: [0, 0.36, 0.62, 1],
+                ease: "easeInOut",
+                type: "tween",
+              }}
+              className="w-full origin-bottom-right"
+            >
+              <img
+                src={ASSETS.wayangRight}
+                alt=""
+                loading="eager"
+                className="wayang-ambient-right w-full object-contain drop-shadow-xl"
+              />
+            </motion.div>
           </motion.div>
 
           {/* Replay Intro Button */}
-          {isOpen && !embedded && !shouldReduceMotion && introPhase === "settled" && (
-            <button
-              type="button"
-              onClick={replayIntro}
-              title="Putar ulang animasi Wayang"
-              className="absolute top-4 right-4 z-30 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#542A03]/30 bg-[#FFF5EC]/90 px-3 py-1.5 text-[11px] font-medium text-[#361A03] shadow-sm backdrop-blur-sm transition hover:bg-[#FFF5EC]"
-            >
-              <ArrowCounterClockwise size={13} weight="bold" aria-hidden="true" />
-              <span>Ulang Intro</span>
-            </button>
-          )}
+          {isOpen &&
+            !embedded &&
+            !shouldReduceMotion &&
+            introPhase === "settled" && (
+              <button
+                type="button"
+                onClick={replayIntro}
+                title="Putar ulang animasi Wayang"
+                className="absolute top-4 right-4 z-30 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#542A03]/30 bg-[#FFF5EC]/90 px-3 py-1.5 text-[11px] font-medium text-[#361A03] shadow-sm backdrop-blur-sm transition hover:bg-[#FFF5EC]"
+              >
+                <ArrowCounterClockwise
+                  size={13}
+                  weight="bold"
+                  aria-hidden="true"
+                />
+                <span>Ulang Intro</span>
+              </button>
+            )}
 
-          {/* Layer 4: Tall Oval Pill Arch Hero Card */}
+          {/* Layer 4: Tall Oval Pill Arch Hero Card + Scroll-Out Float */}
           <motion.div
-            key={`hero-card-${introRunKey}`}
-            initial={
-              disableMotion || introRunKey === 0
-                ? false
-                : { opacity: 0, scale: 0.86 }
+            style={
+              showParallaxMotion
+                ? { y: heroCardY, scale: heroCardScale, opacity: heroCardOpacity }
+                : undefined
             }
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{
-              duration: 0.95,
-              delay: disableMotion || introRunKey === 0 ? 0 : 2.15,
-              ease: CINEMATIC_EASE,
-            }}
-            className="relative z-20 flex w-[300px] flex-col items-center rounded-[600px] border-[4px] border-[#542A03] bg-[#FFF5EC]/82 px-4 pt-4 pb-8 text-center shadow-[0_24px_60px_-15px_rgba(24,10,2,0.55)] backdrop-blur-[2px] sm:w-[320px]"
+            className="relative z-20"
           >
             <motion.div
-              key={`hero-photo-${introRunKey}`}
+              key={`hero-card-${introRunKey}`}
               initial={
                 disableMotion || introRunKey === 0
                   ? false
-                  : { opacity: 0, y: -18 }
+                  : { opacity: 0, scale: 0.86 }
               }
-              animate={{ opacity: 1, y: 0 }}
+              animate={{ opacity: 1, scale: 1 }}
               transition={{
-                duration: 0.8,
-                delay: disableMotion || introRunKey === 0 ? 0 : 2.45,
+                duration: 0.95,
+                delay: disableMotion || introRunKey === 0 ? 0 : 2.15,
                 ease: CINEMATIC_EASE,
               }}
-              className="aspect-[4/4.2] w-full overflow-hidden rounded-t-[200px] rounded-b-lg border border-[#542A03]/25 shadow-md"
+              className="flex w-[300px] flex-col items-center rounded-[600px] border-[4px] border-[#542A03] bg-[#FFF5EC]/82 px-4 pt-4 pb-8 text-center shadow-[0_24px_60px_-15px_rgba(24,10,2,0.55)] backdrop-blur-[2px] sm:w-[320px]"
             >
-              <img
-                src={coverPortrait}
-                alt={`${data.groom.nickname} & ${data.bride.nickname}`}
-                loading="eager"
-                className="h-full w-full object-cover object-center"
-              />
+              <motion.div
+                key={`hero-photo-${introRunKey}`}
+                initial={
+                  disableMotion || introRunKey === 0
+                    ? false
+                    : { opacity: 0, y: -18 }
+                }
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.8,
+                  delay: disableMotion || introRunKey === 0 ? 0 : 2.45,
+                  ease: CINEMATIC_EASE,
+                }}
+                className="aspect-[4/4.2] w-full overflow-hidden rounded-t-[200px] rounded-b-lg border border-[#542A03]/25 shadow-md"
+              >
+                <img
+                  src={coverPortrait}
+                  alt={`${data.groom.nickname} & ${data.bride.nickname}`}
+                  loading="eager"
+                  className="h-full w-full object-cover object-center"
+                />
+              </motion.div>
+
+              <p className="mt-5 text-[11px] font-medium tracking-[0.26em] uppercase text-[#542A03]">
+                The Wedding Of
+              </p>
+              <h2 className="mt-2 font-[family-name:var(--font-gilda)] text-[32px] leading-tight text-[#542A03]">
+                {data.groom.nickname} &amp; {data.bride.nickname}
+              </h2>
+              <p className="mt-2 text-sm tracking-[0.22em] text-[#542A03]/90 tabular-nums">
+                {numericDate}
+              </p>
+
+              <a
+                href="#quote-ayat"
+                aria-label="Gulir ke bawah"
+                className="mt-5 inline-flex h-11 w-7 items-start justify-center rounded-full border border-[#542A03]/70 pt-2 transition hover:border-[#361A03]"
+              >
+                <span className="scroll-cue-dot h-2 w-1 rounded-full bg-[#542A03]" />
+              </a>
             </motion.div>
-
-            <p className="mt-5 text-[11px] font-medium tracking-[0.26em] uppercase text-[#542A03]">
-              The Wedding Of
-            </p>
-            <h2 className="mt-2 font-[family-name:var(--font-gilda)] text-[32px] leading-tight text-[#542A03]">
-              {data.groom.nickname} &amp; {data.bride.nickname}
-            </h2>
-            <p className="mt-2 text-sm tracking-[0.22em] text-[#542A03]/90 tabular-nums">
-              {numericDate}
-            </p>
-
-            <a
-              href="#quote-ayat"
-              aria-label="Gulir ke bawah"
-              className="mt-5 inline-flex h-11 w-7 items-start justify-center rounded-full border border-[#542A03]/70 pt-2 transition hover:border-[#361A03]"
-            >
-              <span className="scroll-cue-dot h-2 w-1 rounded-full bg-[#542A03]" />
-            </a>
           </motion.div>
         </section>
 
         {/* SECTION 2: QUOTE / AYAT ("We Found Love") */}
         <section
           id="quote-ayat"
-          className="px-7 py-20 text-center"
+          className="relative overflow-x-clip px-7 py-20 text-center"
           style={{
             background: "linear-gradient(132deg, #361A03 0%, #542A03 100%)",
           }}
         >
-          <ZoomUpBlock disabled={disableMotion}>
-            <GununganEmblem className="mx-auto h-32 w-24" />
-          </ZoomUpBlock>
+          <FloatingEmbers enabled={showParallaxMotion} />
 
-          <ZoomUpBlock disabled={disableMotion} delay={0.1}>
-            <h2 className="mt-6 font-[family-name:var(--font-gilda)] text-[38px] leading-tight text-[#C0A062]">
-              We Found Love
-            </h2>
-          </ZoomUpBlock>
+          <div className="relative z-10">
+            <ScrollReveal variant="pop" disabled={disableMotion}>
+              <GununganEmblem
+                className="mx-auto h-32 w-24"
+                animated={showParallaxMotion}
+              />
+            </ScrollReveal>
 
-          <ZoomUpBlock disabled={disableMotion} delay={0.18}>
-            <p className="mx-auto mt-5 max-w-md text-sm leading-relaxed text-[#FFF5EC]/90">
-              &ldquo;{data.blessingQuote.text}&rdquo;
-            </p>
-            <p className="mt-4 text-xs font-semibold tracking-[0.16em] uppercase text-[#C0A062]">
-              {data.blessingQuote.source}
-            </p>
-          </ZoomUpBlock>
+            <GoldHairline
+              color="#C0A062"
+              disabled={disableMotion}
+              className="mt-6 opacity-60"
+            />
+
+            <ScrollReveal variant="zoom-up" disabled={disableMotion} delay={0.06}>
+              <h2 className="mt-5 font-[family-name:var(--font-gilda)] text-[38px] leading-tight text-[#C0A062]">
+                We Found Love
+              </h2>
+            </ScrollReveal>
+
+            <ScrollReveal variant="zoom-up" disabled={disableMotion} delay={0.12}>
+              <p className="mx-auto mt-5 max-w-md text-sm leading-relaxed text-[#FFF5EC]/90">
+                &ldquo;{data.blessingQuote.text}&rdquo;
+              </p>
+            </ScrollReveal>
+
+            <ScrollReveal variant="zoom-up" disabled={disableMotion} delay={0.2}>
+              <p className="mt-4 text-xs font-semibold tracking-[0.16em] uppercase text-[#C0A062]">
+                {data.blessingQuote.source}
+              </p>
+            </ScrollReveal>
+          </div>
         </section>
 
         {/* SECTION 3: MEMPELAI FULL-PILL ARCH CARD */}
-        <section id="mempelai" className="relative overflow-hidden px-5 py-16">
-          <img
+        <section
+          id="mempelai"
+          className="relative overflow-hidden overflow-x-clip px-5 py-16"
+        >
+          <ParallaxSectionBg
             src={ASSETS.diorama}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+            enabled={showParallaxMotion}
           />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[#291401]/48"
           />
 
-          <ZoomUpBlock disabled={disableMotion}>
+          <ScrollReveal variant="card" disabled={disableMotion}>
             <div className="relative mx-auto overflow-hidden rounded-[190px] border-[4px] border-[#542A03] bg-[#FFF5EC] px-6 py-16 text-center shadow-2xl">
               <img
                 src={ASSETS.cardFloral}
@@ -977,7 +1438,7 @@ export function NikahWayangTemplate({
               />
 
               <div className="relative z-10">
-                <ZoomUpBlock disabled={disableMotion}>
+                <ScrollReveal variant="zoom-up" disabled={disableMotion}>
                   <BismillahCalligraphy />
                   <p className="mt-3 font-[family-name:var(--font-gilda)] text-xl text-[#542A03]">
                     Assalamu&apos;alaikum Wr. Wb.
@@ -987,80 +1448,112 @@ export function NikahWayangTemplate({
                       {data.culturalNote}
                     </p>
                   )}
-                </ZoomUpBlock>
+                </ScrollReveal>
 
                 {/* Groom */}
-                <ZoomUpBlock disabled={disableMotion} delay={0.08} className="mt-10">
-                  <div className="mx-auto h-[268px] w-[188px] overflow-hidden rounded-full border-[3px] border-[#542A03] bg-[#E8DCCB] shadow-lg">
-                    <img
-                      src={data.groom.photoUrl}
-                      alt={data.groom.fullName}
-                      className="h-full w-full object-cover object-top"
-                    />
-                  </div>
-                  <h3 className="mt-5 font-[family-name:var(--font-gilda)] text-[26px] leading-snug text-[#542A03]">
-                    {data.groom.fullName}
-                  </h3>
-                  <p className="mx-auto mt-2 max-w-[260px] text-xs leading-relaxed text-[#361A03]/85">
-                    {data.groom.parents}
-                  </p>
-                  <div
-                    aria-hidden="true"
-                    className="mx-auto mt-4 flex h-9 w-9 items-center justify-center rounded-full bg-[#542A03] text-[#FFF5EC] shadow"
-                  >
-                    <Heart size={16} weight="fill" />
-                  </div>
-                </ZoomUpBlock>
+                <div className="mt-10">
+                  <ScrollReveal variant="slide-left" disabled={disableMotion}>
+                    <div className="mx-auto h-[268px] w-[188px] overflow-hidden rounded-full border-[3px] border-[#542A03] bg-[#E8DCCB] shadow-lg">
+                      <img
+                        src={data.groom.photoUrl}
+                        alt={data.groom.fullName}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    </div>
+                  </ScrollReveal>
 
-                <ZoomUpBlock disabled={disableMotion} delay={0.05}>
+                  <ScrollReveal
+                    variant="zoom-up"
+                    disabled={disableMotion}
+                    delay={0.08}
+                  >
+                    <h3 className="mt-5 font-[family-name:var(--font-gilda)] text-[26px] leading-snug text-[#542A03]">
+                      {data.groom.fullName}
+                    </h3>
+                    <p className="mx-auto mt-2 max-w-[260px] text-xs leading-relaxed text-[#361A03]/85">
+                      {data.groom.parents}
+                    </p>
+                  </ScrollReveal>
+
+                  <ScrollReveal
+                    variant="pop"
+                    disabled={disableMotion}
+                    delay={0.14}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto mt-4 flex h-9 w-9 items-center justify-center rounded-full bg-[#542A03] text-[#FFF5EC] shadow"
+                    >
+                      <Heart size={16} weight="fill" />
+                    </div>
+                  </ScrollReveal>
+                </div>
+
+                <ScrollReveal variant="pop" disabled={disableMotion}>
                   <p className="my-7 font-[family-name:var(--font-gilda)] text-5xl text-[#542A03]">
                     &amp;
                   </p>
-                </ZoomUpBlock>
+                </ScrollReveal>
 
                 {/* Bride */}
-                <ZoomUpBlock disabled={disableMotion} delay={0.08}>
-                  <div className="mx-auto h-[268px] w-[188px] overflow-hidden rounded-full border-[3px] border-[#542A03] bg-[#E8DCCB] shadow-lg">
-                    <img
-                      src={data.bride.photoUrl}
-                      alt={data.bride.fullName}
-                      className="h-full w-full object-cover object-top"
-                    />
-                  </div>
-                  <h3 className="mt-5 font-[family-name:var(--font-gilda)] text-[26px] leading-snug text-[#542A03]">
-                    {data.bride.fullName}
-                  </h3>
-                  <p className="mx-auto mt-2 max-w-[260px] text-xs leading-relaxed text-[#361A03]/85">
-                    {data.bride.parents}
-                  </p>
-                  <div
-                    aria-hidden="true"
-                    className="mx-auto mt-4 flex h-9 w-9 items-center justify-center rounded-full bg-[#542A03] text-[#FFF5EC] shadow"
+                <div>
+                  <ScrollReveal variant="slide-right" disabled={disableMotion}>
+                    <div className="mx-auto h-[268px] w-[188px] overflow-hidden rounded-full border-[3px] border-[#542A03] bg-[#E8DCCB] shadow-lg">
+                      <img
+                        src={data.bride.photoUrl}
+                        alt={data.bride.fullName}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    </div>
+                  </ScrollReveal>
+
+                  <ScrollReveal
+                    variant="zoom-up"
+                    disabled={disableMotion}
+                    delay={0.08}
                   >
-                    <Heart size={16} weight="fill" />
-                  </div>
-                </ZoomUpBlock>
+                    <h3 className="mt-5 font-[family-name:var(--font-gilda)] text-[26px] leading-snug text-[#542A03]">
+                      {data.bride.fullName}
+                    </h3>
+                    <p className="mx-auto mt-2 max-w-[260px] text-xs leading-relaxed text-[#361A03]/85">
+                      {data.bride.parents}
+                    </p>
+                  </ScrollReveal>
+
+                  <ScrollReveal
+                    variant="pop"
+                    disabled={disableMotion}
+                    delay={0.14}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto mt-4 flex h-9 w-9 items-center justify-center rounded-full bg-[#542A03] text-[#FFF5EC] shadow"
+                    >
+                      <Heart size={16} weight="fill" />
+                    </div>
+                  </ScrollReveal>
+                </div>
               </div>
             </div>
-          </ZoomUpBlock>
+          </ScrollReveal>
         </section>
 
         {/* SECTION 4: FULL-BLEED COUPLE INTERLUDE PHOTO */}
         <ParallaxInterlude
           src={interludePortrait}
           alt={`${data.groom.nickname} & ${data.bride.nickname}`}
-          enabled={showScrollCueAnimations}
+          enabled={showParallaxMotion}
         />
 
         {/* SECTION 5: SAVE THE DATE, COUNTDOWN & ACARA (AKAD & RESEPSI) */}
         <section
           id="acara"
-          className="px-6 py-20 text-center"
+          className="overflow-x-clip px-6 py-20 text-center"
           style={{
             background: "linear-gradient(132deg, #361A03 0%, #542A03 100%)",
           }}
         >
-          <ZoomUpBlock disabled={disableMotion}>
+          <ScrollReveal variant="zoom-up" disabled={disableMotion}>
             <h2 className="font-[family-name:var(--font-gilda)] text-[34px] leading-tight text-[#C0A062]">
               Save The Date
             </h2>
@@ -1068,25 +1561,29 @@ export function NikahWayangTemplate({
               Bergabunglah bersama kami untuk menyaksikan dan merayakan ikatan
               suci ini. Doa restu Anda menjadi kebahagiaan bagi kami.
             </p>
-          </ZoomUpBlock>
+          </ScrollReveal>
 
-          <ZoomUpBlock disabled={disableMotion} delay={0.1}>
-            {countdown.isPast ? (
+          {countdown.isPast ? (
+            <ScrollReveal variant="pop" disabled={disableMotion} delay={0.1}>
               <p className="mt-7 rounded-[10px] bg-[#C0A062] py-3.5 text-sm font-medium text-[#361A03]">
                 Hari Bahagia Telah Berlangsung
               </p>
-            ) : (
-              <div className="mt-7 grid grid-cols-4 gap-2.5">
-                {[
-                  { label: "Hari", value: countdown.days },
-                  { label: "Jam", value: countdown.hours },
-                  { label: "Menit", value: countdown.minutes },
-                  { label: "Detik", value: countdown.seconds },
-                ].map((unit) => (
-                  <div
-                    key={unit.label}
-                    className="rounded-[10px] bg-[#C0A062] py-3.5 text-[#361A03] shadow-md"
-                  >
+            </ScrollReveal>
+          ) : (
+            <div className="mt-7 grid grid-cols-4 gap-2.5">
+              {[
+                { label: "Hari", value: countdown.days },
+                { label: "Jam", value: countdown.hours },
+                { label: "Menit", value: countdown.minutes },
+                { label: "Detik", value: countdown.seconds },
+              ].map((unit, idx) => (
+                <ScrollReveal
+                  key={unit.label}
+                  variant="pop"
+                  disabled={disableMotion}
+                  delay={idx * 0.09}
+                >
+                  <div className="rounded-[10px] bg-[#C0A062] py-3.5 text-[#361A03] shadow-md">
                     <p className="font-[family-name:var(--font-gilda)] text-3xl leading-none tabular-nums">
                       {padTwo(unit.value)}
                     </p>
@@ -1094,10 +1591,12 @@ export function NikahWayangTemplate({
                       {unit.label}
                     </p>
                   </div>
-                ))}
-              </div>
-            )}
+                </ScrollReveal>
+              ))}
+            </div>
+          )}
 
+          <ScrollReveal variant="zoom-up" disabled={disableMotion} delay={0.18}>
             <a
               href={calendarUrl}
               target="_blank"
@@ -1107,18 +1606,18 @@ export function NikahWayangTemplate({
               <CalendarPlus size={15} weight="bold" aria-hidden="true" />
               <span>Simpan ke Kalender</span>
             </a>
-          </ZoomUpBlock>
+          </ScrollReveal>
 
           {/* Acara Cards (Akad Nikah & Resepsi) */}
           <div className="mt-12 space-y-8">
             {[
               { title: "Akad Nikah", event: data.akad },
               { title: "Resepsi", event: data.resepsi },
-            ].map((item, idx) => (
-              <ZoomUpBlock
+            ].map((item) => (
+              <ScrollReveal
                 key={item.title}
+                variant="card"
                 disabled={disableMotion}
-                delay={idx * 0.1}
               >
                 <div className="relative overflow-hidden rounded-[40px] bg-[#FFF5EC] px-7 py-11 text-center text-[#1D1D1D] shadow-xl">
                   <img
@@ -1133,49 +1632,82 @@ export function NikahWayangTemplate({
                   />
 
                   <div className="relative z-10">
-                    <WeddingRingsIcon className="mx-auto h-14 w-20" />
-                    <h3 className="mt-4 font-[family-name:var(--font-gilda)] text-[30px] text-[#1D1D1D]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-3 text-sm font-medium text-[#542A03]">
-                      {item.event.dateLabel}
-                    </p>
-                    <p className="mt-1 text-xs text-[#626262]">
-                      {item.event.timeLabel}
-                    </p>
+                    <WeddingRingsIcon
+                      className="mx-auto h-14 w-20"
+                      animated={showParallaxMotion}
+                    />
 
-                    <div className="mx-auto my-5 h-px w-24 bg-[#542A03]/20" />
+                    <ScrollReveal variant="zoom-up" disabled={disableMotion}>
+                      <h3 className="mt-4 font-[family-name:var(--font-gilda)] text-[30px] text-[#1D1D1D]">
+                        {item.title}
+                      </h3>
+                    </ScrollReveal>
 
-                    <p className="font-[family-name:var(--font-gilda)] text-xl text-[#1D1D1D]">
-                      Lokasi Acara
-                    </p>
-                    <p className="mt-2 text-sm font-semibold text-[#361A03]">
-                      {item.event.venueName}
-                    </p>
-                    <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-[#626262]">
-                      {item.event.address}
-                    </p>
-
-                    <a
-                      href={item.event.mapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-6 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase text-white shadow-md transition hover:brightness-110"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, #542A03 0%, #361A03 100%)",
-                      }}
+                    <ScrollReveal
+                      variant="zoom-up"
+                      disabled={disableMotion}
+                      delay={0.06}
                     >
-                      <PaperPlaneTilt size={14} weight="fill" aria-hidden="true" />
-                      <span>Buka Maps</span>
-                    </a>
+                      <p className="mt-3 text-sm font-medium text-[#542A03]">
+                        {item.event.dateLabel}
+                      </p>
+                      <p className="mt-1 text-xs text-[#626262]">
+                        {item.event.timeLabel}
+                      </p>
+                    </ScrollReveal>
+
+                    <GoldHairline
+                      color="rgba(84,42,3,0.25)"
+                      disabled={disableMotion}
+                      className="my-5"
+                    />
+
+                    <ScrollReveal
+                      variant="zoom-up"
+                      disabled={disableMotion}
+                      delay={0.1}
+                    >
+                      <p className="font-[family-name:var(--font-gilda)] text-xl text-[#1D1D1D]">
+                        Lokasi Acara
+                      </p>
+                      <p className="mt-2 text-sm font-semibold text-[#361A03]">
+                        {item.event.venueName}
+                      </p>
+                      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-[#626262]">
+                        {item.event.address}
+                      </p>
+                    </ScrollReveal>
+
+                    <ScrollReveal
+                      variant="pop"
+                      disabled={disableMotion}
+                      delay={0.14}
+                    >
+                      <a
+                        href={item.event.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-6 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase text-white shadow-md transition hover:brightness-110"
+                        style={{
+                          background:
+                            "linear-gradient(135deg, #542A03 0%, #361A03 100%)",
+                        }}
+                      >
+                        <PaperPlaneTilt
+                          size={14}
+                          weight="fill"
+                          aria-hidden="true"
+                        />
+                        <span>Buka Maps</span>
+                      </a>
+                    </ScrollReveal>
                   </div>
                 </div>
-              </ZoomUpBlock>
+              </ScrollReveal>
             ))}
 
             {(data.ceremonyExtras?.length || data.dresscode) && (
-              <ZoomUpBlock disabled={disableMotion} delay={0.12}>
+              <ScrollReveal variant="card" disabled={disableMotion}>
                 <div className="relative overflow-hidden rounded-[40px] bg-[#FFF5EC] px-7 py-9 text-center text-[#1D1D1D] shadow-xl">
                   <img
                     src={ASSETS.cardFloral}
@@ -1190,7 +1722,11 @@ export function NikahWayangTemplate({
 
                   <div className="relative z-10 space-y-5">
                     {data.ceremonyExtras && data.ceremonyExtras.length > 0 && (
-                      <div className="space-y-3">
+                      <ScrollReveal
+                        variant="zoom-up"
+                        disabled={disableMotion}
+                        className="space-y-3"
+                      >
                         <p className="font-[family-name:var(--font-gilda)] text-2xl text-[#1D1D1D]">
                           Rangkaian Prosesi
                         </p>
@@ -1204,11 +1740,16 @@ export function NikahWayangTemplate({
                             </p>
                           </div>
                         ))}
-                      </div>
+                      </ScrollReveal>
                     )}
 
                     {data.dresscode && (
-                      <div className="border-t border-[#542A03]/15 pt-4">
+                      <ScrollReveal
+                        variant="zoom-up"
+                        disabled={disableMotion}
+                        delay={0.08}
+                        className="border-t border-[#542A03]/15 pt-4"
+                      >
                         <p className="font-[family-name:var(--font-gilda)] text-2xl text-[#1D1D1D]">
                           Panduan Busana
                         </p>
@@ -1229,11 +1770,11 @@ export function NikahWayangTemplate({
                             </div>
                           ))}
                         </div>
-                      </div>
+                      </ScrollReveal>
                     )}
                   </div>
                 </div>
-              </ZoomUpBlock>
+              </ScrollReveal>
             )}
           </div>
         </section>
@@ -1242,23 +1783,30 @@ export function NikahWayangTemplate({
         {data.gallery.length > 0 && (
           <section
             id="galeri"
-            className="px-4 py-20"
+            className="overflow-x-clip px-4 py-20"
             style={{
               background: "linear-gradient(286deg, #8D7762 0%, #C4AC95 100%)",
             }}
           >
-            <ZoomUpBlock disabled={disableMotion}>
-              <h2 className="mb-8 text-center font-[family-name:var(--font-gilda)] text-[38px] text-[#542A03]">
+            <ScrollReveal variant="zoom-up" disabled={disableMotion}>
+              <h2 className="text-center font-[family-name:var(--font-gilda)] text-[38px] text-[#542A03]">
                 Our Gallery
               </h2>
-            </ZoomUpBlock>
+            </ScrollReveal>
+
+            <GoldHairline
+              color="rgba(84,42,3,0.4)"
+              disabled={disableMotion}
+              className="mt-3 mb-8"
+            />
 
             <div className="grid grid-cols-2 gap-2.5">
               {data.gallery.map((photo, idx) => (
-                <ZoomUpBlock
+                <ScrollReveal
                   key={`${photo}-${idx}`}
+                  variant={idx % 2 === 0 ? "slide-left" : "slide-right"}
                   disabled={disableMotion}
-                  delay={(idx % 2) * 0.08}
+                  delay={(idx % 2) * 0.1}
                 >
                   <button
                     type="button"
@@ -1283,7 +1831,7 @@ export function NikahWayangTemplate({
                       className="pointer-events-none absolute inset-0 bg-[#361A03]/0 transition duration-300 group-hover:bg-[#361A03]/20"
                     />
                   </button>
-                </ZoomUpBlock>
+                </ScrollReveal>
               ))}
             </div>
           </section>
@@ -1293,40 +1841,67 @@ export function NikahWayangTemplate({
         {data.storyTimeline.length > 0 && (
           <section
             id="story"
-            className="relative overflow-hidden px-7 py-20 text-center"
+            className="relative overflow-hidden overflow-x-clip px-7 py-20 text-center"
             style={{
               background: "linear-gradient(180deg, #361A03 0%, #542A03 100%)",
             }}
           >
-            <img
+            <ParallaxSectionBg
               src={ASSETS.diorama}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.09]"
+              enabled={showParallaxMotion}
+              opacityClassName="opacity-[0.1]"
             />
+            <FloatingEmbers enabled={showParallaxMotion} />
 
             <div className="relative z-10">
-              <ZoomUpBlock disabled={disableMotion}>
-                <GununganEmblem className="mx-auto h-28 w-20" />
+              <ScrollReveal variant="pop" disabled={disableMotion}>
+                <GununganEmblem
+                  className="mx-auto h-28 w-20"
+                  animated={showParallaxMotion}
+                />
+              </ScrollReveal>
+
+              <ScrollReveal variant="zoom-up" disabled={disableMotion} delay={0.08}>
                 <h2 className="mt-5 font-[family-name:var(--font-gilda)] text-[38px] text-[#C0A062]">
                   Love Story
                 </h2>
-              </ZoomUpBlock>
+              </ScrollReveal>
 
               <div className="mt-10 space-y-9">
-                {data.storyTimeline.map((story, idx) => (
-                  <ZoomUpBlock
-                    key={`${story.year}-${story.title}`}
-                    disabled={disableMotion}
-                    delay={idx * 0.06}
-                  >
-                    <h3 className="font-[family-name:var(--font-gilda)] text-[22px] text-[#C0A062]">
-                      {story.title} ({story.year})
-                    </h3>
-                    <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#FFF5EC]/90">
-                      {story.description}
-                    </p>
-                  </ZoomUpBlock>
+                {data.storyTimeline.map((story) => (
+                  <div key={`${story.year}-${story.title}`}>
+                    {showParallaxMotion ? (
+                      <motion.div
+                        aria-hidden="true"
+                        initial={{ scaleY: 0, opacity: 0.2 }}
+                        whileInView={{ scaleY: 1, opacity: 0.7 }}
+                        viewport={SCROLL_VIEWPORT_ELEMENT}
+                        transition={{ duration: 0.7, ease: CINEMATIC_EASE }}
+                        className="mx-auto mb-3 h-6 w-px origin-top bg-[#C0A062]"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="mx-auto mb-3 h-6 w-px bg-[#C0A062]/70"
+                      />
+                    )}
+
+                    <ScrollReveal variant="zoom-up" disabled={disableMotion}>
+                      <h3 className="font-[family-name:var(--font-gilda)] text-[22px] text-[#C0A062]">
+                        {story.title} ({story.year})
+                      </h3>
+                    </ScrollReveal>
+
+                    <ScrollReveal
+                      variant="zoom-up"
+                      disabled={disableMotion}
+                      delay={0.08}
+                    >
+                      <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#FFF5EC]/90">
+                        {story.description}
+                      </p>
+                    </ScrollReveal>
+                  </div>
                 ))}
               </div>
             </div>
@@ -1336,14 +1911,14 @@ export function NikahWayangTemplate({
         {/* SECTION 8: WEDDING GIFT & BERIKAN UCAPAN & DOA */}
         <section
           id="rsvp"
-          className="space-y-12 px-6 py-20"
+          className="space-y-12 overflow-x-clip px-6 py-20"
           style={{
             background: "linear-gradient(132deg, #361A03 0%, #542A03 100%)",
           }}
         >
           {/* Wedding Gift Card */}
           {(data.digitalEnvelopes.length > 0 || data.giftAddress) && (
-            <ZoomUpBlock disabled={disableMotion}>
+            <ScrollReveal variant="card" disabled={disableMotion}>
               <div className="relative overflow-hidden rounded-[40px] bg-[#FFF5EC] px-6 py-10 text-center text-[#1D1D1D] shadow-2xl">
                 <img
                   src={ASSETS.cardFloral}
@@ -1357,27 +1932,35 @@ export function NikahWayangTemplate({
                 />
 
                 <div className="relative z-10">
-                  <h2 className="font-[family-name:var(--font-gilda)] text-[30px] text-[#1D1D1D]">
-                    Wedding Gift
-                  </h2>
-                  <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-[#626262]">
-                    Tanpa mengurangi rasa hormat, bagi Anda yang ingin
-                    memberikan tanda kasih untuk kami, dapat melalui:
-                  </p>
+                  <ScrollReveal variant="zoom-up" disabled={disableMotion}>
+                    <h2 className="font-[family-name:var(--font-gilda)] text-[30px] text-[#1D1D1D]">
+                      Wedding Gift
+                    </h2>
+                    <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-[#626262]">
+                      Tanpa mengurangi rasa hormat, bagi Anda yang ingin
+                      memberikan tanda kasih untuk kami, dapat melalui:
+                    </p>
+                  </ScrollReveal>
 
-                  <button
-                    type="button"
-                    onClick={() => setGiftOpen((prev) => !prev)}
-                    aria-expanded={giftOpen}
-                    className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase text-white shadow-md transition hover:brightness-110"
-                    style={{
-                      background:
-                        "linear-gradient(135deg, #542A03 0%, #361A03 100%)",
-                    }}
+                  <ScrollReveal
+                    variant="pop"
+                    disabled={disableMotion}
+                    delay={0.08}
                   >
-                    <Gift size={15} weight="fill" aria-hidden="true" />
-                    <span>{giftOpen ? "Tutup Rekening" : "Klik Disini"}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setGiftOpen((prev) => !prev)}
+                      aria-expanded={giftOpen}
+                      className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase text-white shadow-md transition hover:brightness-110"
+                      style={{
+                        background:
+                          "linear-gradient(135deg, #542A03 0%, #361A03 100%)",
+                      }}
+                    >
+                      <Gift size={15} weight="fill" aria-hidden="true" />
+                      <span>{giftOpen ? "Tutup Rekening" : "Klik Disini"}</span>
+                    </button>
+                  </ScrollReveal>
 
                   <AnimatePresence initial={false}>
                     {giftOpen && (
@@ -1398,12 +1981,23 @@ export function NikahWayangTemplate({
                         className="overflow-hidden"
                       >
                         <div className="mt-6 space-y-4 text-left">
-                          {data.digitalEnvelopes.map((env) => {
+                          {data.digitalEnvelopes.map((env, idx) => {
                             const key = `bank-${env.accountNumber}`;
                             const isCopied = copiedKey === key;
                             return (
-                              <div
+                              <motion.div
                                 key={env.accountNumber}
+                                initial={
+                                  disableMotion
+                                    ? false
+                                    : { opacity: 0, y: 24, scale: 0.92 }
+                                }
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                transition={{
+                                  duration: 0.5,
+                                  delay: disableMotion ? 0 : idx * 0.1,
+                                  ease: CINEMATIC_EASE,
+                                }}
                                 className="relative overflow-hidden rounded-2xl border border-[#D8CFC4] bg-gradient-to-br from-white via-[#F7F4EF] to-[#ECE5D9] p-5 shadow-md"
                               >
                                 <svg
@@ -1420,7 +2014,6 @@ export function NikahWayangTemplate({
 
                                 <div className="relative z-10">
                                   <div className="flex items-start justify-between">
-                                    {/* Gold EMV Chip */}
                                     <svg
                                       aria-hidden="true"
                                       viewBox="0 0 36 28"
@@ -1474,12 +2067,27 @@ export function NikahWayangTemplate({
                                     )}
                                   </button>
                                 </div>
-                              </div>
+                              </motion.div>
                             );
                           })}
 
                           {data.giftAddress && (
-                            <div className="rounded-2xl border border-[#D8CFC4] bg-white/95 p-5 text-center shadow-sm">
+                            <motion.div
+                              initial={
+                                disableMotion
+                                  ? false
+                                  : { opacity: 0, y: 24, scale: 0.92 }
+                              }
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              transition={{
+                                duration: 0.5,
+                                delay: disableMotion
+                                  ? 0
+                                  : data.digitalEnvelopes.length * 0.1,
+                                ease: CINEMATIC_EASE,
+                              }}
+                              className="rounded-2xl border border-[#D8CFC4] bg-white/95 p-5 text-center shadow-sm"
+                            >
                               <p className="font-[family-name:var(--font-gilda)] text-lg text-[#1D1D1D]">
                                 Kirim Hadiah
                               </p>
@@ -1511,7 +2119,7 @@ export function NikahWayangTemplate({
                                   </>
                                 )}
                               </button>
-                            </div>
+                            </motion.div>
                           )}
                         </div>
                       </motion.div>
@@ -1519,11 +2127,11 @@ export function NikahWayangTemplate({
                   </AnimatePresence>
                 </div>
               </div>
-            </ZoomUpBlock>
+            </ScrollReveal>
           )}
 
           {/* RSVP & Wishes Card */}
-          <ZoomUpBlock disabled={disableMotion} delay={0.08}>
+          <ScrollReveal variant="card" disabled={disableMotion} delay={0.06}>
             <div className="relative overflow-hidden rounded-[40px] bg-[#FFF5EC] px-6 py-10 text-[#1D1D1D] shadow-2xl">
               <img
                 src={ASSETS.cardFloral}
@@ -1537,63 +2145,79 @@ export function NikahWayangTemplate({
               />
 
               <div className="relative z-10">
-                <h2 className="text-center font-[family-name:var(--font-gilda)] text-[28px] text-[#1D1D1D]">
-                  Berikan Ucapan &amp; Doa
-                </h2>
-                <p className="mt-2 text-xs font-medium text-[#542A03] tabular-nums">
-                  {wishes.length} Ucapan
-                </p>
+                <ScrollReveal variant="zoom-up" disabled={disableMotion}>
+                  <h2 className="text-center font-[family-name:var(--font-gilda)] text-[28px] text-[#1D1D1D]">
+                    Berikan Ucapan &amp; Doa
+                  </h2>
+                  <p className="mt-2 text-xs font-medium text-[#542A03] tabular-nums">
+                    {wishes.length} Ucapan
+                  </p>
+                </ScrollReveal>
 
-                <form onSubmit={handleWishSubmit} className="mt-3 space-y-3">
-                  <input
-                    type="text"
-                    value={rsvpName}
-                    onChange={(e) => setRsvpNameOverride(e.target.value)}
-                    placeholder="Nama Anda"
-                    aria-label="Nama Anda"
-                    className="w-full rounded-lg border border-[#542A03]/30 bg-white/95 px-3.5 py-2.5 text-sm text-[#1D1D1D] outline-none placeholder:text-[#8D7762] focus:border-[#542A03]"
-                  />
+                <ScrollReveal
+                  variant="zoom-up"
+                  disabled={disableMotion}
+                  delay={0.08}
+                >
+                  <form onSubmit={handleWishSubmit} className="mt-3 space-y-3">
+                    <input
+                      type="text"
+                      value={rsvpName}
+                      onChange={(e) => setRsvpNameOverride(e.target.value)}
+                      placeholder="Nama Anda"
+                      aria-label="Nama Anda"
+                      className="w-full rounded-lg border border-[#542A03]/30 bg-white/95 px-3.5 py-2.5 text-sm text-[#1D1D1D] outline-none placeholder:text-[#8D7762] focus:border-[#542A03]"
+                    />
 
-                  <textarea
-                    rows={3}
-                    value={rsvpMessage}
-                    onChange={(e) => setRsvpMessage(e.target.value)}
-                    placeholder="Tulis ucapan dan doa terbaik..."
-                    aria-label="Ucapan dan doa"
-                    className="w-full rounded-lg border border-[#542A03]/30 bg-white/95 px-3.5 py-2.5 text-sm text-[#1D1D1D] outline-none placeholder:text-[#8D7762] focus:border-[#542A03]"
-                  />
+                    <textarea
+                      rows={3}
+                      value={rsvpMessage}
+                      onChange={(e) => setRsvpMessage(e.target.value)}
+                      placeholder="Tulis ucapan dan doa terbaik..."
+                      aria-label="Ucapan dan doa"
+                      className="w-full rounded-lg border border-[#542A03]/30 bg-white/95 px-3.5 py-2.5 text-sm text-[#1D1D1D] outline-none placeholder:text-[#8D7762] focus:border-[#542A03]"
+                    />
 
-                  <select
-                    value={rsvpStatus}
-                    onChange={(e) => setRsvpStatus(e.target.value)}
-                    aria-label="Konfirmasi Kehadiran"
-                    className="w-full rounded-lg border border-[#542A03]/30 bg-white/95 px-3.5 py-2.5 text-sm text-[#1D1D1D] outline-none focus:border-[#542A03]"
-                  >
-                    <option value="Hadir">Hadir</option>
-                    <option value="Tidak Hadir">Tidak Hadir</option>
-                    <option value="Masih Ragu">Masih Ragu</option>
-                  </select>
-
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <button
-                      type="submit"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#542A03] px-4 py-2 text-xs font-semibold text-white shadow transition hover:bg-[#361A03]"
+                    <select
+                      value={rsvpStatus}
+                      onChange={(e) => setRsvpStatus(e.target.value)}
+                      aria-label="Konfirmasi Kehadiran"
+                      className="w-full rounded-lg border border-[#542A03]/30 bg-white/95 px-3.5 py-2.5 text-sm text-[#1D1D1D] outline-none focus:border-[#542A03]"
                     >
-                      <PaperPlaneRight size={13} weight="fill" aria-hidden="true" />
-                      <span>Kirim</span>
-                    </button>
+                      <option value="Hadir">Hadir</option>
+                      <option value="Tidak Hadir">Tidak Hadir</option>
+                      <option value="Masih Ragu">Masih Ragu</option>
+                    </select>
 
-                    <a
-                      href={whatsappRsvpUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#542A03]/35 bg-white/85 px-3.5 py-2 text-xs font-semibold text-[#542A03] transition hover:bg-white"
-                    >
-                      <WhatsappLogo size={14} weight="fill" aria-hidden="true" />
-                      <span>Konfirmasi WA</span>
-                    </a>
-                  </div>
-                </form>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="submit"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#542A03] px-4 py-2 text-xs font-semibold text-white shadow transition hover:bg-[#361A03]"
+                      >
+                        <PaperPlaneRight
+                          size={13}
+                          weight="fill"
+                          aria-hidden="true"
+                        />
+                        <span>Kirim</span>
+                      </button>
+
+                      <a
+                        href={whatsappRsvpUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[#542A03]/35 bg-white/85 px-3.5 py-2 text-xs font-semibold text-[#542A03] transition hover:bg-white"
+                      >
+                        <WhatsappLogo
+                          size={14}
+                          weight="fill"
+                          aria-hidden="true"
+                        />
+                        <span>Konfirmasi WA</span>
+                      </a>
+                    </div>
+                  </form>
+                </ScrollReveal>
 
                 <div className="mt-5 max-h-[340px] space-y-2.5 overflow-y-auto pr-1">
                   {wishes.map((w, idx) => {
@@ -1623,16 +2247,16 @@ export function NikahWayangTemplate({
                 </div>
               </div>
             </div>
-          </ZoomUpBlock>
+          </ScrollReveal>
         </section>
 
         {/* SECTION 9: CLOSING & FOOTER */}
-        <footer className="relative overflow-hidden bg-[#361A03]">
+        <footer className="relative overflow-hidden overflow-x-clip bg-[#361A03]">
           <div className="relative aspect-[3/4.1] w-full overflow-hidden">
-            <img
+            <ParallaxClosingImg
               src={closingPortrait}
               alt={`${data.groom.nickname} & ${data.bride.nickname}`}
-              className="h-full w-full object-cover object-top"
+              enabled={showParallaxMotion}
             />
             <div
               aria-hidden="true"
@@ -1644,24 +2268,43 @@ export function NikahWayangTemplate({
             />
 
             <div className="absolute inset-x-0 bottom-0 px-7 pb-10 text-center">
-              <ZoomUpBlock disabled={disableMotion}>
+              <ScrollReveal variant="zoom-up" disabled={disableMotion}>
                 <h2 className="font-[family-name:var(--font-gilda)] text-[28px] tracking-[0.14em] text-white">
                   Terima Kasih
                 </h2>
+              </ScrollReveal>
+
+              <ScrollReveal
+                variant="zoom-up"
+                disabled={disableMotion}
+                delay={0.08}
+              >
                 <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-[#FFF5EC]/90">
                   Merupakan suatu kebahagiaan dan kehormatan bagi kami apabila
                   Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu
                   kepada kami.
                 </p>
+              </ScrollReveal>
+
+              <ScrollReveal
+                variant="zoom-up"
+                disabled={disableMotion}
+                delay={0.14}
+              >
                 <p className="mt-5 font-[family-name:var(--font-gilda)] text-[28px] text-white">
                   {data.groom.nickname} &amp; {data.bride.nickname}
                 </p>
-              </ZoomUpBlock>
+              </ScrollReveal>
             </div>
           </div>
 
           <div className="bg-[#361A03] pb-12 pt-4 text-center">
-            <GununganEmblem className="mx-auto h-12 w-9 opacity-80" />
+            <ScrollReveal variant="pop" disabled={disableMotion}>
+              <GununganEmblem
+                className="mx-auto h-12 w-9 opacity-80"
+                animated={showParallaxMotion}
+              />
+            </ScrollReveal>
             <p className="mt-2 text-[10px] tracking-[0.22em] uppercase text-[#C0A062]/75">
               {data.akad.venueName}
             </p>
