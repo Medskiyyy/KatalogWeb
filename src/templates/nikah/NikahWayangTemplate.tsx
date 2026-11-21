@@ -105,6 +105,11 @@ const GATE_SPARKS = Array.from({ length: 20 }, (_, i) => {
   };
 });
 
+const PROLOGUE_BG =
+  "radial-gradient(circle at 50% 36%, #FBE3B4 0%, #E2B577 30%, #A9692E 62%, #4A230B 88%, #1E0D04 100%)";
+
+const PROLOGUE_MS = 6800;
+
 const RSVP_OPTIONS = ["Hadir", "Masih Ragu", "Tidak Hadir"] as const;
 
 const SIMPINGAN_HEIGHTS = [300, 236, 276, 220, 292, 248];
@@ -366,7 +371,7 @@ function LetterRise({
           key={`${char}-${idx}`}
           initial={{ opacity: 0, y: "0.55em", rotate: -10, filter: "blur(10px) brightness(0)" }}
           animate={play ? { opacity: 1, y: "0em", rotate: 0, filter: "blur(0px) brightness(1)" } : undefined}
-          transition={{ duration: 0.9, delay: delay + idx * 0.08, ease: CINEMATIC_EASE }}
+          transition={{ duration: 1.4, delay: delay + idx * 0.13, ease: CINEMATIC_EASE }}
           className="inline-block origin-bottom"
         >
           {char}
@@ -564,6 +569,170 @@ function SimpinganGallery({
         </p>
       </div>
     </section>
+  );
+}
+
+function Prologue({
+  guestName,
+  onDone,
+}: {
+  guestName: string;
+  onDone: () => void;
+}) {
+  useEffect(() => {
+    const timer = window.setTimeout(onDone, PROLOGUE_MS);
+    return () => window.clearTimeout(timer);
+  }, [onDone]);
+
+  const cloudBand = (className: string, from: string, to: string, opacity: number) => (
+    <motion.div
+      initial={{ x: from }}
+      animate={{ x: to }}
+      transition={{ duration: PROLOGUE_MS / 1000 + 1.5, ease: "linear" }}
+      className={cn("absolute left-0 w-[260%]", className)}
+    >
+      <div
+        className="h-full w-full"
+        style={{
+          backgroundImage: `url(${ASSETS.megaMendung})`,
+          backgroundRepeat: "repeat-x",
+          backgroundSize: "auto 100%",
+          backgroundPosition: "left bottom",
+          filter: "brightness(0)",
+          opacity,
+        }}
+      />
+    </motion.div>
+  );
+
+  return (
+    <motion.div
+      initial={{ opacity: 1 }}
+      exit={{
+        opacity: 0,
+        scale: 1.1,
+        filter: "blur(8px)",
+        transition: { duration: 1.5, ease: [0.4, 0, 0.2, 1] },
+      }}
+      className="fixed inset-0 z-[45] overflow-hidden lg:left-auto lg:right-0 lg:w-[500px]"
+      style={{ background: PROLOGUE_BG }}
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-70 mix-blend-multiply"
+        style={{ backgroundImage: `url(${ASSETS.kelirTexture})`, backgroundSize: "420px 420px" }}
+      />
+      <div
+        aria-hidden="true"
+        className="blencong-flicker absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(60% 40% at 50% 34%, rgba(255,240,200,0.55) 0%, rgba(255,240,200,0) 70%)",
+        }}
+      />
+
+      <motion.div
+        aria-hidden="true"
+        initial={{ scale: 1 }}
+        animate={{ scale: 1.14 }}
+        transition={{ duration: PROLOGUE_MS / 1000, ease: "linear" }}
+        className="absolute inset-0 origin-[50%_60%]"
+      >
+        {cloudBand("top-[4%] h-[11svh]", "-30%", "-8%", 0.28)}
+
+        <motion.div
+          initial={{ y: "40%", rotate: 0, opacity: 0 }}
+          animate={{
+            y: ["40%", "0%", "0%", "0%", "0%", "-30%"],
+            rotate: [0, 0, -9, 8, -3, -14],
+            opacity: [0, 1, 1, 1, 1, 0],
+          }}
+          transition={{
+            duration: 4,
+            times: [0, 0.22, 0.42, 0.6, 0.74, 1],
+            ease: "easeInOut",
+            type: "tween",
+          }}
+          className="absolute inset-x-0 bottom-[10svh] mx-auto flex h-[70svh] origin-bottom justify-center"
+        >
+          <img
+            src={ASSETS.gunungan}
+            alt=""
+            className="h-full w-auto"
+            style={{ filter: "brightness(0) blur(0.4px)" }}
+          />
+        </motion.div>
+
+        <motion.div
+          initial={{ x: "-120%", rotate: -6 }}
+          animate={{ x: ["-120%", "-120%", "-44%", "-34%"], rotate: [-6, -6, 3, 0], y: ["0%", "0%", "-2%", "0%"] }}
+          transition={{ duration: 4.4, delay: 1.9, times: [0, 0.05, 0.75, 1], ease: "easeOut", type: "tween" }}
+          className="absolute bottom-[-5svh] left-0 h-[86svh] origin-bottom"
+        >
+          <img
+            src={ASSETS.wayangLeft}
+            alt=""
+            className="shadow-flicker h-full w-auto"
+            style={{ filter: "brightness(0) blur(0.5px)" }}
+          />
+        </motion.div>
+        <motion.div
+          initial={{ x: "120%", rotate: 6 }}
+          animate={{ x: ["120%", "120%", "44%", "34%"], rotate: [6, 6, -3, 0], y: ["0%", "0%", "-2%", "0%"] }}
+          transition={{ duration: 4.4, delay: 2.3, times: [0, 0.05, 0.75, 1], ease: "easeOut", type: "tween" }}
+          className="absolute right-0 bottom-[-5svh] h-[86svh] origin-bottom"
+        >
+          <img
+            src={ASSETS.wayangPutri}
+            alt=""
+            className="shadow-flicker-alt h-full w-auto"
+            style={{ filter: "brightness(0) blur(0.5px)" }}
+          />
+        </motion.div>
+
+        {cloudBand("bottom-[-2svh] h-[20svh]", "-6%", "-34%", 0.95)}
+        {cloudBand("bottom-[-6svh] h-[16svh]", "-40%", "-18%", 1)}
+      </motion.div>
+
+      <div className="absolute inset-x-0 top-[17%] px-8 text-center">
+        <motion.p
+          initial={{ opacity: 0, letterSpacing: "0.9em" }}
+          animate={{ opacity: [0, 1, 1, 0], letterSpacing: ["0.9em", "0.38em", "0.38em", "0.38em"] }}
+          transition={{ duration: 4.6, delay: 1.6, times: [0, 0.3, 0.85, 1], type: "tween" }}
+          className="text-[11px] font-semibold uppercase text-[#3A1A06]"
+        >
+          Sugeng rawuh
+        </motion.p>
+        <motion.p
+          initial={{ opacity: 0, scale: 0.86, filter: "blur(10px)" }}
+          animate={{
+            opacity: [0, 1, 1, 0],
+            scale: [0.86, 1, 1.03, 1.05],
+            filter: ["blur(10px)", "blur(0px)", "blur(0px)", "blur(6px)"],
+          }}
+          transition={{ duration: 4.4, delay: 2, times: [0, 0.32, 0.85, 1], type: "tween" }}
+          className="mt-3 font-[family-name:var(--font-cormorant)] text-[40px] leading-tight font-semibold italic text-[#2A1206]"
+        >
+          {guestName}
+        </motion.p>
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1, 0] }}
+          transition={{ duration: 3.8, delay: 2.6, times: [0, 0.3, 0.85, 1], type: "tween" }}
+          className="mt-2 text-xs tracking-[0.2em] text-[#3A1A06]/80"
+        >
+          ing pagelaran pawiwahan
+        </motion.p>
+      </div>
+
+      <button
+        type="button"
+        onClick={onDone}
+        className="absolute top-5 right-4 cursor-pointer border border-[#2A1206]/40 bg-[#FBE3B4]/40 px-3 py-1.5 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#2A1206] backdrop-blur-sm transition hover:bg-[#FBE3B4]/70"
+      >
+        Lewati
+      </button>
+    </motion.div>
   );
 }
 
@@ -925,6 +1094,8 @@ export function NikahWayangTemplate({
 
   const [isOpen, setIsOpen] = useState(embedded);
   const [isOpening, setIsOpening] = useState(false);
+  const [showPrologue, setShowPrologue] = useState(false);
+  const [heroReady, setHeroReady] = useState(disableMotion);
   const intro = useMotionValue(disableMotion ? 0 : 1);
 
   const clientSearch = useSyncExternalStore(
@@ -1041,14 +1212,21 @@ export function NikahWayangTemplate({
     if (disableMotion) {
       intro.set(0);
       setIsOpen(true);
+      setHeroReady(true);
       return;
     }
     setIsOpening(true);
     window.setTimeout(() => {
       setIsOpen(true);
-      animate(intro, 0, { duration: 2.4, delay: 0.9, ease: CINEMATIC_EASE });
-    }, 2100);
+      setShowPrologue(true);
+    }, 2300);
   }, [checkMutedQuery, disableMotion, embedded, intro, isOpening]);
+
+  const finishPrologue = useCallback(() => {
+    setShowPrologue(false);
+    setHeroReady(true);
+    animate(intro, 0, { duration: 3, delay: 0.7, ease: CINEMATIC_EASE });
+  }, [intro]);
 
   const handleCopyText = async (key: string, value: string) => {
     if (!checkMutedQuery()) {
@@ -1090,10 +1268,10 @@ export function NikahWayangTemplate({
 
   const coupleLabel = `${data.groom.nickname} & ${data.bride.nickname}`;
   const heroTiming = useMemo(() => {
-    const groom = 1.5;
-    const kalawan = groom + data.groom.nickname.length * 0.08 + 0.15;
-    const bride = kalawan + 0.3;
-    const tail = bride + data.bride.nickname.length * 0.08 + 0.25;
+    const groom = 0.9;
+    const kalawan = groom + data.groom.nickname.length * 0.13 + 0.3;
+    const bride = kalawan + 0.45;
+    const tail = bride + data.bride.nickname.length * 0.13 + 0.4;
     return { groom, kalawan, bride, tail };
   }, [data.groom.nickname, data.bride.nickname]);
   const coverPortrait = data.gallery[0] ?? data.bride.photoUrl;
@@ -1321,7 +1499,7 @@ export function NikahWayangTemplate({
                   }
                   transition={
                     isOpening
-                      ? { duration: 1.3, delay: 0.15, times: [0, 0.25, 1], ease: "easeIn", type: "tween" }
+                      ? { duration: 2, delay: 0.35, times: [0, 0.3, 1], ease: "easeInOut", type: "tween" }
                       : { duration: 1.2, ease: CINEMATIC_EASE }
                   }
                   className="h-full origin-bottom"
@@ -1398,15 +1576,18 @@ export function NikahWayangTemplate({
                 aria-hidden="true"
                 initial={{ clipPath: "circle(0% at 50% 9%)" }}
                 animate={{ clipPath: "circle(150% at 50% 9%)" }}
-                transition={{ duration: 1.15, delay: 0.85, ease: [0.55, 0, 0.3, 1] }}
+                transition={{ duration: 1.5, delay: 0.9, ease: [0.45, 0, 0.25, 1] }}
                 className="pointer-events-none absolute inset-0 z-20"
-                style={{
-                  background:
-                    "radial-gradient(120% 75% at 50% -8%, #FFF6E2 0%, #EEE1C6 42%, #D4BF98 82%, #B89E74 100%)",
-                }}
+                style={{ background: PROLOGUE_BG }}
               />
             )}
           </motion.section>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showPrologue && (
+          <Prologue key="wayang-prologue" guestName={guestName} onDone={finishPrologue} />
         )}
       </AnimatePresence>
 
@@ -1441,26 +1622,10 @@ export function NikahWayangTemplate({
             ref={heroRef}
             className="relative flex min-h-[100svh] flex-col px-6 pt-12"
           >
-            {isOpen && motionOn && (
-              <motion.div
-                aria-hidden="true"
-                initial={{ x: "-150%", rotate: -30, opacity: 0, filter: "brightness(0) blur(10px)" }}
-                animate={{
-                  x: ["-150%", "0%", "150%"],
-                  rotate: [-30, 0, 30],
-                  opacity: [0, 0.95, 0],
-                  filter: ["brightness(0) blur(10px)", "brightness(0) blur(1px)", "brightness(0) blur(10px)"],
-                }}
-                transition={{ duration: 1.8, delay: 0.25, times: [0, 0.5, 1], ease: "easeInOut", type: "tween" }}
-                className="pointer-events-none absolute inset-x-0 top-[6svh] z-20 mx-auto flex h-[82svh] origin-bottom justify-center"
-              >
-                <img src={ASSETS.gunungan} alt="" className="h-full w-auto" />
-              </motion.div>
-            )}
             <motion.p
               initial={motionOn ? { opacity: 0, letterSpacing: "0.8em" } : false}
-              animate={!motionOn || isOpen ? { opacity: 1, letterSpacing: "0.36em" } : undefined}
-              transition={{ duration: 1.2, delay: 1.3, ease: CINEMATIC_EASE }}
+              animate={!motionOn || heroReady ? { opacity: 1, letterSpacing: "0.36em" } : undefined}
+              transition={{ duration: 1.6, delay: 0.5, ease: CINEMATIC_EASE }}
               className="text-[10px] font-semibold uppercase"
               style={{ color: PLISIR, letterSpacing: "0.36em" }}
             >
@@ -1471,10 +1636,10 @@ export function NikahWayangTemplate({
               style={{ color: INK }}
               aria-label={`${data.groom.nickname} kalawan ${data.bride.nickname}`}
             >
-              <LetterRise text={data.groom.nickname} play={isOpen} enabled={motionOn} delay={heroTiming.groom} />
+              <LetterRise text={data.groom.nickname} play={heroReady} enabled={motionOn} delay={heroTiming.groom} />
               <motion.span
                 initial={motionOn ? { opacity: 0, x: -20, filter: "blur(6px)" } : false}
-                animate={!motionOn || isOpen ? { opacity: 1, x: 0, filter: "blur(0px)" } : undefined}
+                animate={!motionOn || heroReady ? { opacity: 1, x: 0, filter: "blur(0px)" } : undefined}
                 transition={{ duration: 0.9, delay: heroTiming.kalawan, ease: CINEMATIC_EASE }}
                 className="block py-1 pl-10 font-[family-name:var(--font-cormorant)] text-3xl italic"
                 style={{ color: GOLD }}
@@ -1483,20 +1648,20 @@ export function NikahWayangTemplate({
                 kalawan
               </motion.span>
               <span className="block pl-16">
-                <LetterRise text={data.bride.nickname} play={isOpen} enabled={motionOn} delay={heroTiming.bride} />
+                <LetterRise text={data.bride.nickname} play={heroReady} enabled={motionOn} delay={heroTiming.bride} />
               </span>
             </h1>
             <div className="mt-6 flex items-center gap-4">
               <motion.span
                 initial={motionOn ? { scaleX: 0 } : false}
-                animate={!motionOn || isOpen ? { scaleX: 1 } : undefined}
+                animate={!motionOn || heroReady ? { scaleX: 1 } : undefined}
                 transition={{ duration: 0.8, delay: heroTiming.tail, ease: CINEMATIC_EASE }}
                 className="h-px w-10 origin-left"
                 style={{ backgroundColor: INK }}
               />
               <motion.p
                 initial={motionOn ? { opacity: 0, x: -12 } : false}
-                animate={!motionOn || isOpen ? { opacity: 1, x: 0 } : undefined}
+                animate={!motionOn || heroReady ? { opacity: 1, x: 0 } : undefined}
                 transition={{ duration: 0.8, delay: heroTiming.tail + 0.3, ease: CINEMATIC_EASE }}
                 className="text-sm tracking-[0.24em] tabular-nums"
                 style={{ color: INK }}
@@ -1506,7 +1671,7 @@ export function NikahWayangTemplate({
             </div>
             <motion.p
               initial={motionOn ? { opacity: 0 } : false}
-              animate={!motionOn || isOpen ? { opacity: 1 } : undefined}
+              animate={!motionOn || heroReady ? { opacity: 1 } : undefined}
               transition={{ duration: 0.8, delay: heroTiming.tail + 0.6 }}
               className="mt-3 text-xs"
               style={{ color: INK_SOFT }}
