@@ -68,6 +68,9 @@ const ASSETS = {
   gunungan: "/demo/wayang-cinematic/gunungan.webp",
   blencong: "/demo/wayang-cinematic/blencong.webp",
   kelirTexture: "/demo/wayang-cinematic/kelir-texture.webp",
+  dioLangit: "/demo/wayang-cinematic/dio-langit.webp",
+  dioKabut: "/demo/wayang-cinematic/dio-kabut.webp",
+  dioJoglo: "/demo/wayang-cinematic/dio-joglo.webp",
   alamJauh: "/demo/wayang-cinematic/alam-jauh.webp",
   alamDekat: "/demo/wayang-cinematic/alam-dekat.webp",
   megaMendung: "/demo/wayang-cinematic/mega-mendung.webp",
@@ -551,10 +554,11 @@ function SimpinganGallery({
 }
 
 const DIORAMA_LAYERS = {
-  base: { src: ASSETS.diorama, mask: undefined as string | undefined },
+  base: { src: ASSETS.dioLangit, mask: undefined as string | undefined },
+  joglo: { src: ASSETS.dioJoglo, mask: undefined as string | undefined },
   flowers: {
     src: ASSETS.diorama,
-    mask: "linear-gradient(0deg, #000 0%, #000 24%, transparent 36%)",
+    mask: "linear-gradient(0deg, #000 0%, #000 15%, transparent 23%)",
   },
   treeLeft: {
     src: ASSETS.diorama,
@@ -590,13 +594,10 @@ function MistBand({ className, delay }: { className?: string; delay: number }) {
       initial={{ y: "70%", opacity: 0, scale: 1.2 }}
       animate={{ y: ["70%", "0%", "-10%"], opacity: [0, 1, 0], scale: [1.2, 1.4, 1.6] }}
       transition={{ duration: 2.8, delay, times: [0, 0.45, 1], ease: "easeInOut", type: "tween" }}
-      className={cn("pointer-events-none absolute inset-x-[-30%] h-[80%]", className)}
-      style={{
-        background:
-          "radial-gradient(40% 35% at 25% 55%, rgba(255,250,240,0.98) 0%, rgba(255,250,240,0) 70%), radial-gradient(45% 40% at 70% 45%, rgba(250,244,232,0.98) 0%, rgba(250,244,232,0) 72%), radial-gradient(60% 45% at 50% 70%, rgba(255,252,246,1) 0%, rgba(255,252,246,0) 75%)",
-        filter: "blur(10px)",
-      }}
-    />
+      className={cn("pointer-events-none absolute inset-x-[-30%] h-[110%]", className)}
+    >
+      <img src={ASSETS.dioKabut} alt="" className="h-full w-full object-cover" />
+    </motion.div>
   );
 }
 
@@ -719,16 +720,22 @@ function Prologue({
           <DioramaLayer layer={DIORAMA_LAYERS.base} />
 
           <motion.div
-            initial={{ x: "-6%", opacity: 0.9 }}
-            animate={{ x: "8%", opacity: 0.35 }}
+            initial={{ y: "7%", scale: 0.94, opacity: 0 }}
+            animate={{ y: "0%", scale: 1, opacity: 1 }}
+            transition={{ duration: 2.6, delay: ACT2 + 1.1, ease: CINEMATIC_EASE }}
+            className="absolute inset-0 origin-[50%_72%]"
+          >
+            <DioramaLayer layer={DIORAMA_LAYERS.joglo} />
+          </motion.div>
+
+          <motion.div
+            initial={{ x: "-8%", opacity: 0.95 }}
+            animate={{ x: "10%", opacity: 0.3 }}
             transition={{ duration: 9, delay: ACT2, ease: "linear" }}
-            className="absolute inset-x-[-20%] top-[18%] h-[45%]"
-            style={{
-              background:
-                "radial-gradient(45% 30% at 30% 50%, rgba(255,250,240,0.85) 0%, rgba(255,250,240,0) 70%), radial-gradient(40% 28% at 75% 40%, rgba(255,250,240,0.75) 0%, rgba(255,250,240,0) 70%)",
-              filter: "blur(8px)",
-            }}
-          />
+            className="absolute inset-x-[-25%] top-[10%] h-[70%]"
+          >
+            <img src={ASSETS.dioKabut} alt="" className="h-full w-full object-cover" />
+          </motion.div>
 
           <motion.div
             initial={{ x: "120%", y: 0, opacity: 0 }}
