@@ -69,18 +69,9 @@ const ASSETS = {
   blencong: "/demo/wayang-cinematic/blencong.webp",
   kelirTexture: "/demo/wayang-cinematic/kelir-texture.webp",
   alamJauh: "/demo/wayang-cinematic/alam-jauh.webp",
-  alamTengah: "/demo/wayang-cinematic/alam-tengah.webp",
   alamDekat: "/demo/wayang-cinematic/alam-dekat.webp",
   megaMendung: "/demo/wayang-cinematic/mega-mendung.webp",
   burung: "/demo/wayang-cinematic/burung-terbang.webp",
-  beringin: "/demo/wayang-cinematic/pohon-beringin.webp",
-  semar: "/demo/wayang-cinematic/punakawan-semar.webp",
-  gareng: "/demo/wayang-cinematic/punakawan-gareng.webp",
-  petruk: "/demo/wayang-cinematic/punakawan-petruk.webp",
-  bagong: "/demo/wayang-cinematic/punakawan-bagong.webp",
-  kresna: "/demo/wayang-cinematic/simpingan-kresna.webp",
-  bima: "/demo/wayang-cinematic/simpingan-bima.webp",
-  buta: "/demo/wayang-cinematic/simpingan-buta.webp",
 };
 
 const KAWUNG_STRIP =
@@ -108,25 +99,12 @@ const GATE_SPARKS = Array.from({ length: 20 }, (_, i) => {
 const PROLOGUE_BG =
   "radial-gradient(circle at 50% 36%, #FBE3B4 0%, #E2B577 30%, #A9692E 62%, #4A230B 88%, #1E0D04 100%)";
 
-const PROLOGUE_MS = 6800;
+const PROLOGUE_MS = 15200;
 
 const RSVP_OPTIONS = ["Hadir", "Masih Ragu", "Tidak Hadir"] as const;
 
 const SIMPINGAN_HEIGHTS = [300, 236, 276, 220, 292, 248];
 
-type SimpinganItem = { src: string; h: number; offset: number; blur: number };
-
-const SIMPINGAN_LEFT: SimpinganItem[] = [
-  { src: ASSETS.bima, h: 44, offset: -14, blur: 2.2 },
-  { src: ASSETS.kresna, h: 40, offset: 6, blur: 2.8 },
-  { src: ASSETS.gareng, h: 36, offset: 24, blur: 3.4 },
-];
-
-const SIMPINGAN_RIGHT: SimpinganItem[] = [
-  { src: ASSETS.buta, h: 46, offset: -16, blur: 2.2 },
-  { src: ASSETS.petruk, h: 40, offset: 6, blur: 2.8 },
-  { src: ASSETS.bagong, h: 36, offset: 22, blur: 3.4 },
-];
 
 function padTwo(value: number): string {
   return String(Math.max(0, value)).padStart(2, "0");
@@ -572,6 +550,56 @@ function SimpinganGallery({
   );
 }
 
+const DIORAMA_LAYERS = {
+  base: { src: ASSETS.diorama, mask: undefined as string | undefined },
+  flowers: {
+    src: ASSETS.diorama,
+    mask: "linear-gradient(0deg, #000 0%, #000 24%, transparent 36%)",
+  },
+  treeLeft: {
+    src: ASSETS.diorama,
+    mask: "radial-gradient(ellipse 62% 48% at 0% 0%, #000 50%, transparent 78%)",
+  },
+  treeRight: {
+    src: ASSETS.diorama,
+    mask: "radial-gradient(ellipse 62% 48% at 100% 0%, #000 50%, transparent 78%)",
+  },
+};
+
+function DioramaLayer({
+  layer,
+  className,
+}: {
+  layer: { src: string; mask?: string };
+  className?: string;
+}) {
+  return (
+    <img
+      src={layer.src}
+      alt=""
+      className={cn("absolute inset-0 h-full w-full object-cover", className)}
+      style={layer.mask ? { maskImage: layer.mask, WebkitMaskImage: layer.mask } : undefined}
+    />
+  );
+}
+
+function MistBand({ className, delay }: { className?: string; delay: number }) {
+  return (
+    <motion.div
+      aria-hidden="true"
+      initial={{ y: "70%", opacity: 0, scale: 1.2 }}
+      animate={{ y: ["70%", "0%", "-10%"], opacity: [0, 1, 0], scale: [1.2, 1.4, 1.6] }}
+      transition={{ duration: 2.8, delay, times: [0, 0.45, 1], ease: "easeInOut", type: "tween" }}
+      className={cn("pointer-events-none absolute inset-x-[-30%] h-[80%]", className)}
+      style={{
+        background:
+          "radial-gradient(40% 35% at 25% 55%, rgba(255,250,240,0.98) 0%, rgba(255,250,240,0) 70%), radial-gradient(45% 40% at 70% 45%, rgba(250,244,232,0.98) 0%, rgba(250,244,232,0) 72%), radial-gradient(60% 45% at 50% 70%, rgba(255,252,246,1) 0%, rgba(255,252,246,0) 75%)",
+        filter: "blur(10px)",
+      }}
+    />
+  );
+}
+
 function Prologue({
   guestName,
   onDone,
@@ -588,7 +616,7 @@ function Prologue({
     <motion.div
       initial={{ x: from }}
       animate={{ x: to }}
-      transition={{ duration: PROLOGUE_MS / 1000 + 1.5, ease: "linear" }}
+      transition={{ duration: 6, ease: "linear" }}
       className={cn("absolute left-0 w-[260%]", className)}
     >
       <div
@@ -605,100 +633,178 @@ function Prologue({
     </motion.div>
   );
 
+  const ACT2 = 4.2;
+
   return (
     <motion.div
       initial={{ opacity: 1 }}
       exit={{
         opacity: 0,
-        scale: 1.1,
+        scale: 1.06,
         filter: "blur(8px)",
-        transition: { duration: 1.5, ease: [0.4, 0, 0.2, 1] },
+        transition: { duration: 1.6, ease: [0.4, 0, 0.2, 1] },
       }}
-      className="fixed inset-0 z-[45] overflow-hidden lg:left-auto lg:right-0 lg:w-[500px]"
-      style={{ background: PROLOGUE_BG }}
+      className="fixed inset-0 z-[45] overflow-hidden bg-[#EFE4CF] lg:left-auto lg:right-0 lg:w-[500px]"
     >
-      <div
+      <motion.div
         aria-hidden="true"
-        className="absolute inset-0 opacity-70 mix-blend-multiply"
-        style={{ backgroundImage: `url(${ASSETS.kelirTexture})`, backgroundSize: "420px 420px" }}
-      />
-      <div
-        aria-hidden="true"
-        className="blencong-flicker absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(60% 40% at 50% 34%, rgba(255,240,200,0.55) 0%, rgba(255,240,200,0) 70%)",
-        }}
-      />
+        initial={{ opacity: 1 }}
+        animate={{ opacity: [1, 1, 0] }}
+        transition={{ duration: ACT2 + 0.8, times: [0, 0.82, 1], type: "tween" }}
+        className="absolute inset-0"
+        style={{ background: PROLOGUE_BG }}
+      >
+        <div
+          className="absolute inset-0 opacity-70 mix-blend-multiply"
+          style={{ backgroundImage: `url(${ASSETS.kelirTexture})`, backgroundSize: "420px 420px" }}
+        />
+        <div
+          className="blencong-flicker absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(60% 40% at 50% 34%, rgba(255,240,200,0.55) 0%, rgba(255,240,200,0) 70%)",
+          }}
+        />
+        <motion.div
+          initial={{ scale: 1.18 }}
+          animate={{ scale: 1.02 }}
+          transition={{ duration: ACT2 + 0.8, ease: "easeOut" }}
+          className="absolute inset-0 origin-[50%_70%]"
+        >
+          {cloudBand("top-[5%] h-[10svh]", "-30%", "-12%", 0.25)}
+          <motion.div
+            initial={{ x: "-70%" }}
+            animate={{ x: ["-70%", "-44%", "-38%", "-48%"], rotate: [0, 0, 4, -2] }}
+            transition={{ duration: ACT2, times: [0, 0.35, 0.7, 1], ease: "easeInOut", type: "tween" }}
+            className="absolute bottom-[-4svh] left-0 h-[84svh] origin-bottom"
+          >
+            <img
+              src={ASSETS.wayangLeft}
+              alt=""
+              className="shadow-flicker h-full w-auto"
+              style={{ filter: "brightness(0) blur(0.5px)" }}
+            />
+          </motion.div>
+          <motion.div
+            initial={{ x: "70%" }}
+            animate={{ x: ["70%", "44%", "37%", "47%"], rotate: [0, 0, -5, 2] }}
+            transition={{ duration: ACT2, delay: 0.2, times: [0, 0.35, 0.7, 1], ease: "easeInOut", type: "tween" }}
+            className="absolute right-0 bottom-[-4svh] h-[84svh] origin-bottom"
+          >
+            <img
+              src={ASSETS.wayangPutri}
+              alt=""
+              className="shadow-flicker-alt h-full w-auto"
+              style={{ filter: "brightness(0) blur(0.5px)" }}
+            />
+          </motion.div>
+          {cloudBand("bottom-[-2svh] h-[20svh]", "-6%", "-30%", 0.95)}
+          {cloudBand("bottom-[-6svh] h-[16svh]", "-40%", "-20%", 1)}
+        </motion.div>
+      </motion.div>
 
       <motion.div
         aria-hidden="true"
-        initial={{ scale: 1 }}
-        animate={{ scale: 1.14 }}
-        transition={{ duration: PROLOGUE_MS / 1000, ease: "linear" }}
-        className="absolute inset-0 origin-[50%_60%]"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1.2, delay: ACT2 }}
+        className="absolute inset-0"
       >
-        {cloudBand("top-[4%] h-[11svh]", "-30%", "-8%", 0.28)}
-
         <motion.div
-          initial={{ y: "40%", rotate: 0, opacity: 0 }}
-          animate={{
-            y: ["40%", "0%", "0%", "0%", "0%", "-30%"],
-            rotate: [0, 0, -9, 8, -3, -14],
-            opacity: [0, 1, 1, 1, 1, 0],
-          }}
-          transition={{
-            duration: 4,
-            times: [0, 0.22, 0.42, 0.6, 0.74, 1],
-            ease: "easeInOut",
-            type: "tween",
-          }}
-          className="absolute inset-x-0 bottom-[10svh] mx-auto flex h-[70svh] origin-bottom justify-center"
+          initial={{ scale: 1.45 }}
+          animate={{ scale: 1.04 }}
+          transition={{ duration: 7.5, delay: ACT2, ease: [0.25, 0.1, 0.25, 1] }}
+          className="absolute inset-0 origin-[50%_62%]"
         >
-          <img
-            src={ASSETS.gunungan}
-            alt=""
-            className="h-full w-auto"
-            style={{ filter: "brightness(0) blur(0.4px)" }}
-          />
-        </motion.div>
+          <DioramaLayer layer={DIORAMA_LAYERS.base} />
 
-        <motion.div
-          initial={{ x: "-120%", rotate: -6 }}
-          animate={{ x: ["-120%", "-120%", "-44%", "-34%"], rotate: [-6, -6, 3, 0], y: ["0%", "0%", "-2%", "0%"] }}
-          transition={{ duration: 4.4, delay: 1.9, times: [0, 0.05, 0.75, 1], ease: "easeOut", type: "tween" }}
-          className="absolute bottom-[-5svh] left-0 h-[86svh] origin-bottom"
-        >
-          <img
-            src={ASSETS.wayangLeft}
-            alt=""
-            className="shadow-flicker h-full w-auto"
-            style={{ filter: "brightness(0) blur(0.5px)" }}
+          <motion.div
+            initial={{ x: "-6%", opacity: 0.9 }}
+            animate={{ x: "8%", opacity: 0.35 }}
+            transition={{ duration: 9, delay: ACT2, ease: "linear" }}
+            className="absolute inset-x-[-20%] top-[18%] h-[45%]"
+            style={{
+              background:
+                "radial-gradient(45% 30% at 30% 50%, rgba(255,250,240,0.85) 0%, rgba(255,250,240,0) 70%), radial-gradient(40% 28% at 75% 40%, rgba(255,250,240,0.75) 0%, rgba(255,250,240,0) 70%)",
+              filter: "blur(8px)",
+            }}
           />
-        </motion.div>
-        <motion.div
-          initial={{ x: "120%", rotate: 6 }}
-          animate={{ x: ["120%", "120%", "44%", "34%"], rotate: [6, 6, -3, 0], y: ["0%", "0%", "-2%", "0%"] }}
-          transition={{ duration: 4.4, delay: 2.3, times: [0, 0.05, 0.75, 1], ease: "easeOut", type: "tween" }}
-          className="absolute right-0 bottom-[-5svh] h-[86svh] origin-bottom"
-        >
-          <img
-            src={ASSETS.wayangPutri}
-            alt=""
-            className="shadow-flicker-alt h-full w-auto"
-            style={{ filter: "brightness(0) blur(0.5px)" }}
-          />
-        </motion.div>
 
-        {cloudBand("bottom-[-2svh] h-[20svh]", "-6%", "-34%", 0.95)}
-        {cloudBand("bottom-[-6svh] h-[16svh]", "-40%", "-18%", 1)}
+          <motion.div
+            initial={{ x: "120%", y: 0, opacity: 0 }}
+            animate={{ x: ["120%", "-140%"], y: [0, -30], opacity: [0, 0.85, 0.85, 0] }}
+            transition={{ duration: 5.5, delay: ACT2 + 1.6, ease: "linear", type: "tween" }}
+            className="absolute top-[24%] left-0 h-[7svh]"
+          >
+            <img
+              src={ASSETS.burung}
+              alt=""
+              className="h-full w-auto -scale-x-100"
+              style={{ filter: "brightness(0.35) sepia(0.6)" }}
+            />
+          </motion.div>
+
+          <motion.div
+            initial={{ y: "32%" }}
+            animate={{ y: "0%" }}
+            transition={{ duration: 2.4, delay: ACT2 + 2.4, ease: CINEMATIC_EASE }}
+            className="absolute inset-0"
+          >
+            <DioramaLayer layer={DIORAMA_LAYERS.flowers} className="brightness-[1.06]" />
+          </motion.div>
+
+          <motion.div
+            initial={{ x: "-30%", y: "-30%", rotate: -6 }}
+            animate={{ x: "0%", y: "0%", rotate: 0 }}
+            transition={{ duration: 2.6, delay: ACT2 + 3.6, ease: CINEMATIC_EASE }}
+            className="absolute inset-0 origin-top-left"
+          >
+            <DioramaLayer layer={DIORAMA_LAYERS.treeLeft} />
+          </motion.div>
+          <motion.div
+            initial={{ x: "30%", y: "-30%", rotate: 6 }}
+            animate={{ x: "0%", y: "0%", rotate: 0 }}
+            transition={{ duration: 2.6, delay: ACT2 + 3.8, ease: CINEMATIC_EASE }}
+            className="absolute inset-0 origin-top-right"
+          >
+            <DioramaLayer layer={DIORAMA_LAYERS.treeRight} />
+          </motion.div>
+
+          <motion.div
+            initial={{ y: "40%", scale: 0.7, opacity: 0 }}
+            animate={{ y: "0%", scale: 1, opacity: 1 }}
+            transition={{ duration: 1.8, delay: ACT2 + 5.4, ease: CINEMATIC_EASE }}
+            className="absolute bottom-[14%] left-[-6%] h-[34svh] origin-bottom"
+          >
+            <img
+              src={ASSETS.wayangLeft}
+              alt=""
+              className="h-full w-auto drop-shadow-[0_8px_18px_rgba(40,18,4,0.55)]"
+            />
+          </motion.div>
+          <motion.div
+            initial={{ y: "40%", scale: 0.7, opacity: 0 }}
+            animate={{ y: "0%", scale: 1, opacity: 1 }}
+            transition={{ duration: 1.8, delay: ACT2 + 5.6, ease: CINEMATIC_EASE }}
+            className="absolute right-[-6%] bottom-[14%] h-[34svh] origin-bottom"
+          >
+            <img
+              src={ASSETS.wayangPutri}
+              alt=""
+              className="h-full w-auto drop-shadow-[0_8px_18px_rgba(40,18,4,0.55)]"
+            />
+          </motion.div>
+        </motion.div>
       </motion.div>
 
-      <div className="absolute inset-x-0 top-[17%] px-8 text-center">
+      <MistBand className="bottom-[-20%]" delay={ACT2 - 1.1} />
+      <MistBand className="bottom-[-5%]" delay={ACT2 - 0.8} />
+
+      <div className="absolute inset-x-0 top-[13%] px-8 text-center">
         <motion.p
           initial={{ opacity: 0, letterSpacing: "0.9em" }}
           animate={{ opacity: [0, 1, 1, 0], letterSpacing: ["0.9em", "0.38em", "0.38em", "0.38em"] }}
-          transition={{ duration: 4.6, delay: 1.6, times: [0, 0.3, 0.85, 1], type: "tween" }}
+          transition={{ duration: 5, delay: ACT2 + 5.8, times: [0, 0.3, 0.86, 1], type: "tween" }}
           className="text-[11px] font-semibold uppercase text-[#3A1A06]"
         >
           Sugeng rawuh
@@ -710,16 +816,16 @@ function Prologue({
             scale: [0.86, 1, 1.03, 1.05],
             filter: ["blur(10px)", "blur(0px)", "blur(0px)", "blur(6px)"],
           }}
-          transition={{ duration: 4.4, delay: 2, times: [0, 0.32, 0.85, 1], type: "tween" }}
-          className="mt-3 font-[family-name:var(--font-cormorant)] text-[40px] leading-tight font-semibold italic text-[#2A1206]"
+          transition={{ duration: 4.8, delay: ACT2 + 6.1, times: [0, 0.3, 0.86, 1], type: "tween" }}
+          className="mt-3 font-[family-name:var(--font-cormorant)] text-[40px] leading-tight font-semibold italic text-[#2A1206] [text-shadow:0_0_18px_rgba(255,246,226,0.9)]"
         >
           {guestName}
         </motion.p>
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 3.8, delay: 2.6, times: [0, 0.3, 0.85, 1], type: "tween" }}
-          className="mt-2 text-xs tracking-[0.2em] text-[#3A1A06]/80"
+          transition={{ duration: 4.4, delay: ACT2 + 6.5, times: [0, 0.3, 0.86, 1], type: "tween" }}
+          className="mt-2 text-xs tracking-[0.2em] text-[#3A1A06]/85"
         >
           ing pagelaran pawiwahan
         </motion.p>
@@ -728,7 +834,7 @@ function Prologue({
       <button
         type="button"
         onClick={onDone}
-        className="absolute top-5 right-4 cursor-pointer border border-[#2A1206]/40 bg-[#FBE3B4]/40 px-3 py-1.5 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#2A1206] backdrop-blur-sm transition hover:bg-[#FBE3B4]/70"
+        className="absolute top-5 right-4 z-10 cursor-pointer border border-[#2A1206]/40 bg-[#FBE3B4]/50 px-3 py-1.5 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#2A1206] backdrop-blur-sm transition hover:bg-[#FBE3B4]/80"
       >
         Lewati
       </button>
@@ -787,7 +893,7 @@ function KelirStage({
       return `${base + drift + i * 80}%`;
     }
   );
-  const shadowOpacity = useTransform(presence, (v) => 0.2 + 0.7 * v);
+  const shadowOpacity = useTransform(presence, (v) => 0.12 + 0.78 * v);
   const shadowScale = useTransform(presence, (v) => 1.24 - 0.24 * v);
   const shadowFilter = useTransform(
     presence,
@@ -797,13 +903,9 @@ function KelirStage({
   const kayonOpacity = useTransform(smoothClose, [0.35, 1], [0, 0.9]);
 
   const alamJauhX = useTransform(smoothPage, (p) => `${-p * 18}%`);
-  const alamTengahX = useTransform(smoothPage, (p) => `${-p * 34}%`);
   const alamDekatX = useTransform(smoothPage, (p) => `${-p * 55}%`);
   const alamY = useTransform(smoothPage, [0, 1], ["0%", "-4%"]);
   const megaX = useTransform(smoothPage, (p) => `${10 - p * 60}%`);
-  const beringinY = useTransform(smoothPage, [0, 1], ["6%", "-6%"]);
-  const simpinganOpacity = useTransform(presence, (v) => 0.26 - 0.08 * v);
-  const simpinganY = useTransform(smoothPage, (p) => `${Math.sin(p * 9) * 2}%`);
 
   const birdX = useTransform(smoothPage, (p) => {
     const f = (p * 3.2) % 1;
@@ -818,40 +920,6 @@ function KelirStage({
     return Math.sin(Math.PI * f) * 0.32 * (1 - v * 0.6);
   });
 
-  const wanderA = useTransform(smoothPage, (p) => {
-    const f = (p * 2.4) % 1;
-    return `${-140 + f * 520}%`;
-  });
-  const wanderAOpacity = useTransform<number, number>([smoothPage, presence], ([p, v]) => {
-    const f = (p * 2.4) % 1;
-    return Math.sin(Math.PI * f) * 0.26 * (1 - v);
-  });
-  const wanderB = useTransform(smoothPage, (p) => {
-    const f = (p * 2.4 + 0.5) % 1;
-    return `${380 - f * 520}%`;
-  });
-  const wanderBOpacity = useTransform<number, number>([smoothPage, presence], ([p, v]) => {
-    const f = (p * 2.4 + 0.5) % 1;
-    return Math.sin(Math.PI * f) * 0.26 * (1 - v);
-  });
-  const wanderBob = useTransform(smoothPage, (p) => `${Math.abs(Math.sin(p * 120)) * -4}%`);
-
-  const simpingan = (side: "left" | "right", row: SimpinganItem[]) =>
-    row.map((item, idx) => (
-      <img
-        key={`${side}-${idx}`}
-        src={item.src}
-        alt=""
-        className="absolute bottom-[10px] w-auto"
-        style={{
-          height: `${item.h}svh`,
-          [side]: `${item.offset}%`,
-          transform: side === "right" ? "scaleX(-1)" : undefined,
-          filter: `brightness(0) blur(${item.blur}px)`,
-          zIndex: row.length - idx,
-        }}
-      />
-    ));
 
   const alamLayer = (
     src: string,
@@ -920,26 +988,12 @@ function KelirStage({
             backgroundRepeat: "repeat-x",
             backgroundSize: "auto 100%",
             filter: "brightness(0) blur(0.8px)",
-            opacity: 0.14,
+            opacity: 0.1,
           }}
         />
       </motion.div>
 
-      {alamLayer(ASSETS.alamJauh, alamJauhX, "bottom-[16svh] h-[34svh]", 0.13, 1.5)}
-
-      <motion.div
-        style={enabled ? { y: beringinY } : undefined}
-        className="absolute right-[-18%] bottom-[12svh] h-[58svh]"
-      >
-        <img
-          src={ASSETS.beringin}
-          alt=""
-          className="h-full w-auto"
-          style={{ filter: "brightness(0) blur(2.4px)", opacity: 0.13 }}
-        />
-      </motion.div>
-
-      {alamLayer(ASSETS.alamTengah, alamTengahX, "bottom-[7svh] h-[28svh]", 0.18, 1)}
+      {alamLayer(ASSETS.alamJauh, alamJauhX, "bottom-[10svh] h-[30svh]", 0.1, 1.5)}
 
       {enabled && (
         <motion.div
@@ -975,42 +1029,7 @@ function KelirStage({
         </div>
       )}
 
-      {enabled && (
-        <>
-          <motion.div
-            style={{ x: wanderA, y: wanderBob, opacity: wanderAOpacity }}
-            className="absolute bottom-[6svh] left-0 h-[58svh] will-change-transform"
-          >
-            <img
-              src={ASSETS.semar}
-              alt=""
-              className="h-full w-auto"
-              style={{ filter: "brightness(0) blur(5px)" }}
-            />
-          </motion.div>
-          <motion.div
-            style={{ x: wanderB, y: wanderBob, opacity: wanderBOpacity }}
-            className="absolute bottom-[8svh] left-0 h-[54svh] will-change-transform"
-          >
-            <img
-              src={ASSETS.bagong}
-              alt=""
-              className="h-full w-auto -scale-x-100"
-              style={{ filter: "brightness(0) blur(5px)" }}
-            />
-          </motion.div>
-        </>
-      )}
-
-      <motion.div
-        style={enabled ? { opacity: simpinganOpacity, y: simpinganY } : { opacity: 0.2 }}
-        className="absolute inset-0"
-      >
-        {simpingan("left", SIMPINGAN_LEFT)}
-        {simpingan("right", SIMPINGAN_RIGHT)}
-      </motion.div>
-
-      {alamLayer(ASSETS.alamDekat, alamDekatX, "bottom-[12px] h-[15svh]", 0.3, 0.6)}
+      {alamLayer(ASSETS.alamDekat, alamDekatX, "bottom-[12px] h-[12svh]", 0.24, 0.6)}
 
       <div
         className="absolute inset-0"
