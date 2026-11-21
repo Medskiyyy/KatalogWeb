@@ -64,8 +64,8 @@ const GOLD = "#A8823F";
 const ASSETS = {
   diorama: "/demo/wayang-cinematic/bg-diorama.webp",
   wayangLeft: "/demo/wayang-cinematic/wayang-shadow-left.webp",
-  wayangRight: "/demo/wayang-cinematic/wayang-shadow-right.webp",
-  wayangPutri: "/demo/wayang-cinematic/wayang-shadow-right.webp",
+  wayangPutri: "/demo/wayang-cinematic/wayang-putri.webp",
+  gunungan: "/demo/wayang-cinematic/gunungan.webp",
 };
 
 const KELIR_NOISE =
@@ -204,38 +204,14 @@ function GununganShape({
   tone: "gold" | "shadow";
   className?: string;
 }) {
-  const isGold = tone === "gold";
   return (
-    <svg aria-hidden="true" viewBox="0 0 200 330" className={className}>
-      <path
-        fillRule="evenodd"
-        fill={isGold ? "#B88A3E" : "#1C0E06"}
-        stroke={isGold ? "#E6C57E" : "none"}
-        strokeWidth={isGold ? 1.6 : 0}
-        d="M100 4C88 30 60 70 44 110C28 150 20 190 24 228C28 262 52 284 100 288C148 284 172 262 176 228C180 190 172 150 156 110C140 70 112 30 100 4Z
-        M97 112H103V246H97Z
-        M76 286V244H124V286Z
-        M100 70a9 9 0 1 0 0.01 0Z
-        M72 140a11 11 0 1 0 0.01 0Z
-        M128 140a11 11 0 1 0 0.01 0Z
-        M58 192a10 10 0 1 0 0.01 0Z
-        M142 192a10 10 0 1 0 0.01 0Z
-        M82 104C74 112 70 124 74 132C80 124 84 116 82 104Z
-        M118 104C126 112 130 124 126 132C120 124 116 116 118 104Z
-        M66 224C58 232 56 242 60 250C68 242 70 234 66 224Z
-        M134 224C142 232 144 242 140 250C132 242 130 234 134 224Z
-        M100 156C90 168 86 182 92 192C98 182 102 170 100 156Z
-        M100 156C110 168 114 182 108 192C102 182 98 170 100 156Z"
-      />
-      <path
-        fill={isGold ? "#B88A3E" : "#1C0E06"}
-        d="M86 286V254H114V286Z"
-      />
-      <path
-        fill={isGold ? "#7A5A26" : "#1C0E06"}
-        d="M98 288H102V328H98Z"
-      />
-    </svg>
+    <img
+      src={ASSETS.gunungan}
+      alt=""
+      aria-hidden="true"
+      className={className}
+      style={tone === "shadow" ? { filter: "brightness(0)" } : undefined}
+    />
   );
 }
 
