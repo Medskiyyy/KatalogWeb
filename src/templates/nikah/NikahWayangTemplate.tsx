@@ -66,14 +66,48 @@ const ASSETS = {
   wayangLeft: "/demo/wayang-cinematic/wayang-shadow-left.webp",
   wayangPutri: "/demo/wayang-cinematic/wayang-putri.webp",
   gunungan: "/demo/wayang-cinematic/gunungan.webp",
+  blencong: "/demo/wayang-cinematic/blencong.webp",
+  kelirTexture: "/demo/wayang-cinematic/kelir-texture.webp",
 };
 
-const KELIR_NOISE =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.12 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+const KAWUNG_STRIP =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12'%3E%3Cg fill='%23D9B26A' fill-opacity='0.75'%3E%3Cellipse cx='5' cy='6' rx='3.6' ry='2.3'/%3E%3Cellipse cx='15' cy='6' rx='3.6' ry='2.3'/%3E%3C/g%3E%3Ccircle cx='10' cy='6' r='1.1' fill='%23140904'/%3E%3C/svg%3E\")";
+
+const MOTES = Array.from({ length: 18 }, (_, i) => ({
+  left: `${(i * 37 + 11) % 100}%`,
+  top: `${6 + ((i * 53) % 62)}%`,
+  size: 2 + (i % 3),
+  dur: `${9 + (i % 5) * 2}s`,
+  delay: `${-(i * 1.3).toFixed(1)}s`,
+}));
+
+const GATE_SPARKS = Array.from({ length: 20 }, (_, i) => {
+  const angle = (i / 20) * Math.PI * 2;
+  const dist = 120 + (i % 4) * 34;
+  return {
+    x: Math.round(Math.cos(angle) * dist),
+    y: Math.round(Math.sin(angle) * dist),
+    size: 3 + (i % 3) * 2,
+    delay: (i % 5) * 0.04,
+  };
+});
 
 const RSVP_OPTIONS = ["Hadir", "Masih Ragu", "Tidak Hadir"] as const;
 
 const SIMPINGAN_HEIGHTS = [300, 236, 276, 220, 292, 248];
+
+const SIMPINGAN_ROW: {
+  src: string;
+  faces: "left" | "right";
+  h: number;
+  offset: number;
+  blur: number;
+}[] = [
+  { src: ASSETS.wayangLeft, faces: "right", h: 40, offset: -16, blur: 2.4 },
+  { src: ASSETS.wayangPutri, faces: "left", h: 34, offset: 1, blur: 2.8 },
+  { src: ASSETS.wayangLeft, faces: "right", h: 30, offset: 14, blur: 3.2 },
+  { src: ASSETS.wayangPutri, faces: "left", h: 25, offset: 25, blur: 3.6 },
+];
 
 function padTwo(value: number): string {
   return String(Math.max(0, value)).padStart(2, "0");
@@ -270,12 +304,13 @@ function ShadowPhoto({
     scrollYProgress,
     [0, 0.55, 1],
     [
-      "brightness(0) sepia(0) blur(9px)",
-      "brightness(0.35) sepia(0.6) blur(3px)",
+      "brightness(0.2) sepia(0.8) blur(10px)",
+      "brightness(0.45) sepia(0.6) blur(3px)",
       "brightness(1) sepia(0.12) blur(0px)",
     ]
   );
   const scale = useTransform(scrollYProgress, [0, 1], [1.12, 1]);
+  const opacity = useTransform(scrollYProgress, [0, 0.45], [0, 1]);
 
   return (
     <div
@@ -290,11 +325,40 @@ function ShadowPhoto({
         <motion.img
           src={src}
           alt={alt}
-          style={enabled ? { filter, scale } : undefined}
+          style={enabled ? { filter, scale, opacity } : undefined}
           className={cn("h-full w-full object-cover", imgClassName)}
         />
       </div>
     </div>
+  );
+}
+
+function LetterRise({
+  text,
+  play,
+  enabled,
+  delay,
+}: {
+  text: string;
+  play: boolean;
+  enabled: boolean;
+  delay: number;
+}) {
+  if (!enabled) return <span aria-hidden="true">{text}</span>;
+  return (
+    <span aria-hidden="true" className="inline-block whitespace-pre">
+      {Array.from(text).map((char, idx) => (
+        <motion.span
+          key={`${char}-${idx}`}
+          initial={{ opacity: 0, y: "0.55em", rotate: -10, filter: "blur(10px) brightness(0)" }}
+          animate={play ? { opacity: 1, y: "0em", rotate: 0, filter: "blur(0px) brightness(1)" } : undefined}
+          transition={{ duration: 0.9, delay: delay + idx * 0.08, ease: CINEMATIC_EASE }}
+          className="inline-block origin-bottom"
+        >
+          {char}
+        </motion.span>
+      ))}
+    </span>
   );
 }
 
@@ -512,41 +576,84 @@ function KelirStage({
 
   const smoothHero = useSpring(heroP, { stiffness: 90, damping: 22, restDelta: 0.001 });
   const smoothClose = useSpring(closeP, { stiffness: 90, damping: 22, restDelta: 0.001 });
+  const smoothPage = useSpring(pageP, { stiffness: 70, damping: 20, restDelta: 0.0005 });
 
   const presence = useTransform<number, number>([smoothHero, smoothClose], ([h, c]) =>
     Math.max(1 - clamp01(h), clamp01(c))
   );
 
   const leftX = useTransform<number, string>(
-    [smoothHero, smoothClose, pageP, intro],
+    [smoothHero, smoothClose, smoothPage, intro],
     ([h, c, p, i]) => {
       const heroF = 1 - clamp01(h);
       const closeF = clamp01(c);
       const idle = 1 - Math.max(heroF, closeF);
       const base = -64 + 30 * heroF + 50 * closeF;
-      const drift = Math.sin(p * 22) * 7 * idle;
+      const drift = Math.sin(p * 22) * 9 * idle;
       return `${base + drift - i * 80}%`;
     }
   );
   const rightX = useTransform<number, string>(
-    [smoothHero, smoothClose, pageP, intro],
+    [smoothHero, smoothClose, smoothPage, intro],
     ([h, c, p, i]) => {
       const heroF = 1 - clamp01(h);
       const closeF = clamp01(c);
       const idle = 1 - Math.max(heroF, closeF);
       const base = 64 - 30 * heroF - 50 * closeF;
-      const drift = Math.cos(p * 19) * 7 * idle;
+      const drift = Math.cos(p * 19) * 9 * idle;
       return `${base + drift + i * 80}%`;
     }
   );
-  const shadowOpacity = useTransform(presence, (v) => 0.15 + 0.75 * v);
+  const shadowOpacity = useTransform(presence, (v) => 0.2 + 0.7 * v);
   const shadowScale = useTransform(presence, (v) => 1.24 - 0.24 * v);
   const shadowFilter = useTransform(
     presence,
-    (v) => `brightness(0) blur(${(0.6 + (1 - v) * 6).toFixed(2)}px)`
+    (v) => `brightness(0) blur(${(0.6 + (1 - v) * 5).toFixed(2)}px)`
   );
   const kayonY = useTransform(smoothClose, (c) => `${(1 - clamp01(c)) * 55}%`);
   const kayonOpacity = useTransform(smoothClose, [0.35, 1], [0, 0.9]);
+
+  const natureY = useTransform(smoothPage, [0, 1], ["0%", "-7%"]);
+  const simpinganOpacity = useTransform(presence, (v) => 0.24 - 0.08 * v);
+  const simpinganY = useTransform(smoothPage, (p) => `${Math.sin(p * 9) * 2}%`);
+
+  const wanderA = useTransform<number, string>([smoothPage, presence], ([p]) => {
+    const f = (p * 2.4) % 1;
+    return `${-120 + f * 360}%`;
+  });
+  const wanderAOpacity = useTransform<number, number>([smoothPage, presence], ([p, v]) => {
+    const f = (p * 2.4) % 1;
+    return Math.sin(Math.PI * f) * 0.2 * (1 - v);
+  });
+  const wanderB = useTransform<number, string>([smoothPage, presence], ([p]) => {
+    const f = (p * 2.4 + 0.5) % 1;
+    return `${240 - f * 360}%`;
+  });
+  const wanderBOpacity = useTransform<number, number>([smoothPage, presence], ([p, v]) => {
+    const f = (p * 2.4 + 0.5) % 1;
+    return Math.sin(Math.PI * f) * 0.2 * (1 - v);
+  });
+  const wanderBob = useTransform(smoothPage, (p) => `${Math.abs(Math.sin(p * 120)) * -3}%`);
+
+  const simpingan = (side: "left" | "right") =>
+    SIMPINGAN_ROW.map((item, idx) => {
+      const facingIn = side === "left" ? item.faces === "right" : item.faces === "left";
+      return (
+        <img
+          key={`${side}-${idx}`}
+          src={item.src}
+          alt=""
+          className="absolute bottom-[10px] w-auto"
+          style={{
+            height: `${item.h}svh`,
+            [side]: `${item.offset}%`,
+            transform: facingIn ? undefined : "scaleX(-1)",
+            filter: `brightness(0) blur(${item.blur}px)`,
+            zIndex: SIMPINGAN_ROW.length - idx,
+          }}
+        />
+      );
+    });
 
   return (
     <div
@@ -558,14 +665,103 @@ function KelirStage({
       }}
     >
       <div
-        className="absolute inset-0 opacity-60 mix-blend-multiply"
-        style={{ backgroundImage: KELIR_NOISE }}
+        className="absolute inset-0 opacity-90 mix-blend-multiply"
+        style={{
+          backgroundImage: `url(${ASSETS.kelirTexture})`,
+          backgroundSize: "420px 420px",
+        }}
       />
       <div
         className={cn("absolute inset-0", enabled && "blencong-flicker")}
         style={{
           background:
-            "radial-gradient(70% 45% at 50% 0%, rgba(255,214,140,0.55) 0%, rgba(255,214,140,0) 70%)",
+            "radial-gradient(70% 45% at 50% 0%, rgba(255,214,140,0.6) 0%, rgba(255,214,140,0) 70%)",
+        }}
+      />
+      <div
+        className={cn("absolute -top-[10%] left-1/2 h-[120%] w-[160%] -translate-x-1/2", enabled && "ray-breath")}
+        style={{
+          background:
+            "conic-gradient(from 180deg at 50% 0%, transparent 0deg, rgba(255,226,170,0) 150deg, rgba(255,226,170,0.32) 160deg, rgba(255,226,170,0) 168deg, rgba(255,226,170,0.22) 176deg, rgba(255,226,170,0) 184deg, rgba(255,226,170,0.3) 194deg, rgba(255,226,170,0) 206deg, transparent 360deg)",
+        }}
+      />
+
+      <motion.div
+        style={enabled ? { y: natureY, scale: 1.14 } : { scale: 1.14 }}
+        className="absolute inset-0 origin-bottom"
+      >
+        <img
+          src={ASSETS.diorama}
+          alt=""
+          className="h-full w-full object-cover object-bottom opacity-[0.2] mix-blend-multiply"
+          style={{
+            filter: "blur(1.5px)",
+            maskImage: "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.55) 30%, #000 70%)",
+            WebkitMaskImage: "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.55) 30%, #000 70%)",
+          }}
+        />
+      </motion.div>
+
+      {enabled && (
+        <div className="absolute inset-0">
+          {MOTES.map((m, idx) => (
+            <span
+              key={idx}
+              className="mote absolute rounded-full bg-[#FFF1CF]"
+              style={{
+                left: m.left,
+                top: m.top,
+                width: m.size,
+                height: m.size,
+                animationDuration: m.dur,
+                animationDelay: m.delay,
+                boxShadow: "0 0 6px 1px rgba(255,220,150,0.7)",
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {enabled && (
+        <>
+          <motion.div
+            style={{ x: wanderA, y: wanderBob, opacity: wanderAOpacity }}
+            className="absolute bottom-[6svh] left-0 h-[70svh] will-change-transform"
+          >
+            <img
+              src={ASSETS.wayangLeft}
+              alt=""
+              className="h-full w-auto"
+              style={{ filter: "brightness(0) blur(5px)" }}
+            />
+          </motion.div>
+          <motion.div
+            style={{ x: wanderB, y: wanderBob, opacity: wanderBOpacity }}
+            className="absolute bottom-[10svh] left-0 h-[64svh] will-change-transform"
+          >
+            <img
+              src={ASSETS.wayangPutri}
+              alt=""
+              className="h-full w-auto"
+              style={{ filter: "brightness(0) blur(5px)" }}
+            />
+          </motion.div>
+        </>
+      )}
+
+      <motion.div
+        style={enabled ? { opacity: simpinganOpacity, y: simpinganY } : { opacity: 0.2 }}
+        className="absolute inset-0"
+      >
+        {simpingan("left")}
+        {simpingan("right")}
+      </motion.div>
+
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 62% 58% at 50% 48%, rgba(248,239,220,0.72) 0%, rgba(248,239,220,0.4) 55%, rgba(248,239,220,0) 85%)",
         }}
       />
 
@@ -606,9 +802,20 @@ function KelirStage({
         />
       </motion.div>
 
+      <div className="absolute inset-0 shadow-[inset_0_0_90px_rgba(70,38,14,0.38)]" />
+
       <div className="absolute inset-x-0 top-0">
-        <div className="h-[5px]" style={{ backgroundColor: PLISIR }} />
+        <div
+          className="h-[12px]"
+          style={{ backgroundColor: PLISIR, backgroundImage: KAWUNG_STRIP }}
+        />
         <div className="h-[2px] bg-[#140904]" />
+        <div
+          className="h-[7px]"
+          style={{
+            background: `conic-gradient(from -45deg at 50% 0, ${PLISIR} 90deg, transparent 0) 0 0 / 14px 7px repeat-x`,
+          }}
+        />
       </div>
       <div
         className="absolute inset-x-0 bottom-0 h-[16px]"
@@ -753,8 +960,8 @@ export function NikahWayangTemplate({
     setIsOpening(true);
     window.setTimeout(() => {
       setIsOpen(true);
-      animate(intro, 0, { duration: 2.6, ease: CINEMATIC_EASE });
-    }, 1000);
+      animate(intro, 0, { duration: 2.4, delay: 0.9, ease: CINEMATIC_EASE });
+    }, 2100);
   }, [checkMutedQuery, disableMotion, embedded, intro, isOpening]);
 
   const handleCopyText = async (key: string, value: string) => {
@@ -796,6 +1003,13 @@ export function NikahWayangTemplate({
   };
 
   const coupleLabel = `${data.groom.nickname} & ${data.bride.nickname}`;
+  const heroTiming = useMemo(() => {
+    const groom = 1.5;
+    const kalawan = groom + data.groom.nickname.length * 0.08 + 0.15;
+    const bride = kalawan + 0.3;
+    const tail = bride + data.bride.nickname.length * 0.08 + 0.25;
+    return { groom, kalawan, bride, tail };
+  }, [data.groom.nickname, data.bride.nickname]);
   const coverPortrait = data.gallery[0] ?? data.bride.photoUrl;
   const numericDate = useMemo(
     () => formatNumericWeddingDate(data.weddingDateIso),
@@ -868,9 +1082,28 @@ export function NikahWayangTemplate({
         .blencong-flicker { animation: blencongFlicker 3.4s linear infinite; }
         .shadow-flicker { transform-origin: bottom center; animation: shadowFlicker 4.6s ease-in-out infinite; }
         .shadow-flicker-alt { transform-origin: bottom center; animation: shadowFlicker 5.3s ease-in-out infinite reverse; }
+        @keyframes moteFloat {
+          0% { transform: translate(0px, 0px); opacity: 0; }
+          20% { opacity: 0.85; }
+          50% { transform: translate(14px, -34px); }
+          80% { opacity: 0.6; }
+          100% { transform: translate(-8px, -70px); opacity: 0; }
+        }
+        @keyframes rayBreath {
+          0%, 100% { opacity: 0.85; transform: translateX(-50%) rotate(-2deg); }
+          50% { opacity: 1; transform: translateX(-50%) rotate(2deg); }
+        }
+        @keyframes emberRise {
+          0% { transform: translate(0px, 0px) scale(1); opacity: 0; }
+          15% { opacity: 1; }
+          100% { transform: translate(var(--drift), -160px) scale(0.3); opacity: 0; }
+        }
         .flame-sway { transform-origin: bottom center; animation: flameSway 1.3s ease-in-out infinite; }
+        .mote { animation: moteFloat 12s ease-in-out infinite; }
+        .ray-breath { transform-origin: 50% 0%; animation: rayBreath 7s ease-in-out infinite; }
+        .ember-rise { animation: emberRise 3.2s ease-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .blencong-flicker, .shadow-flicker, .shadow-flicker-alt, .flame-sway { animation: none !important; }
+          .blencong-flicker, .shadow-flicker, .shadow-flicker-alt, .flame-sway, .mote, .ray-breath, .ember-rise { animation: none !important; }
         }
       `}</style>
 
@@ -918,82 +1151,175 @@ export function NikahWayangTemplate({
           <motion.section
             key="wayang-cover-gate"
             initial={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.9, ease: CINEMATIC_EASE } }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-between overflow-hidden bg-[#0E0603] px-7 pt-14 pb-12 text-center lg:left-auto lg:right-0 lg:w-[500px]"
+            exit={{ opacity: 0, transition: { duration: 0.45, ease: "easeOut" } }}
+            className="fixed inset-0 z-50 overflow-hidden bg-[#0E0603] lg:left-auto lg:right-0 lg:w-[500px]"
           >
-            <div
-              aria-hidden="true"
-              className={cn("pointer-events-none absolute inset-0", motionOn && "blencong-flicker")}
-              style={{
-                background:
-                  "radial-gradient(85% 55% at 50% 8%, rgba(214,150,70,0.42) 0%, rgba(120,60,20,0.18) 45%, rgba(14,6,3,0) 75%)",
-              }}
-            />
-            <div aria-hidden="true" className="relative z-10 flex flex-col items-center">
-              <span
-                className={cn("block h-4 w-2.5 rounded-[50%_50%_45%_45%] bg-[#FFD58A] shadow-[0_0_18px_6px_rgba(255,190,90,0.55)]", motionOn && "flame-sway")}
+            <motion.div
+              animate={isOpening ? { x: [0, -8, 7, -5, 3, -1, 0] } : { x: 0 }}
+              transition={{ duration: 0.6, ease: "easeOut", type: "tween" }}
+              className="relative flex h-full flex-col items-center justify-between px-7 pt-6 pb-12 text-center"
+            >
+              <div
+                aria-hidden="true"
+                className={cn("pointer-events-none absolute inset-0", motionOn && "blencong-flicker")}
+                style={{
+                  background:
+                    "radial-gradient(85% 55% at 50% 10%, rgba(214,150,70,0.45) 0%, rgba(120,60,20,0.18) 45%, rgba(14,6,3,0) 75%)",
+                }}
               />
-              <span className="mt-0.5 block h-1.5 w-10 rounded-full bg-[#6B4A22]" />
-            </div>
-
-            <motion.div
-              initial={motionOn ? { opacity: 0, y: -10 } : false}
-              animate={isOpening ? { opacity: 0, y: -24 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: CINEMATIC_EASE }}
-              className="relative z-10"
-            >
-              <p className="text-[10px] font-semibold tracking-[0.36em] uppercase text-[#D9B26A]">
-                Pagelaran Pawiwahan
-              </p>
-              <h1 className="mt-3 font-[family-name:var(--font-gilda)] text-[42px] leading-none text-[#F3E6CC]">
-                {data.groom.nickname}
-                <span className="mx-3 font-[family-name:var(--font-cormorant)] text-3xl italic text-[#D9B26A]">
-                  kalawan
-                </span>
-                {data.bride.nickname}
-              </h1>
-            </motion.div>
-
-            <motion.div
-              aria-hidden="true"
-              initial={motionOn ? { opacity: 0, scale: 0.92 } : false}
-              animate={
-                isOpening
-                  ? { y: "-120%", rotate: -24, opacity: 0, scale: 1.1 }
-                  : { opacity: 1, scale: 1, y: 0, rotate: 0 }
-              }
-              transition={{
-                duration: isOpening ? 1.0 : 1.2,
-                ease: isOpening ? [0.6, 0, 0.8, 0.4] : CINEMATIC_EASE,
-              }}
-              className="relative z-10 h-[38svh] origin-bottom"
-            >
-              <GununganShape
-                tone="gold"
-                className="h-full w-auto drop-shadow-[0_0_28px_rgba(214,150,70,0.35)]"
+              <motion.div
+                aria-hidden="true"
+                initial={{ opacity: 0 }}
+                animate={isOpening ? { opacity: [0, 0.95, 0.35] } : { opacity: 0 }}
+                transition={{ duration: 0.9, times: [0, 0.2, 1], type: "tween" }}
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(70% 50% at 50% 10%, rgba(255,230,170,0.95) 0%, rgba(255,190,100,0.4) 40%, rgba(14,6,3,0) 80%)",
+                }}
               />
-            </motion.div>
 
-            <motion.div
-              initial={motionOn ? { opacity: 0, y: 12 } : false}
-              animate={isOpening ? { opacity: 0, y: 16 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: isOpening ? 0 : 0.3, ease: CINEMATIC_EASE }}
-              className="relative z-10 flex flex-col items-center"
-            >
-              <p className="text-xs tracking-[0.08em] text-[#E9DCC3]/75">
-                Kepada Yth. Bapak/Ibu/Saudara/i
-              </p>
-              <p className="mt-1.5 font-[family-name:var(--font-cormorant)] text-[28px] font-semibold text-[#F3E6CC]">
-                {guestName}
-              </p>
-              <button
-                type="button"
-                onClick={triggerEntrance}
-                className="mt-6 cursor-pointer border border-[#D9B26A]/70 px-7 py-3 text-xs font-semibold tracking-[0.24em] uppercase text-[#F3E6CC] transition hover:bg-[#D9B26A]/15 active:scale-[0.98]"
+              <motion.div
+                aria-hidden="true"
+                animate={isOpening ? { scale: [1, 1.35, 1.15] } : { scale: 1 }}
+                transition={{ duration: 0.9, times: [0, 0.25, 1], type: "tween" }}
+                className="relative z-10 h-[15svh] origin-top"
               >
-                Buka Undangan
-              </button>
+                <img
+                  src={ASSETS.blencong}
+                  alt=""
+                  className="h-full w-auto drop-shadow-[0_0_24px_rgba(255,180,80,0.45)]"
+                />
+                {motionOn &&
+                  [0, 1, 2, 3, 4].map((idx) => (
+                    <span
+                      key={idx}
+                      className="ember-rise absolute left-1/2 top-[60%] h-1 w-1 rounded-full bg-[#FFD58A]"
+                      style={
+                        {
+                          animationDelay: `${idx * 0.64}s`,
+                          "--drift": `${(idx % 2 === 0 ? 1 : -1) * (8 + idx * 5)}px`,
+                          boxShadow: "0 0 6px 2px rgba(255,190,90,0.7)",
+                        } as React.CSSProperties
+                      }
+                    />
+                  ))}
+              </motion.div>
+
+              <motion.div
+                initial={motionOn ? { opacity: 0, y: -10 } : false}
+                animate={isOpening ? { opacity: 0, y: -24 } : { opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: CINEMATIC_EASE }}
+                className="relative z-10"
+              >
+                <p className="text-[10px] font-semibold tracking-[0.36em] uppercase text-[#D9B26A]">
+                  Pagelaran Pawiwahan
+                </p>
+                <h1 className="mt-3 font-[family-name:var(--font-gilda)] text-[40px] leading-none text-[#F3E6CC]">
+                  {data.groom.nickname}
+                  <span className="mx-3 font-[family-name:var(--font-cormorant)] text-3xl italic text-[#D9B26A]">
+                    kalawan
+                  </span>
+                  {data.bride.nickname}
+                </h1>
+              </motion.div>
+
+              <div className="relative z-10 h-[36svh]">
+                <motion.div
+                  aria-hidden="true"
+                  initial={motionOn ? { opacity: 0, scale: 0.92 } : false}
+                  animate={
+                    isOpening
+                      ? { y: ["0%", "6%", "-140%"], rotate: [0, 4, -30], scale: [1, 0.96, 1.15], opacity: [1, 1, 0] }
+                      : { opacity: 1, scale: 1, y: "0%", rotate: 0 }
+                  }
+                  transition={
+                    isOpening
+                      ? { duration: 1.3, delay: 0.15, times: [0, 0.25, 1], ease: "easeIn", type: "tween" }
+                      : { duration: 1.2, ease: CINEMATIC_EASE }
+                  }
+                  className="h-full origin-bottom"
+                >
+                  <GununganShape
+                    tone="gold"
+                    className="h-full w-auto drop-shadow-[0_0_28px_rgba(214,150,70,0.4)]"
+                  />
+                </motion.div>
+                {isOpening && (
+                  <>
+                    <motion.span
+                      aria-hidden="true"
+                      initial={{ scale: 0.2, opacity: 0.9 }}
+                      animate={{ scale: 5, opacity: 0 }}
+                      transition={{ duration: 1.1, ease: "easeOut" }}
+                      className="pointer-events-none absolute top-1/2 left-1/2 -mt-16 -ml-16 h-32 w-32 rounded-full border-2 border-[#E6C57E]"
+                    />
+                    <motion.span
+                      aria-hidden="true"
+                      initial={{ scale: 0.2, opacity: 0.7 }}
+                      animate={{ scale: 3.4, opacity: 0 }}
+                      transition={{ duration: 1.1, delay: 0.18, ease: "easeOut" }}
+                      className="pointer-events-none absolute top-1/2 left-1/2 -mt-16 -ml-16 h-32 w-32 rounded-full border border-[#FFD58A]"
+                    />
+                    {GATE_SPARKS.map((spark, idx) => (
+                      <motion.span
+                        key={idx}
+                        aria-hidden="true"
+                        initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+                        animate={{
+                          x: [0, spark.x * 0.6, spark.x],
+                          y: [0, spark.y * 0.6, spark.y + 40],
+                          opacity: [0, 1, 0],
+                          scale: [0.4, 1, 0.2],
+                        }}
+                        transition={{ duration: 1.3, delay: 0.1 + spark.delay, times: [0, 0.35, 1], ease: "easeOut", type: "tween" }}
+                        className="pointer-events-none absolute top-1/2 left-1/2 rounded-full bg-[#FFD58A]"
+                        style={{
+                          width: spark.size,
+                          height: spark.size,
+                          boxShadow: "0 0 8px 2px rgba(255,190,90,0.75)",
+                        }}
+                      />
+                    ))}
+                  </>
+                )}
+              </div>
+
+              <motion.div
+                initial={motionOn ? { opacity: 0, y: 12 } : false}
+                animate={isOpening ? { opacity: 0, y: 16 } : { opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: isOpening ? 0 : 0.3, ease: CINEMATIC_EASE }}
+                className="relative z-10 flex flex-col items-center"
+              >
+                <p className="text-xs tracking-[0.08em] text-[#E9DCC3]/75">
+                  Kepada Yth. Bapak/Ibu/Saudara/i
+                </p>
+                <p className="mt-1.5 font-[family-name:var(--font-cormorant)] text-[28px] font-semibold text-[#F3E6CC]">
+                  {guestName}
+                </p>
+                <button
+                  type="button"
+                  onClick={triggerEntrance}
+                  className="mt-6 cursor-pointer border border-[#D9B26A]/70 px-7 py-3 text-xs font-semibold tracking-[0.24em] uppercase text-[#F3E6CC] transition hover:bg-[#D9B26A]/15 active:scale-[0.98]"
+                >
+                  Buka Undangan
+                </button>
+              </motion.div>
             </motion.div>
+
+            {isOpening && (
+              <motion.div
+                aria-hidden="true"
+                initial={{ clipPath: "circle(0% at 50% 9%)" }}
+                animate={{ clipPath: "circle(150% at 50% 9%)" }}
+                transition={{ duration: 1.15, delay: 0.85, ease: [0.55, 0, 0.3, 1] }}
+                className="pointer-events-none absolute inset-0 z-20"
+                style={{
+                  background:
+                    "radial-gradient(120% 75% at 50% -8%, #FFF6E2 0%, #EEE1C6 42%, #D4BF98 82%, #B89E74 100%)",
+                }}
+              />
+            )}
           </motion.section>
         )}
       </AnimatePresence>
@@ -1029,38 +1355,78 @@ export function NikahWayangTemplate({
             ref={heroRef}
             className="relative flex min-h-[100svh] flex-col px-6 pt-12"
           >
-            <ShadowReveal disabled={disableMotion || !isOpen} delay={0.9}>
-              <p
-                className="text-[10px] font-semibold tracking-[0.36em] uppercase"
-                style={{ color: PLISIR }}
+            {isOpen && motionOn && (
+              <motion.div
+                aria-hidden="true"
+                initial={{ x: "-150%", rotate: -30, opacity: 0, filter: "brightness(0) blur(10px)" }}
+                animate={{
+                  x: ["-150%", "0%", "150%"],
+                  rotate: [-30, 0, 30],
+                  opacity: [0, 0.95, 0],
+                  filter: ["brightness(0) blur(10px)", "brightness(0) blur(1px)", "brightness(0) blur(10px)"],
+                }}
+                transition={{ duration: 1.8, delay: 0.25, times: [0, 0.5, 1], ease: "easeInOut", type: "tween" }}
+                className="pointer-events-none absolute inset-x-0 top-[6svh] z-20 mx-auto flex h-[82svh] origin-bottom justify-center"
               >
-                Pagelaran Pawiwahan
-              </p>
-              <h1
-                className="mt-4 font-[family-name:var(--font-gilda)] text-[58px] leading-[0.92]"
+                <img src={ASSETS.gunungan} alt="" className="h-full w-auto" />
+              </motion.div>
+            )}
+            <motion.p
+              initial={motionOn ? { opacity: 0, letterSpacing: "0.8em" } : false}
+              animate={!motionOn || isOpen ? { opacity: 1, letterSpacing: "0.36em" } : undefined}
+              transition={{ duration: 1.2, delay: 1.3, ease: CINEMATIC_EASE }}
+              className="text-[10px] font-semibold uppercase"
+              style={{ color: PLISIR, letterSpacing: "0.36em" }}
+            >
+              Pagelaran Pawiwahan
+            </motion.p>
+            <h1
+              className="mt-4 font-[family-name:var(--font-gilda)] text-[58px] leading-[0.92]"
+              style={{ color: INK }}
+              aria-label={`${data.groom.nickname} kalawan ${data.bride.nickname}`}
+            >
+              <LetterRise text={data.groom.nickname} play={isOpen} enabled={motionOn} delay={heroTiming.groom} />
+              <motion.span
+                initial={motionOn ? { opacity: 0, x: -20, filter: "blur(6px)" } : false}
+                animate={!motionOn || isOpen ? { opacity: 1, x: 0, filter: "blur(0px)" } : undefined}
+                transition={{ duration: 0.9, delay: heroTiming.kalawan, ease: CINEMATIC_EASE }}
+                className="block py-1 pl-10 font-[family-name:var(--font-cormorant)] text-3xl italic"
+                style={{ color: GOLD }}
+                aria-hidden="true"
+              >
+                kalawan
+              </motion.span>
+              <span className="block pl-16">
+                <LetterRise text={data.bride.nickname} play={isOpen} enabled={motionOn} delay={heroTiming.bride} />
+              </span>
+            </h1>
+            <div className="mt-6 flex items-center gap-4">
+              <motion.span
+                initial={motionOn ? { scaleX: 0 } : false}
+                animate={!motionOn || isOpen ? { scaleX: 1 } : undefined}
+                transition={{ duration: 0.8, delay: heroTiming.tail, ease: CINEMATIC_EASE }}
+                className="h-px w-10 origin-left"
+                style={{ backgroundColor: INK }}
+              />
+              <motion.p
+                initial={motionOn ? { opacity: 0, x: -12 } : false}
+                animate={!motionOn || isOpen ? { opacity: 1, x: 0 } : undefined}
+                transition={{ duration: 0.8, delay: heroTiming.tail + 0.3, ease: CINEMATIC_EASE }}
+                className="text-sm tracking-[0.24em] tabular-nums"
                 style={{ color: INK }}
               >
-                {data.groom.nickname}
-                <span
-                  className="block py-1 pl-10 font-[family-name:var(--font-cormorant)] text-3xl italic"
-                  style={{ color: GOLD }}
-                >
-                  kalawan
-                </span>
-                <span className="block pl-16">{data.bride.nickname}</span>
-              </h1>
-            </ShadowReveal>
-            <ShadowReveal disabled={disableMotion || !isOpen} delay={1.4}>
-              <div className="mt-6 flex items-center gap-4">
-                <span className="h-px w-10" style={{ backgroundColor: INK }} />
-                <p className="text-sm tracking-[0.24em] tabular-nums" style={{ color: INK }}>
-                  {numericDate}
-                </p>
-              </div>
-              <p className="mt-3 text-xs" style={{ color: INK_SOFT }}>
-                Kagem <span className="font-semibold" style={{ color: INK }}>{guestName}</span>
-              </p>
-            </ShadowReveal>
+                {numericDate}
+              </motion.p>
+            </div>
+            <motion.p
+              initial={motionOn ? { opacity: 0 } : false}
+              animate={!motionOn || isOpen ? { opacity: 1 } : undefined}
+              transition={{ duration: 0.8, delay: heroTiming.tail + 0.6 }}
+              className="mt-3 text-xs"
+              style={{ color: INK_SOFT }}
+            >
+              Kagem <span className="font-semibold" style={{ color: INK }}>{guestName}</span>
+            </motion.p>
           </section>
 
           <section id="pambuka" className="px-6 pt-10 pb-20">
