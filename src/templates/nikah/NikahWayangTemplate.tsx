@@ -62,7 +62,6 @@ const PLISIR = "#8A2A17";
 const GOLD = "#A8823F";
 
 const ASSETS = {
-  diorama: "/demo/wayang-cinematic/bg-diorama.webp",
   wayangLeft: "/demo/wayang-cinematic/wayang-shadow-left.webp",
   wayangPutri: "/demo/wayang-cinematic/wayang-putri.webp",
   gunungan: "/demo/wayang-cinematic/gunungan.webp",
@@ -1430,13 +1429,25 @@ export function NikahWayangTemplate({
           aria-hidden="true"
           className="pointer-events-none hidden overflow-hidden bg-[#291401] lg:fixed lg:inset-y-0 lg:left-0 lg:right-[500px] lg:z-10 lg:block"
         >
-          <img
-            src={ASSETS.diorama}
-            alt=""
-            loading="eager"
-            className="h-full w-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-[#231002]/32" />
+          <div
+            className="absolute left-1/2 aspect-[9/16] w-[max(100%,56.25vh)] -translate-x-1/2"
+            style={{
+              bottom:
+                "calc(-1 * min(max(100vw - 500px, 56.25vh) * 1.7778 * 0.2, max(100vw - 500px, 56.25vh) * 1.7778 - 100vh))",
+            }}
+          >
+            <DioLayer src={ASSETS.dio2Langit} />
+            <DioLayer src={ASSETS.dio2Gunung} />
+            <DioLayer src={ASSETS.dio2Hutan} />
+            <DioLayer src={ASSETS.dio2PohonKiri} />
+            <DioLayer src={ASSETS.dio2PohonKanan} />
+            <DioLayer src={ASSETS.dio2Joglo} />
+            <img src={ASSETS.dio2BungaTengah} alt="" className="absolute" style={dioBox(190, 1560, 700, 360)} />
+            <img src={ASSETS.dio2BungaKiri} alt="" className="absolute" style={dioBox(0, 920, 560, 1000)} />
+            <img src={ASSETS.dio2BungaKanan} alt="" className="absolute" style={dioBox(520, 920, 560, 1000)} />
+            <DioLayer src={ASSETS.dio2DaunDepan} />
+          </div>
+          <div className="absolute inset-0 bg-[#231002]/24" />
           <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#1A0B01]/88 via-[#1A0B01]/40 to-transparent" />
           <img
             src={ASSETS.wayangLeft}
