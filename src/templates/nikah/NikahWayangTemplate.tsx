@@ -110,7 +110,7 @@ const GATE_SPARKS = Array.from({ length: 20 }, (_, i) => {
 const PROLOGUE_BG =
   "radial-gradient(circle at 50% 36%, #FBE3B4 0%, #E2B577 30%, #A9692E 62%, #4A230B 88%, #1E0D04 100%)";
 
-const PROLOGUE_MS = 15500;
+const PROLOGUE_MS = 12800;
 
 const RSVP_OPTIONS = ["Hadir", "Masih Ragu", "Tidak Hadir"] as const;
 
