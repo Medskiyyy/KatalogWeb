@@ -72,6 +72,7 @@ const ASSETS = {
   dio2Gunung: "/demo/wayang-cinematic/dio2-gunung.webp",
   dio2Hutan: "/demo/wayang-cinematic/dio2-hutan.webp",
   dio2Joglo: "/demo/wayang-cinematic/dio2-joglo.webp",
+  dio2Halaman: "/demo/wayang-cinematic/dio2-halaman.webp",
   dio2PohonKiri: "/demo/wayang-cinematic/dio2-pohon-kiri.webp",
   dio2PohonKanan: "/demo/wayang-cinematic/dio2-pohon-kanan.webp",
   dio2BungaKiri: "/demo/wayang-cinematic/dio2-bunga-kiri.webp",
@@ -602,8 +603,8 @@ const BIRDS = [
   { top: 35, size: 0.3, delay: 9.1, dur: 10.5 },
 ];
 
-const GRADE = "sepia(0.7) saturate(0.9) contrast(0.95) brightness(1.02)";
-const FAR_GRADE = `${GRADE} contrast(0.8) brightness(1.1)`;
+const GRADE = "sepia(0.45) saturate(1.1) contrast(1.06)";
+const FAR_GRADE = `${GRADE} contrast(0.9) brightness(1.03)`;
 const ENTER_EASE = [0.33, 0, 0.15, 1] as const;
 
 function DioLayer({ src, style }: { src: string; style?: React.CSSProperties }) {
@@ -729,7 +730,14 @@ function DioramaScene({
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(42% 22% at 50% 44%, rgba(255,240,205,0.75) 0%, rgba(255,240,205,0.3) 55%, rgba(255,240,205,0) 100%)",
+            "radial-gradient(42% 22% at 50% 44%, rgba(255,240,205,0.5) 0%, rgba(255,240,205,0.2) 55%, rgba(255,240,205,0) 100%)",
+        }}
+      />
+      <div
+        className="absolute inset-0 mix-blend-multiply"
+        style={{
+          background:
+            "linear-gradient(to bottom, rgba(120,84,52,0.55) 0%, rgba(150,112,76,0.25) 28%, rgba(255,255,255,0) 48%)",
         }}
       />
 
@@ -762,21 +770,13 @@ function DioramaScene({
           top: "58%",
           height: "30%",
           background:
-            "linear-gradient(to bottom, rgba(236,224,200,0) 0%, rgba(236,224,200,0.7) 45%, rgba(236,224,200,0.7) 70%, rgba(236,224,200,0) 100%)",
+            "linear-gradient(to bottom, rgba(236,224,200,0) 0%, rgba(236,224,200,0.45) 45%, rgba(236,224,200,0.45) 70%, rgba(236,224,200,0) 100%)",
         }}
       />
 
       {afterHutan}
 
-      <div
-        className="absolute inset-x-0 bottom-0"
-        style={{
-          top: "74%",
-          background: "linear-gradient(to bottom, #9C8B70 0%, #84725A 35%, #604F3C 100%)",
-          maskImage: "linear-gradient(to bottom, transparent 0%, #000 22%)",
-          WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 22%)",
-        }}
-      />
+      <DioLayer src={ASSETS.dio2Halaman} />
 
       <Slide at={at("pohon")} from={{ x: "-45%", y: "-35%", rotate: -6 }} duration={3}>
         <motion.div
@@ -854,6 +854,14 @@ function DioramaScene({
       <Slide at={at("bunga", 0.9)} from={{ y: "12%" }} duration={2.6}>
         <DioLayer src={ASSETS.dio2DaunDepan} />
       </Slide>
+
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(95% 70% at 50% 46%, rgba(40,24,12,0) 55%, rgba(40,24,12,0.42) 100%)",
+        }}
+      />
 
       {timing && <MistCurtain at={timing.kabut} />}
     </>
