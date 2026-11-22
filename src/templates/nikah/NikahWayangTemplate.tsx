@@ -67,18 +67,16 @@ const ASSETS = {
   gunungan: "/demo/wayang-cinematic/gunungan.webp",
   blencong: "/demo/wayang-cinematic/blencong.webp",
   kelirTexture: "/demo/wayang-cinematic/kelir-texture.webp",
-  dio2Langit: "/demo/wayang-cinematic/dio2-langit.webp",
-  dio2Awan: "/demo/wayang-cinematic/dio2-awan-jalan.webp",
-  dio2Gunung: "/demo/wayang-cinematic/dio2-gunung.webp",
-  dio2Hutan: "/demo/wayang-cinematic/dio2-hutan.webp",
-  dio2Joglo: "/demo/wayang-cinematic/dio2-joglo.webp",
-  dio2Halaman: "/demo/wayang-cinematic/dio2-halaman.webp",
-  dio2PohonKiri: "/demo/wayang-cinematic/dio2-pohon-kiri.webp",
-  dio2PohonKanan: "/demo/wayang-cinematic/dio2-pohon-kanan.webp",
-  dio2BungaKiri: "/demo/wayang-cinematic/dio2-bunga-kiri.webp",
-  dio2BungaKanan: "/demo/wayang-cinematic/dio2-bunga-kanan.webp",
-  dio2BungaTengah: "/demo/wayang-cinematic/dio2-bunga-tengah.webp",
-  dio2DaunDepan: "/demo/wayang-cinematic/dio2-daun-depan.webp",
+  scLangit: "/demo/wayang-cinematic/scene/langit.webp",
+  scDarat: "/demo/wayang-cinematic/scene/darat.webp",
+  scAwan: "/demo/wayang-cinematic/scene/awan.webp",
+  scPohonKiri: "/demo/wayang-cinematic/scene/pohon-kiri.webp",
+  scPohonKanan: "/demo/wayang-cinematic/scene/pohon-kanan.webp",
+  scJoglo: "/demo/wayang-cinematic/scene/joglo.webp",
+  scBungaKiri: "/demo/wayang-cinematic/scene/bunga-kiri.webp",
+  scBungaKanan: "/demo/wayang-cinematic/scene/bunga-kanan.webp",
+  scBungaTengah: "/demo/wayang-cinematic/scene/bunga-tengah.webp",
+  scDaunDepan: "/demo/wayang-cinematic/scene/daun-depan.webp",
   dio2Burung: "/demo/wayang-cinematic/dio2-burung-sheet.webp",
   alamJauh: "/demo/wayang-cinematic/alam-jauh.webp",
   alamDekat: "/demo/wayang-cinematic/alam-dekat.webp",
@@ -603,14 +601,10 @@ const BIRDS = [
   { top: 35, size: 0.3, delay: 9.1, dur: 10.5 },
 ];
 
-const GRADE = "sepia(0.45) saturate(1.1) contrast(1.06)";
-const FAR_GRADE = `${GRADE} contrast(0.9) brightness(1.03)`;
 const ENTER_EASE = [0.33, 0, 0.15, 1] as const;
 
-function DioLayer({ src, style }: { src: string; style?: React.CSSProperties }) {
-  return (
-    <img src={src} alt="" className="absolute inset-0 h-full w-full" style={{ filter: GRADE, ...style }} />
-  );
+function DioLayer({ src, box }: { src: string; box?: React.CSSProperties }) {
+  return <img src={src} alt="" className={cn("absolute", !box && "inset-0 h-full w-full")} style={box} />;
 }
 
 function Slide({
@@ -675,24 +669,33 @@ function SwayingPlant({
         animate={sway ? { rotate: [0, angle, -angle * 0.6, angle * 0.3, 0] } : undefined}
         transition={{ duration: period, delay: (at ?? 0) + 2, repeat: Infinity, ease: "easeInOut", type: "tween" }}
         className="h-full w-full"
-        style={{ transformOrigin: origin, filter: GRADE }}
+        style={{ transformOrigin: origin }}
       />
     </Slide>
   );
 }
 
 function MistCurtain({ at }: { at: number }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDone(true), (at + 4) * 1000);
+    return () => window.clearTimeout(timer);
+  }, [at]);
+
+  if (done) return null;
+
   const puff = (side: "left" | "right") => (
     <motion.div
       initial={{ x: "0%", opacity: 1 }}
       animate={{ x: side === "left" ? "-70%" : "70%", opacity: 0 }}
       transition={{ duration: 3.6, delay: at, ease: [0.4, 0, 0.2, 1] }}
-      className={cn("absolute inset-y-[-10%] w-[130%]", side === "left" ? "left-[-30%]" : "right-[-30%]")}
+      className={cn("absolute inset-y-0 w-[80%]", side === "left" ? "left-0" : "right-0")}
       style={{
-        backgroundImage: `url(${ASSETS.dio2Awan})`,
-        backgroundSize: "auto 34%",
-        backgroundRepeat: "repeat",
-        filter: "brightness(1.12) blur(2px)",
+        background: [
+          "radial-gradient(60% 22% at 40% 20%, rgba(246,238,222,0.95) 0%, rgba(246,238,222,0) 100%)",
+          "radial-gradient(70% 26% at 60% 48%, rgba(240,230,210,0.95) 0%, rgba(240,230,210,0) 100%)",
+          "radial-gradient(55% 20% at 35% 78%, rgba(246,238,222,0.95) 0%, rgba(246,238,222,0) 100%)",
+        ].join(", "),
       }}
     />
   );
@@ -725,78 +728,54 @@ function DioramaScene({
 
   return (
     <>
-      <DioLayer src={ASSETS.dio2Langit} />
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(42% 22% at 50% 44%, rgba(255,240,205,0.5) 0%, rgba(255,240,205,0.2) 55%, rgba(255,240,205,0) 100%)",
-        }}
-      />
-      <div
-        className="absolute inset-0 mix-blend-multiply"
-        style={{
-          background:
-            "linear-gradient(to bottom, rgba(120,84,52,0.55) 0%, rgba(150,112,76,0.25) 28%, rgba(255,255,255,0) 48%)",
-        }}
-      />
+      <DioLayer src={ASSETS.scLangit} />
 
-      <div className="absolute inset-x-0 overflow-hidden" style={{ top: "18.75%", height: "36.46%" }}>
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: "20.8%", height: "18.23%" }}>
         <motion.div
           animate={sway ? { x: ["0%", "-50%"] } : undefined}
-          transition={{ duration: 46, ease: "linear", repeat: Infinity, type: "tween" }}
-          className="h-full w-[400%]"
+          transition={{ duration: 40, ease: "linear", repeat: Infinity, type: "tween" }}
+          className="h-full w-[200%]"
           style={{
-            backgroundImage: `url(${ASSETS.dio2Awan})`,
+            backgroundImage: `url(${ASSETS.scAwan})`,
             backgroundRepeat: "repeat-x",
             backgroundSize: "50% 100%",
-            filter: GRADE,
           }}
         />
       </div>
 
-      <DioLayer src={ASSETS.dio2Gunung} style={{ filter: FAR_GRADE }} />
-      <DioLayer
-        src={ASSETS.dio2Hutan}
-        style={{
-          filter: FAR_GRADE,
-          maskImage: "linear-gradient(to bottom, #000 0%, #000 70%, transparent 77%)",
-          WebkitMaskImage: "linear-gradient(to bottom, #000 0%, #000 70%, transparent 77%)",
-        }}
-      />
-      <div
-        className="absolute inset-x-0"
-        style={{
-          top: "58%",
-          height: "30%",
-          background:
-            "linear-gradient(to bottom, rgba(236,224,200,0) 0%, rgba(236,224,200,0.45) 45%, rgba(236,224,200,0.45) 70%, rgba(236,224,200,0) 100%)",
-        }}
-      />
+      <DioLayer src={ASSETS.scDarat} />
 
       {afterHutan}
 
-      <DioLayer src={ASSETS.dio2Halaman} />
-
-      <Slide at={at("pohon")} from={{ x: "-45%", y: "-35%", rotate: -6 }} duration={3}>
-        <motion.div
+      <Slide
+        at={at("pohon")}
+        from={{ x: "-85%", y: "-38%", rotate: -6 }}
+        duration={3}
+        className="absolute"
+        style={dioBox(-130, -173, 424, 1664)}
+      >
+        <motion.img
+          src={ASSETS.scPohonKiri}
+          alt=""
           animate={sway ? { rotate: [0, 0.6, -0.3, 0] } : undefined}
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", type: "tween" }}
-          className="absolute inset-0 origin-[0%_80%]"
-          style={{ translate: "-12% -9%" }}
-        >
-          <DioLayer src={ASSETS.dio2PohonKiri} />
-        </motion.div>
+          className="h-full w-full origin-[0%_100%]"
+        />
       </Slide>
-      <Slide at={at("pohon", 0.35)} from={{ x: "45%", y: "-35%", rotate: 6 }} duration={3}>
-        <motion.div
+      <Slide
+        at={at("pohon", 0.35)}
+        from={{ x: "85%", y: "-38%", rotate: 6 }}
+        duration={3}
+        className="absolute"
+        style={dioBox(776, -192, 434, 1664)}
+      >
+        <motion.img
+          src={ASSETS.scPohonKanan}
+          alt=""
           animate={sway ? { rotate: [0, -0.5, 0.3, 0] } : undefined}
           transition={{ duration: 8, delay: 0.5, repeat: Infinity, ease: "easeInOut", type: "tween" }}
-          className="absolute inset-0 origin-[100%_80%]"
-          style={{ translate: "12% -10%" }}
-        >
-          <DioLayer src={ASSETS.dio2PohonKanan} />
-        </motion.div>
+          className="h-full w-full origin-[100%_100%]"
+        />
       </Slide>
 
       <div className="absolute inset-0" style={{ clipPath: "inset(0 0 35% 0)" }}>
@@ -808,23 +787,20 @@ function DioramaScene({
         </Slide>
       </div>
 
-      <Slide at={at("joglo")} from={{ y: "32%" }} duration={5.2}>
+      <Slide at={at("joglo")} from={{ y: "70%" }} duration={5.2} className="absolute" style={dioBox(-13.3, 754.7, 1106.6, 949.8)}>
         <div
-          className="absolute"
+          className="absolute inset-x-[3%] bottom-[-8%] h-[17%]"
           style={{
-            ...dioBox(20, 1660, 1040, 160),
             background: "radial-gradient(50% 50% at 50% 50%, rgba(40,25,12,0.6) 0%, rgba(40,25,12,0) 100%)",
           }}
         />
-        <div className="absolute inset-0 origin-[50%_91.7%] scale-[1.12]" style={{ translate: "0 -3.1%" }}>
-          <DioLayer src={ASSETS.dio2Joglo} />
-        </div>
+        <img src={ASSETS.scJoglo} alt="" className="absolute inset-0 h-full w-full" />
       </Slide>
 
       {afterJoglo}
 
       <SwayingPlant
-        src={ASSETS.dio2BungaKiri}
+        src={ASSETS.scBungaKiri}
         box={dioBox(-30, 1344, 392, 700)}
         origin="40% 100%"
         at={at("bunga")}
@@ -833,7 +809,7 @@ function DioramaScene({
         period={4.6}
       />
       <SwayingPlant
-        src={ASSETS.dio2BungaKanan}
+        src={ASSETS.scBungaKanan}
         box={dioBox(718, 1344, 392, 700)}
         origin="57% 100%"
         at={at("bunga", 0.3)}
@@ -842,7 +818,7 @@ function DioramaScene({
         period={5.4}
       />
       <SwayingPlant
-        src={ASSETS.dio2BungaTengah}
+        src={ASSETS.scBungaTengah}
         box={dioBox(190, 1640, 700, 360)}
         origin="50% 100%"
         at={at("bunga", 0.6)}
@@ -851,8 +827,8 @@ function DioramaScene({
         period={5.2}
       />
 
-      <Slide at={at("bunga", 0.9)} from={{ y: "12%" }} duration={2.6}>
-        <DioLayer src={ASSETS.dio2DaunDepan} />
+      <Slide at={at("bunga", 0.9)} from={{ y: "50%" }} duration={2.6} className="absolute" style={dioBox(0, 1572, 1080, 348)}>
+        <img src={ASSETS.scDaunDepan} alt="" className="h-full w-full" />
       </Slide>
 
       <div
@@ -893,7 +869,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
     >
       <DioStage className="bottom-0">
         <motion.div
-          initial={{ scale: 1.6 }}
+          initial={{ scale: 1.3 }}
           animate={{ scale: 1 }}
           transition={{ duration: 9, delay: 0.4, ease: [0.45, 0, 0.15, 1] }}
           className="absolute inset-0 origin-[50%_20%]"
@@ -1206,7 +1182,7 @@ export function NikahWayangTemplate({
   useEffect(() => {
     if (disableMotion) return;
     Object.entries(ASSETS)
-      .filter(([key]) => key.startsWith("dio2") || key === "wayangPutri")
+      .filter(([key]) => key.startsWith("sc") || key === "dio2Burung" || key === "wayangPutri")
       .forEach(([, src]) => {
         const img = new Image();
         img.src = src;
@@ -1738,27 +1714,29 @@ export function NikahWayangTemplate({
 
         <div className="relative z-10">
           <section id="hero" className="relative h-[100svh] overflow-hidden">
-            <DioStage className="bottom-0">
-              <DioramaScene
-                timing={null}
-                sway={motionOn}
-                afterJoglo={
-                  <motion.div
-                    initial={motionOn ? { opacity: 0, y: "14%", scale: 0.9, filter: "blur(8px)" } : false}
-                    animate={!motionOn || heroReady ? { opacity: 1, y: "0%", scale: 1, filter: "blur(0px)" } : undefined}
-                    transition={{ duration: 1.8, delay: 0.4, ease: CINEMATIC_EASE }}
-                    className="absolute overflow-hidden rounded-t-full border-[3px] bg-[#F4EBD9] p-[4px] shadow-[0_18px_40px_rgba(36,17,10,0.45)]"
-                    style={{ ...dioBox(350, 1000, 380, 560), borderColor: GOLD }}
-                  >
-                    <img
-                      src={coverPortrait}
-                      alt={coupleLabel}
-                      className="h-full w-full rounded-t-full object-cover"
-                    />
-                  </motion.div>
-                }
-              />
-            </DioStage>
+            {!showPrologue && (
+              <DioStage className="bottom-0">
+                <DioramaScene
+                  timing={null}
+                  sway={motionOn}
+                  afterJoglo={
+                    <motion.div
+                      initial={motionOn ? { opacity: 0, y: "14%", scale: 0.9, filter: "blur(8px)" } : false}
+                      animate={!motionOn || heroReady ? { opacity: 1, y: "0%", scale: 1, filter: "blur(0px)" } : undefined}
+                      transition={{ duration: 1.8, delay: 0.4, ease: CINEMATIC_EASE }}
+                      className="absolute overflow-hidden rounded-t-full border-[3px] bg-[#F4EBD9] p-[4px] shadow-[0_18px_40px_rgba(36,17,10,0.45)]"
+                      style={{ ...dioBox(350, 1000, 380, 560), borderColor: GOLD }}
+                    >
+                      <img
+                        src={coverPortrait}
+                        alt={coupleLabel}
+                        className="h-full w-full rounded-t-full object-cover"
+                      />
+                    </motion.div>
+                  }
+                />
+              </DioStage>
+            )}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 h-[46%]"
