@@ -137,13 +137,12 @@ def main():
         (0.88, (236, 224, 200, 0)),
         (1.0, (236, 224, 200, 0)),
     ]))
-    darat.alpha_composite(grade(load("dio2-halaman")))
     save(darat, "darat")
 
     save(grade(load("dio2-awan-jalan")), "awan")
 
     boxes = {}
-    for name in ["pohon-kiri", "pohon-kanan", "joglo", "tajuk-kiri", "tajuk-kanan"]:
+    for name in ["pohon-kiri", "pohon-kanan", "joglo", "halaman", "tajuk-kiri", "tajuk-kanan"]:
         im = grade(load(f"dio2-{name}"))
         boxes[name] = save(im, name, bbox(im))
     for name in ["bunga-belakang", "bunga-depan"]:

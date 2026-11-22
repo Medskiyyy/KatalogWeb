@@ -73,6 +73,7 @@ const ASSETS = {
   scPohonKiri: "/demo/wayang-cinematic/scene/pohon-kiri.webp",
   scPohonKanan: "/demo/wayang-cinematic/scene/pohon-kanan.webp",
   scJoglo: "/demo/wayang-cinematic/scene/joglo.webp",
+  scHalaman: "/demo/wayang-cinematic/scene/halaman.webp",
   scTajukKiri: "/demo/wayang-cinematic/scene/tajuk-kiri.webp",
   scTajukKanan: "/demo/wayang-cinematic/scene/tajuk-kanan.webp",
   scBungaBelakang: "/demo/wayang-cinematic/scene/bunga-belakang.webp",
@@ -818,14 +819,17 @@ function DioramaScene({
         </Slide>
       </div>
 
-      <Slide at={at("joglo")} from={{ y: "70%" }} duration={5.2} className="absolute" style={dioBox(-13.3, 754.7, 1106.6, 949.8)}>
-        <div
-          className="absolute inset-x-[3%] bottom-[-8%] h-[17%]"
-          style={{
-            background: "radial-gradient(50% 50% at 50% 50%, rgba(40,25,12,0.6) 0%, rgba(40,25,12,0) 100%)",
-          }}
-        />
-        <img src={ASSETS.scJoglo} alt="" className="absolute inset-0 h-full w-full" />
+      <Slide at={at("joglo")} from={{ y: "35%" }} duration={5.2}>
+        <DioLayer src={ASSETS.scHalaman} box={dioBox(0, 1388, 1080, 532)} />
+        <div className="absolute" style={dioBox(-13.3, 754.7, 1106.6, 949.8)}>
+          <div
+            className="absolute inset-x-[3%] bottom-[-8%] h-[17%]"
+            style={{
+              background: "radial-gradient(50% 50% at 50% 50%, rgba(40,25,12,0.6) 0%, rgba(40,25,12,0) 100%)",
+            }}
+          />
+          <img src={ASSETS.scJoglo} alt="" className="absolute inset-0 h-full w-full" />
+        </div>
       </Slide>
 
       {afterJoglo}
