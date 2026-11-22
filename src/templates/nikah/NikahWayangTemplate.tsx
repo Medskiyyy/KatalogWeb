@@ -73,10 +73,10 @@ const ASSETS = {
   scPohonKiri: "/demo/wayang-cinematic/scene/pohon-kiri.webp",
   scPohonKanan: "/demo/wayang-cinematic/scene/pohon-kanan.webp",
   scJoglo: "/demo/wayang-cinematic/scene/joglo.webp",
-  scBungaKiri: "/demo/wayang-cinematic/scene/bunga-kiri.webp",
-  scBungaKanan: "/demo/wayang-cinematic/scene/bunga-kanan.webp",
-  scBungaTengah: "/demo/wayang-cinematic/scene/bunga-tengah.webp",
-  scDaunDepan: "/demo/wayang-cinematic/scene/daun-depan.webp",
+  scTajukKiri: "/demo/wayang-cinematic/scene/tajuk-kiri.webp",
+  scTajukKanan: "/demo/wayang-cinematic/scene/tajuk-kanan.webp",
+  scBungaBelakang: "/demo/wayang-cinematic/scene/bunga-belakang.webp",
+  scBungaDepan: "/demo/wayang-cinematic/scene/bunga-depan.webp",
   dio2Burung: "/demo/wayang-cinematic/dio2-burung-sheet.webp",
   alamJauh: "/demo/wayang-cinematic/alam-jauh.webp",
   alamDekat: "/demo/wayang-cinematic/alam-dekat.webp",
@@ -666,7 +666,7 @@ function SwayingPlant({
       <motion.img
         src={src}
         alt=""
-        animate={sway ? { rotate: [0, angle, -angle * 0.6, angle * 0.3, 0] } : undefined}
+        animate={sway ? { skewX: [0, angle, -angle * 0.6, angle * 0.3, 0] } : undefined}
         transition={{ duration: period, delay: (at ?? 0) + 2, repeat: Infinity, ease: "easeInOut", type: "tween" }}
         className="h-full w-full"
         style={{ transformOrigin: origin }}
@@ -748,6 +748,37 @@ function DioramaScene({
       {afterHutan}
 
       <Slide
+        at={at("pohon", -0.3)}
+        from={{ x: "-70%", y: "-45%" }}
+        duration={3.4}
+        className="absolute"
+        style={dioBox(-140, 0, 492, 989)}
+      >
+        <motion.img
+          src={ASSETS.scTajukKiri}
+          alt=""
+          animate={sway ? { rotate: [0, 0.8, -0.4, 0] } : undefined}
+          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+          className="h-full w-full origin-[0%_0%]"
+        />
+      </Slide>
+      <Slide
+        at={at("pohon", 0.05)}
+        from={{ x: "70%", y: "-45%" }}
+        duration={3.4}
+        className="absolute"
+        style={dioBox(656, 0, 564, 683)}
+      >
+        <motion.img
+          src={ASSETS.scTajukKanan}
+          alt=""
+          animate={sway ? { rotate: [0, -0.7, 0.4, 0] } : undefined}
+          transition={{ duration: 10, delay: 0.8, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+          className="h-full w-full origin-[100%_0%]"
+        />
+      </Slide>
+
+      <Slide
         at={at("pohon")}
         from={{ x: "-85%", y: "-38%", rotate: -6 }}
         duration={3}
@@ -800,36 +831,23 @@ function DioramaScene({
       {afterJoglo}
 
       <SwayingPlant
-        src={ASSETS.scBungaKiri}
-        box={dioBox(-30, 1344, 392, 700)}
-        origin="40% 100%"
+        src={ASSETS.scBungaBelakang}
+        box={dioBox(0, 1220, 1080, 700)}
+        origin="50% 100%"
         at={at("bunga")}
         sway={sway}
-        angle={2}
-        period={4.6}
+        angle={1.2}
+        period={6.2}
       />
       <SwayingPlant
-        src={ASSETS.scBungaKanan}
-        box={dioBox(718, 1344, 392, 700)}
-        origin="57% 100%"
-        at={at("bunga", 0.3)}
+        src={ASSETS.scBungaDepan}
+        box={dioBox(0, 1300, 1080, 620)}
+        origin="50% 100%"
+        at={at("bunga", 0.4)}
         sway={sway}
-        angle={-1.8}
+        angle={-1.6}
         period={5.4}
       />
-      <SwayingPlant
-        src={ASSETS.scBungaTengah}
-        box={dioBox(190, 1640, 700, 360)}
-        origin="50% 100%"
-        at={at("bunga", 0.6)}
-        sway={sway}
-        angle={1}
-        period={5.2}
-      />
-
-      <Slide at={at("bunga", 0.9)} from={{ y: "50%" }} duration={2.6} className="absolute" style={dioBox(0, 1572, 1080, 348)}>
-        <img src={ASSETS.scDaunDepan} alt="" className="h-full w-full" />
-      </Slide>
 
       <div
         className="pointer-events-none absolute inset-0"
