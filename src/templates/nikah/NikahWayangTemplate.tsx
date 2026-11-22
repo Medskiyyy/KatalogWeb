@@ -67,7 +67,6 @@ const ASSETS = {
   gunungan: "/demo/wayang-cinematic/gunungan.webp",
   blencong: "/demo/wayang-cinematic/blencong.webp",
   kelirTexture: "/demo/wayang-cinematic/kelir-texture.webp",
-  dioKabut: "/demo/wayang-cinematic/dio-kabut.webp",
   dio2Langit: "/demo/wayang-cinematic/dio2-langit.webp",
   dio2Awan: "/demo/wayang-cinematic/dio2-awan-jalan.webp",
   dio2Gunung: "/demo/wayang-cinematic/dio2-gunung.webp",
@@ -111,7 +110,7 @@ const GATE_SPARKS = Array.from({ length: 20 }, (_, i) => {
 const PROLOGUE_BG =
   "radial-gradient(circle at 50% 36%, #FBE3B4 0%, #E2B577 30%, #A9692E 62%, #4A230B 88%, #1E0D04 100%)";
 
-const PROLOGUE_MS = 14400;
+const PROLOGUE_MS = 15000;
 
 const RSVP_OPTIONS = ["Hadir", "Masih Ragu", "Tidak Hadir"] as const;
 
@@ -572,44 +571,52 @@ const dioBox = (x: number, y: number, w: number, h: number) => ({
 });
 
 interface DioTiming {
+  awan: number;
   gunung: number;
   hutan: number;
   pohon: number;
+  tanah: number;
   joglo: number;
   bunga: number;
   daun: number;
 }
 
-const ACT2 = 4.2;
-
 const PROLOGUE_TIMING: DioTiming = {
-  gunung: ACT2 + 0.3,
-  hutan: ACT2 + 0.9,
-  pohon: ACT2 + 1.5,
-  joglo: ACT2 + 5.6,
-  bunga: ACT2 + 6.8,
-  daun: ACT2 + 7.6,
+  awan: 0.8,
+  gunung: 1.4,
+  hutan: 2.6,
+  pohon: 3.6,
+  tanah: 8.4,
+  joglo: 9,
+  bunga: 10.6,
+  daun: 12.4,
 };
 
 const PANEL_TIMING: DioTiming = {
-  gunung: 0.3,
-  hutan: 0.8,
-  pohon: 1.3,
-  joglo: 2.1,
-  bunga: 3,
-  daun: 3.6,
+  awan: 0.2,
+  gunung: 0.5,
+  hutan: 1,
+  pohon: 1.5,
+  tanah: 2.1,
+  joglo: 2.5,
+  bunga: 3.3,
+  daun: 3.9,
 };
 
+const WAYANG_IN = 5.2;
+
 const BIRDS = [
-  { top: 33, size: 0.5, delay: ACT2 + 2, dur: 9 },
-  { top: 30, size: 0.36, delay: ACT2 + 2.5, dur: 10 },
-  { top: 36, size: 0.28, delay: ACT2 + 3.1, dur: 11 },
-  { top: 31, size: 0.42, delay: ACT2 + 7.2, dur: 9.5 },
-  { top: 35, size: 0.3, delay: ACT2 + 7.7, dur: 10.5 },
+  { top: 33, size: 0.5, delay: 4.4, dur: 9 },
+  { top: 30, size: 0.36, delay: 4.9, dur: 10 },
+  { top: 36, size: 0.28, delay: 5.5, dur: 11 },
+  { top: 31, size: 0.42, delay: 11, dur: 9.5 },
+  { top: 35, size: 0.3, delay: 11.5, dur: 10.5 },
 ];
 
-function DioLayer({ src }: { src: string }) {
-  return <img src={src} alt="" className="absolute inset-0 h-full w-full" />;
+const FAR_HAZE = "contrast(0.78) brightness(1.1) saturate(0.8)";
+
+function DioLayer({ src, style }: { src: string; style?: React.CSSProperties }) {
+  return <img src={src} alt="" className="absolute inset-0 h-full w-full" style={style} />;
 }
 
 function Rise({
@@ -696,66 +703,105 @@ function DioramaScene({
   return (
     <>
       <DioLayer src={ASSETS.dio2Langit} />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(42% 22% at 50% 44%, rgba(255,240,205,0.75) 0%, rgba(255,240,205,0.3) 55%, rgba(255,240,205,0) 100%)",
+        }}
+      />
 
-      <div className="absolute inset-x-0 overflow-hidden" style={{ top: "18.75%", height: "36.46%" }}>
-        <motion.div
-          animate={sway ? { x: ["0%", "-50%"] } : undefined}
-          transition={{ duration: 46, ease: "linear", repeat: Infinity, type: "tween" }}
-          className="h-full w-[400%]"
+      <Rise at={at("awan")} from={{ x: "6%" }} duration={3}>
+        <div className="absolute inset-x-0 overflow-hidden" style={{ top: "18.75%", height: "36.46%" }}>
+          <motion.div
+            animate={sway ? { x: ["0%", "-50%"] } : undefined}
+            transition={{ duration: 46, ease: "linear", repeat: Infinity, type: "tween" }}
+            className="h-full w-[400%]"
+            style={{
+              backgroundImage: `url(${ASSETS.dio2Awan})`,
+              backgroundRepeat: "repeat-x",
+              backgroundSize: "50% 100%",
+            }}
+          />
+        </div>
+      </Rise>
+
+      <Rise at={at("gunung")} from={{ y: "10%", scale: 0.94 }} duration={3.2} origin="50% 60%">
+        <DioLayer src={ASSETS.dio2Gunung} style={{ filter: FAR_HAZE }} />
+      </Rise>
+      <Rise at={at("hutan")} from={{ y: "12%" }} duration={2.8}>
+        <DioLayer
+          src={ASSETS.dio2Hutan}
           style={{
-            backgroundImage: `url(${ASSETS.dio2Awan})`,
-            backgroundRepeat: "repeat-x",
-            backgroundSize: "50% 100%",
+            filter: FAR_HAZE,
+            maskImage: "linear-gradient(to bottom, #000 0%, #000 70%, transparent 77%)",
+            WebkitMaskImage: "linear-gradient(to bottom, #000 0%, #000 70%, transparent 77%)",
           }}
         />
-      </div>
-
-      <Rise at={at("gunung")} from={{ y: "8%" }} duration={3}>
-        <DioLayer src={ASSETS.dio2Gunung} />
-      </Rise>
-      <Rise at={at("hutan")} from={{ y: "10%" }}>
-        <DioLayer src={ASSETS.dio2Hutan} />
+        <div
+          className="absolute inset-x-0"
+          style={{
+            top: "58%",
+            height: "30%",
+            background:
+              "linear-gradient(to bottom, rgba(236,224,200,0) 0%, rgba(236,224,200,0.7) 45%, rgba(236,224,200,0.7) 70%, rgba(236,224,200,0) 100%)",
+          }}
+        />
       </Rise>
 
       {afterHutan}
 
-      <Rise at={at("pohon")} from={{ x: "-35%", y: "-12%", rotate: -5 }} duration={2.8} origin="0% 0%">
+      <Rise at={at("pohon")} from={{ x: "-30%", y: "-10%", rotate: -5 }} duration={3} origin="0% 0%">
         <motion.div
           animate={sway ? { rotate: [0, 0.6, -0.3, 0] } : undefined}
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", type: "tween" }}
           className="absolute inset-0 origin-[0%_80%]"
+          style={{ translate: "-11% -6.5%" }}
         >
           <DioLayer src={ASSETS.dio2PohonKiri} />
         </motion.div>
       </Rise>
-      <Rise at={at("pohon", 0.2)} from={{ x: "35%", y: "-12%", rotate: 5 }} duration={2.8} origin="100% 0%">
+      <Rise at={at("pohon", 0.7)} from={{ x: "30%", y: "-10%", rotate: 5 }} duration={3} origin="100% 0%">
         <motion.div
           animate={sway ? { rotate: [0, -0.5, 0.3, 0] } : undefined}
           transition={{ duration: 8, delay: 0.5, repeat: Infinity, ease: "easeInOut", type: "tween" }}
           className="absolute inset-0 origin-[100%_80%]"
+          style={{ translate: "11% -7.5%" }}
         >
           <DioLayer src={ASSETS.dio2PohonKanan} />
         </motion.div>
       </Rise>
 
-      <Rise at={at("joglo")} from={{ y: "16%" }} duration={2.8}>
-        <DioLayer src={ASSETS.dio2Joglo} />
+      <Rise at={at("tanah")} from={{ y: "6%" }} duration={1.8}>
+        <div
+          className="absolute inset-x-0 bottom-0"
+          style={{
+            top: "74%",
+            background: "linear-gradient(to bottom, #96846A 0%, #7C6A50 35%, #5A4B37 100%)",
+            maskImage: "linear-gradient(to bottom, transparent 0%, #000 22%)",
+            WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 22%)",
+          }}
+        />
+      </Rise>
+
+      <Rise at={at("joglo")} from={{ y: "12%", scale: 0.94 }} duration={3} origin="50% 90%">
+        <div
+          className="absolute"
+          style={{
+            ...dioBox(20, 1660, 1040, 160),
+            background: "radial-gradient(50% 50% at 50% 50%, rgba(40,25,12,0.6) 0%, rgba(40,25,12,0) 100%)",
+          }}
+        />
+        <div className="absolute inset-0 origin-[50%_91.7%] scale-[1.12]" style={{ translate: "0 -3.1%" }}>
+          <DioLayer src={ASSETS.dio2Joglo} />
+        </div>
       </Rise>
 
       {afterJoglo}
 
       <SwayingPlant
-        src={ASSETS.dio2BungaTengah}
-        box={dioBox(190, 1560, 700, 360)}
-        origin="50% 100%"
-        growAt={at("bunga", 0.5)}
-        sway={sway}
-        angle={1.2}
-        period={5.2}
-      />
-      <SwayingPlant
         src={ASSETS.dio2BungaKiri}
-        box={dioBox(0, 920, 560, 1000)}
+        box={dioBox(-40, 1120, 448, 800)}
         origin="40% 100%"
         growAt={at("bunga")}
         sway={sway}
@@ -764,12 +810,21 @@ function DioramaScene({
       />
       <SwayingPlant
         src={ASSETS.dio2BungaKanan}
-        box={dioBox(520, 920, 560, 1000)}
+        box={dioBox(672, 1120, 448, 800)}
         origin="57% 100%"
-        growAt={at("bunga", 0.3)}
+        growAt={at("bunga", 0.6)}
         sway={sway}
         angle={-2}
         period={5.4}
+      />
+      <SwayingPlant
+        src={ASSETS.dio2BungaTengah}
+        box={dioBox(242, 1614, 595, 306)}
+        origin="50% 100%"
+        growAt={at("bunga", 1.2)}
+        sway={sway}
+        angle={1.2}
+        period={5.2}
       />
 
       <Rise at={at("daun")} from={{ y: "8%" }} duration={2}>
@@ -792,46 +847,11 @@ function DioStage({ className, children }: { className?: string; children: React
   );
 }
 
-function MistBand({ className, delay }: { className?: string; delay: number }) {
-  return (
-    <motion.div
-      aria-hidden="true"
-      initial={{ y: "70%", opacity: 0, scale: 1.2 }}
-      animate={{ y: ["70%", "0%", "-10%"], opacity: [0, 1, 0], scale: [1.2, 1.4, 1.6] }}
-      transition={{ duration: 2.8, delay, times: [0, 0.45, 1], ease: "easeInOut", type: "tween" }}
-      className={cn("pointer-events-none absolute inset-x-[-30%] h-[110%]", className)}
-    >
-      <img src={ASSETS.dioKabut} alt="" className="h-full w-full object-cover" />
-    </motion.div>
-  );
-}
-
 function Prologue({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     const timer = window.setTimeout(onDone, PROLOGUE_MS);
     return () => window.clearTimeout(timer);
   }, [onDone]);
-
-  const cloudBand = (className: string, from: string, to: string, opacity: number) => (
-    <motion.div
-      initial={{ x: from }}
-      animate={{ x: to }}
-      transition={{ duration: 6, ease: "linear" }}
-      className={cn("absolute left-0 w-[260%]", className)}
-    >
-      <div
-        className="h-full w-full"
-        style={{
-          backgroundImage: `url(${ASSETS.megaMendung})`,
-          backgroundRepeat: "repeat-x",
-          backgroundSize: "auto 100%",
-          backgroundPosition: "left bottom",
-          filter: "brightness(0)",
-          opacity,
-        }}
-      />
-    </motion.div>
-  );
 
   const goldWayang = (src: string, side: "left" | "right") => {
     const dir = side === "left" ? -1 : 1;
@@ -843,7 +863,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
           opacity: [0, 1, 1, 0],
           filter: ["blur(4px)", "blur(0px)", "blur(0px)", "blur(8px)"],
         }}
-        transition={{ duration: 5, delay: ACT2 + 1.2, times: [0, 0.36, 0.72, 1], ease: "easeInOut", type: "tween" }}
+        transition={{ duration: 4.4, delay: WAYANG_IN, times: [0, 0.36, 0.64, 1], ease: "easeInOut", type: "tween" }}
         className={cn("absolute bottom-[9%] h-[62%]", side === "left" ? "left-[-5%]" : "right-[-5%]")}
       >
         <img src={src} alt="" className="h-full w-auto drop-shadow-[0_10px_24px_rgba(40,18,4,0.6)]" />
@@ -851,135 +871,60 @@ function Prologue({ onDone }: { onDone: () => void }) {
     );
   };
 
-  const jogloAt = PROLOGUE_TIMING.joglo;
-
   return (
     <motion.div
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 1.4, ease: [0.4, 0, 0.2, 1] } }}
       className="fixed inset-0 z-[45] overflow-hidden bg-[#D8C6A6] lg:left-auto lg:right-0 lg:w-[500px]"
     >
+      <DioStage className="bottom-0">
+        <motion.div
+          initial={{ scale: 1.14 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 13, ease: [0.25, 0.1, 0.25, 1] }}
+          className="absolute inset-0 origin-[50%_68%]"
+        >
+          <DioramaScene
+            timing={PROLOGUE_TIMING}
+            sway
+            afterHutan={BIRDS.map((bird, i) => (
+              <motion.div
+                key={i}
+                initial={{ x: "105%", y: 0 }}
+                animate={{ x: "-30%", y: "-6%" }}
+                transition={{ duration: bird.dur, delay: bird.delay, ease: "linear" }}
+                className="absolute inset-x-0"
+                style={{ top: `${bird.top}%` }}
+              >
+                <div
+                  className="bird-flap aspect-square"
+                  style={{
+                    width: `${(256 / DIO_W) * 100 * bird.size}%`,
+                    backgroundImage: `url(${ASSETS.dio2Burung})`,
+                    backgroundSize: "400% 100%",
+                    animationDuration: `${0.5 + i * 0.06}s`,
+                  }}
+                />
+              </motion.div>
+            ))}
+            front={
+              <>
+                {goldWayang(ASSETS.wayangLeft, "left")}
+                {goldWayang(ASSETS.wayangPutri, "right")}
+              </>
+            }
+          />
+        </motion.div>
+      </DioStage>
+
       <motion.div
         aria-hidden="true"
         initial={{ opacity: 1 }}
-        animate={{ opacity: [1, 1, 0] }}
-        transition={{ duration: ACT2 + 0.8, times: [0, 0.82, 1], type: "tween" }}
-        className="absolute inset-0"
+        animate={{ opacity: 0 }}
+        transition={{ duration: 1.6, ease: "easeOut" }}
+        className="pointer-events-none absolute inset-0"
         style={{ background: PROLOGUE_BG }}
-      >
-        <div
-          className="absolute inset-0 opacity-70 mix-blend-multiply"
-          style={{ backgroundImage: `url(${ASSETS.kelirTexture})`, backgroundSize: "420px 420px" }}
-        />
-        <div
-          className="blencong-flicker absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(60% 40% at 50% 34%, rgba(255,240,200,0.55) 0%, rgba(255,240,200,0) 70%)",
-          }}
-        />
-        <motion.div
-          initial={{ scale: 1.18 }}
-          animate={{ scale: 1.02 }}
-          transition={{ duration: ACT2 + 0.8, ease: "easeOut" }}
-          className="absolute inset-0 origin-[50%_70%]"
-        >
-          {cloudBand("top-[5%] h-[10svh]", "-30%", "-12%", 0.25)}
-          <motion.div
-            initial={{ x: "-70%" }}
-            animate={{ x: ["-70%", "-44%", "-38%", "-48%"], rotate: [0, 0, 4, -2] }}
-            transition={{ duration: ACT2, times: [0, 0.35, 0.7, 1], ease: "easeInOut", type: "tween" }}
-            className="absolute bottom-[-4svh] left-0 h-[84svh] origin-bottom"
-          >
-            <img
-              src={ASSETS.wayangLeft}
-              alt=""
-              className="shadow-flicker h-full w-auto"
-              style={{ filter: "brightness(0) blur(0.5px)" }}
-            />
-          </motion.div>
-          <motion.div
-            initial={{ x: "70%" }}
-            animate={{ x: ["70%", "44%", "37%", "47%"], rotate: [0, 0, -5, 2] }}
-            transition={{ duration: ACT2, delay: 0.2, times: [0, 0.35, 0.7, 1], ease: "easeInOut", type: "tween" }}
-            className="absolute right-0 bottom-[-4svh] h-[84svh] origin-bottom"
-          >
-            <img
-              src={ASSETS.wayangPutri}
-              alt=""
-              className="shadow-flicker-alt h-full w-auto"
-              style={{ filter: "brightness(0) blur(0.5px)" }}
-            />
-          </motion.div>
-          {cloudBand("bottom-[-2svh] h-[20svh]", "-6%", "-30%", 0.95)}
-          {cloudBand("bottom-[-6svh] h-[16svh]", "-40%", "-20%", 1)}
-        </motion.div>
-      </motion.div>
-
-      <motion.div
-        aria-hidden="true"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1.2, delay: ACT2 }}
-        className="absolute inset-0"
-      >
-        <DioStage className="bottom-0">
-          <motion.div
-            initial={{ scale: 1.14 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 10, delay: ACT2, ease: [0.25, 0.1, 0.25, 1] }}
-            className="absolute inset-0 origin-[50%_68%]"
-          >
-            <DioramaScene
-              timing={PROLOGUE_TIMING}
-              sway
-              afterHutan={BIRDS.map((bird, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ x: "105%", y: 0 }}
-                  animate={{ x: "-30%", y: "-6%" }}
-                  transition={{ duration: bird.dur, delay: bird.delay, ease: "linear" }}
-                  className="absolute inset-x-0"
-                  style={{ top: `${bird.top}%` }}
-                >
-                  <div
-                    className="bird-flap aspect-square"
-                    style={{
-                      width: `${(256 / DIO_W) * 100 * bird.size}%`,
-                      backgroundImage: `url(${ASSETS.dio2Burung})`,
-                      backgroundSize: "400% 100%",
-                      animationDuration: `${0.5 + i * 0.06}s`,
-                    }}
-                  />
-                </motion.div>
-              ))}
-              afterJoglo={
-                <motion.div
-                  initial={{ opacity: 0.88, x: "0%" }}
-                  animate={{ opacity: [0.88, 0.88, 0], x: ["0%", "-4%", "-12%"] }}
-                  transition={{ duration: jogloAt + 2.6, times: [0, jogloAt / (jogloAt + 2.6), 1], ease: "easeInOut", type: "tween" }}
-                  className="absolute inset-x-[-20%] top-[40%] bottom-[4%]"
-                  style={{
-                    maskImage: "linear-gradient(to bottom, transparent 0%, #000 32%, #000 82%, transparent 100%)",
-                    WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 32%, #000 82%, transparent 100%)",
-                  }}
-                >
-                  <img src={ASSETS.dioKabut} alt="" className="h-full w-full object-cover" />
-                </motion.div>
-              }
-              front={
-                <>
-                  {goldWayang(ASSETS.wayangLeft, "left")}
-                  {goldWayang(ASSETS.wayangPutri, "right")}
-                </>
-              }
-            />
-          </motion.div>
-        </DioStage>
-      </motion.div>
-
-      <MistBand className="bottom-[-20%]" delay={ACT2 - 1.1} />
-      <MistBand className="bottom-[-5%]" delay={ACT2 - 0.8} />
+      />
 
       <button
         type="button"
@@ -1253,7 +1198,7 @@ export function NikahWayangTemplate({
   useEffect(() => {
     if (disableMotion) return;
     Object.entries(ASSETS)
-      .filter(([key]) => key.startsWith("dio2") || key === "wayangPutri" || key === "dioKabut")
+      .filter(([key]) => key.startsWith("dio2") || key === "wayangPutri")
       .forEach(([, src]) => {
         const img = new Image();
         img.src = src;
@@ -1813,7 +1758,7 @@ export function NikahWayangTemplate({
                     animate={!motionOn || heroReady ? { opacity: 1, y: "0%", scale: 1, filter: "blur(0px)" } : undefined}
                     transition={{ duration: 1.8, delay: 0.4, ease: CINEMATIC_EASE }}
                     className="absolute overflow-hidden rounded-t-full border-[3px] bg-[#F4EBD9] p-[4px] shadow-[0_18px_40px_rgba(36,17,10,0.45)]"
-                    style={{ ...dioBox(330, 1010, 420, 640), borderColor: GOLD }}
+                    style={{ ...dioBox(350, 1000, 380, 560), borderColor: GOLD }}
                   >
                     <img
                       src={coverPortrait}
