@@ -752,7 +752,7 @@ function DioramaScene({
         from={{ x: "-70%", y: "-45%" }}
         duration={3.4}
         className="absolute"
-        style={dioBox(-140, 0, 492, 989)}
+        style={dioBox(-200, 0, 594, 728)}
       >
         <motion.img
           src={ASSETS.scTajukKiri}

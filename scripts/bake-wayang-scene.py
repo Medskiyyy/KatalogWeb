@@ -108,21 +108,6 @@ def bbox(im, pad=4):
     return (max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad))
 
 
-def ragged_edge(size, edge=425, depth=110, feather=46, y0=140):
-    """Replace the straight vertical cut on dio2-tajuk-kiri with a soft, uneven leaf edge."""
-    import math
-
-    w, h = size
-    mask = Image.new("L", size, 255)
-    px = mask.load()
-    for y in range(y0, h):
-        n = 0.5 + 0.3 * math.sin(y / 37) + 0.2 * math.sin(y / 13 + 1.7)
-        e = edge - depth * n * min(1, (y - y0) / 60)
-        for x in range(int(e - feather), w):
-            px[x, y] = max(0, min(255, round(255 * (e - x) / feather)))
-    return mask
-
-
 def main():
     OUT.mkdir(exist_ok=True)
 
@@ -158,12 +143,9 @@ def main():
     save(grade(load("dio2-awan-jalan")), "awan")
 
     boxes = {}
-    for name in ["pohon-kiri", "pohon-kanan", "joglo", "tajuk-kanan"]:
+    for name in ["pohon-kiri", "pohon-kanan", "joglo", "tajuk-kiri", "tajuk-kanan"]:
         im = grade(load(f"dio2-{name}"))
         boxes[name] = save(im, name, bbox(im))
-    tajuk = grade(load("dio2-tajuk-kiri"))
-    tajuk.putalpha(ImageChops.multiply(tajuk.getchannel("A"), ragged_edge(tajuk.size)))
-    boxes["tajuk-kiri"] = save(tajuk, "tajuk-kiri", bbox(tajuk))
     for name in ["bunga-belakang", "bunga-depan"]:
         save(grade(load(f"dio2-{name}")), name)
 
