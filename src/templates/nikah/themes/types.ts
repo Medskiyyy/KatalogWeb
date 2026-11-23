@@ -38,6 +38,7 @@ export interface ExtendedNikahThemeSpec {
   stageTint: string;
   badgeClass: string;
   demoSlug: string;
+  thumbnail?: string;
   price: number;
   priceLabel: string;
   tagline: string;
@@ -82,7 +83,7 @@ export function buildExtendedCatalogItem(
     demoSlug: spec.demoSlug,
     price: spec.price,
     priceLabel: spec.priceLabel,
-    thumbnail: spec.theme.assets.sky,
+    thumbnail: spec.thumbnail ?? spec.theme.assets.sky,
     tagline: spec.tagline,
     highlights: spec.highlights,
     buyerFormTemplate: [

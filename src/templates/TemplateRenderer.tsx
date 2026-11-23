@@ -13,6 +13,7 @@ import { NikahGardenTemplate } from "@/templates/nikah/NikahGardenTemplate";
 import { NikahMinangTemplate } from "@/templates/nikah/NikahMinangTemplate";
 import { NikahJawaTemplate } from "@/templates/nikah/NikahJawaTemplate";
 import { NikahWayangTemplate } from "@/templates/nikah/NikahWayangTemplate";
+import { NikahTionghoaTemplate } from "@/templates/nikah/NikahTionghoaTemplate";
 import { NikahSundaTemplate } from "@/templates/nikah/NikahSundaTemplate";
 import { NikahMotionTemplate } from "@/templates/nikah/NikahMotionTemplate";
 import { NikahThemedTemplate } from "@/templates/nikah/NikahThemedTemplate";
@@ -28,6 +29,9 @@ interface TemplateRendererProps {
 }
 
 export function TemplateRenderer({ site, embedded = false }: TemplateRendererProps) {
+  if (site.templateId === "nikah-chinese") {
+    return <NikahTionghoaTemplate site={site} embedded={embedded} />;
+  }
   if (isExtendedNikahSite(site)) {
     return <NikahThemedTemplate site={site} embedded={embedded} />;
   }

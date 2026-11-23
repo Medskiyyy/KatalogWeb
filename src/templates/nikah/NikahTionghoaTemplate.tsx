@@ -1,0 +1,1795 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionTemplate,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "motion/react";
+import {
+  ArrowUpRight,
+  CalendarPlus,
+  CaretLeft,
+  CaretRight,
+  Check,
+  Copy,
+  PaperPlaneRight,
+  WhatsappLogo,
+  X,
+} from "@phosphor-icons/react";
+import { MusicPlayer } from "@/components/MusicPlayer";
+import type { NikahSiteConfig } from "@/lib/schema";
+import { playSfx } from "@/lib/sfx";
+import { buildWhatsAppUrl, cn } from "@/lib/utils";
+import { DIO_W, DioLayer, DioStage, ENTER_EASE, Slide, SwayingPlant, dioBox } from "@/templates/nikah/diorama";
+
+interface NikahTionghoaTemplateProps {
+  site: NikahSiteConfig;
+  embedded?: boolean;
+}
+
+interface CountdownState {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  isPast: boolean;
+}
+
+interface WishEntry {
+  name: string;
+  relation: string;
+  message: string;
+}
+
+const CINEMATIC_EASE = [0.22, 1, 0.36, 1] as const;
+
+const INK = "#2A0E10";
+const INK_SOFT = "#6B3A34";
+const LAK = "#8E1C1C";
+const LAK_DEEP = "#4E0E10";
+const GOLD = "#C9A24A";
+const GOLD_SOFT = "#E6C77E";
+const PAPER = "#F6ECDD";
+const IVORY = "#FBEBD2";
+
+const SC = "/demo/tionghoa-cinematic/scene";
+const ASSETS = {
+  langit: `${SC}/langit.webp`,
+  awan: `${SC}/awan.webp`,
+  meihuaKiri: `${SC}/meihua-kiri.webp`,
+  meihuaKanan: `${SC}/meihua-kanan.webp`,
+  halaman: `${SC}/halaman.webp`,
+  rumah: `${SC}/rumah.webp`,
+  naga: `${SC}/naga.webp`,
+  hong: `${SC}/hong.webp`,
+  lampionBesar: `${SC}/lampion-besar.webp`,
+  lampionBesarNyala: `${SC}/lampion-besar-nyala.webp`,
+  lampionKecil: `${SC}/lampion-kecil.webp`,
+  lampionKecilNyala: `${SC}/lampion-kecil-nyala.webp`,
+  bungaBelakang: `${SC}/bunga-belakang.webp`,
+  bungaDepan: `${SC}/bunga-depan.webp`,
+  rod: `${SC}/gulungan-h.webp`,
+  murai: "/demo/tionghoa-cinematic/tio-murai-sheet.webp",
+  kelopak: "/demo/tionghoa-cinematic/tio-kelopak-sheet.webp",
+  pintuKiri: "/demo/tionghoa-cinematic/tio-pintu-kiri.webp",
+  pintuKanan: "/demo/tionghoa-cinematic/tio-pintu-kanan.webp",
+  xi: "/demo/tionghoa-cinematic/tio-xi.webp",
+  angpao: "/demo/tionghoa-cinematic/tio-angpao.webp",
+};
+
+const GATE_PHOTO = { x: 456, y: 1176, w: 172, h: 222 };
+
+const LANTERN_BIG = { w: 187.6, h: 618.8, body: 0.63 };
+const LANTERN_SMALL = { w: 97.9, h: 332.2, body: 0.61 };
+
+interface SceneTiming {
+  rumah: number;
+  lampion: number;
+  meihua: number;
+  bunga: number;
+  naga: number;
+  nyala: number;
+}
+
+const PROLOGUE_TIMING: SceneTiming = {
+  rumah: 0.5,
+  lampion: 3.4,
+  meihua: 4,
+  bunga: 4.8,
+  naga: 6,
+  nyala: 9.4,
+};
+
+const PANEL_TIMING: SceneTiming = {
+  rumah: 0.3,
+  lampion: 1.6,
+  meihua: 1.9,
+  bunga: 2.3,
+  naga: 2.8,
+  nyala: 5,
+};
+
+const PROLOGUE_MS = 10600;
+const DOOR_MS = 1700;
+
+const MAGPIES = [
+  { top: 27, size: 0.42, delay: 5.4, dur: 8.5 },
+  { top: 24, size: 0.3, delay: 5.9, dur: 9.5 },
+  { top: 31, size: 0.24, delay: 6.5, dur: 10.5 },
+];
+
+const PETALS = Array.from({ length: 10 }, (_, i) => ({
+  left: `${(i * 41 + 7) % 100}%`,
+  cell: i % 4,
+  size: 14 + (i % 3) * 5,
+  dur: `${11 + (i % 4) * 2.5}s`,
+  delay: `${-(i * 1.9).toFixed(1)}s`,
+  drift: `${(i % 2 === 0 ? 1 : -1) * (30 + (i % 3) * 18)}px`,
+}));
+
+const RSVP_OPTIONS = ["Hadir", "Masih Ragu", "Tidak Hadir"] as const;
+
+function padTwo(value: number): string {
+  return String(Math.max(0, value)).padStart(2, "0");
+}
+
+function subscribeNoop() {
+  return () => {};
+}
+
+function getClientSearch(): string {
+  return typeof window === "undefined" ? "" : window.location.search;
+}
+
+function formatNumericWeddingDate(iso: string): string {
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return "19 . 09 . 2027";
+  return `${match[3]} . ${match[2]} . ${match[1]}`;
+}
+
+function getStartTime(timeLabel: string): string {
+  const match = timeLabel.match(/(\d{1,2})[.:](\d{2})/);
+  return match ? `${padTwo(Number(match[1]))}.${match[2]}` : timeLabel;
+}
+
+function buildGoogleCalendarUrl(params: {
+  title: string;
+  weddingDateIso: string;
+  timeLabel: string;
+  venueName: string;
+  address: string;
+  details: string;
+}): string {
+  const isoMatch = params.weddingDateIso.match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/
+  );
+  const datePart = isoMatch
+    ? `${isoMatch[1]}${isoMatch[2]}${isoMatch[3]}`
+    : "20270919";
+  const defaultStart = isoMatch ? `${isoMatch[4]}${isoMatch[5]}00` : "100000";
+
+  const timeRangeMatch = params.timeLabel.match(
+    /(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})/
+  );
+
+  let startTime = defaultStart;
+  let endTime = "120000";
+
+  if (timeRangeMatch) {
+    startTime = `${padTwo(Number(timeRangeMatch[1]))}${timeRangeMatch[2]}00`;
+    endTime = `${padTwo(Number(timeRangeMatch[3]))}${timeRangeMatch[4]}00`;
+  } else if (isoMatch) {
+    const endHour = Math.min(23, Number(isoMatch[4]) + 2);
+    endTime = `${padTwo(endHour)}${isoMatch[5]}00`;
+  }
+
+  const query = new URLSearchParams({
+    action: "TEMPLATE",
+    text: params.title,
+    dates: `${datePart}T${startTime}/${datePart}T${endTime}`,
+    details: params.details,
+    location: `${params.venueName}, ${params.address}`,
+    ctz: "Asia/Jakarta",
+  });
+
+  return `https://calendar.google.com/calendar/render?${query.toString()}`;
+}
+
+function getWishBadgeColor(relation: string): string {
+  const lower = relation.toLowerCase();
+  if (lower.includes("tidak")) return "#9B2C1C";
+  if (lower.includes("ragu")) return "#9A7414";
+  if (lower.includes("hadir")) return "#3F7A4E";
+  return INK_SOFT;
+}
+
+function Reveal({
+  children,
+  disabled,
+  className,
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  disabled: boolean;
+  className?: string;
+  delay?: number;
+}) {
+  if (disabled) return <div className={className}>{children}</div>;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.9, delay, ease: CINEMATIC_EASE }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function SectionTitle({
+  kicker,
+  title,
+  tone = "dark",
+  align = "center",
+}: {
+  kicker: string;
+  title: string;
+  tone?: "dark" | "light";
+  align?: "center" | "left";
+}) {
+  const light = tone === "light";
+  return (
+    <div className={align === "center" ? "text-center" : "text-left"}>
+      <p
+        className="text-[10px] font-semibold tracking-[0.34em] uppercase"
+        style={{ color: light ? GOLD_SOFT : LAK }}
+      >
+        {kicker}
+      </p>
+      <h2
+        className="mt-3 font-[family-name:var(--font-gilda)] text-[34px] leading-tight"
+        style={{ color: light ? IVORY : INK }}
+      >
+        {title}
+      </h2>
+      <div className={cn("mt-4 flex items-center gap-2", align === "center" && "justify-center")}>
+        <span className="h-px w-10" style={{ backgroundColor: GOLD }} />
+        <span className="h-1.5 w-1.5 rotate-45" style={{ backgroundColor: GOLD }} />
+        <span className="h-px w-10" style={{ backgroundColor: GOLD }} />
+      </div>
+    </div>
+  );
+}
+
+function Lantern({
+  big,
+  box,
+  dropAt,
+  litAt,
+  lit,
+  swing,
+  phase = 0,
+}: {
+  big: boolean;
+  box: React.CSSProperties;
+  dropAt: number | null;
+  litAt: number | null;
+  lit: boolean;
+  swing: boolean;
+  phase?: number;
+}) {
+  const spec = big ? LANTERN_BIG : LANTERN_SMALL;
+  const offSrc = big ? ASSETS.lampionBesar : ASSETS.lampionKecil;
+  const onSrc = big ? ASSETS.lampionBesarNyala : ASSETS.lampionKecilNyala;
+  const glowAnimate = lit ? { opacity: 1 } : { opacity: 0 };
+  const glowTransition = { duration: 1.1, delay: litAt ?? 0, ease: "easeOut" as const };
+
+  const body = (
+    <motion.div
+      animate={swing ? { rotate: [-2.2, 2.2] } : undefined}
+      transition={{
+        duration: big ? 3.6 : 3,
+        delay: (dropAt ?? 0) + phase,
+        repeat: Infinity,
+        repeatType: "mirror",
+        ease: "easeInOut",
+        type: "tween",
+      }}
+      className="relative h-full w-full origin-[50%_0%]"
+    >
+      <motion.div
+        initial={litAt === null ? false : { opacity: 0 }}
+        animate={glowAnimate}
+        transition={glowTransition}
+        className="absolute left-1/2 aspect-square w-[260%] -translate-x-1/2 -translate-y-1/2"
+        style={{
+          top: `${spec.body * 100}%`,
+          background:
+            "radial-gradient(closest-side, rgba(255,200,120,0.55) 0%, rgba(255,150,70,0.22) 45%, rgba(255,150,70,0) 100%)",
+        }}
+      />
+      <img src={offSrc} alt="" className="absolute inset-0 h-full w-full" />
+      <motion.img
+        src={onSrc}
+        alt=""
+        initial={litAt === null ? false : { opacity: 0 }}
+        animate={glowAnimate}
+        transition={glowTransition}
+        className="absolute inset-0 h-full w-full"
+      />
+    </motion.div>
+  );
+
+  if (dropAt === null) {
+    return (
+      <div className="absolute" style={box}>
+        {body}
+      </div>
+    );
+  }
+  return (
+    <Slide at={dropAt} from={{ y: "-110%" }} duration={2.6} className="absolute" style={box}>
+      {body}
+    </Slide>
+  );
+}
+
+function FlyingOrnament({
+  src,
+  box,
+  at,
+  fromLeft,
+}: {
+  src: string;
+  box: React.CSSProperties;
+  at: number | null;
+  fromLeft: boolean;
+}) {
+  if (at === null) {
+    return <img src={src} alt="" className="absolute" style={box} />;
+  }
+  const side = fromLeft ? -1 : 1;
+  return (
+    <motion.img
+      src={src}
+      alt=""
+      initial={{ x: `${side * 230}%`, y: "-420%", rotate: side * -16, visibility: "hidden" }}
+      animate={{
+        x: [`${side * 230}%`, `${side * 70}%`, "0%"],
+        y: ["-420%", "-150%", "0%"],
+        rotate: [side * -16, side * 8, 0],
+        visibility: "visible",
+      }}
+      transition={{
+        duration: 3.4,
+        delay: at,
+        times: [0, 0.55, 1],
+        ease: "easeOut",
+        type: "tween",
+        visibility: { duration: 0, delay: at },
+      }}
+      className="absolute"
+      style={box}
+    />
+  );
+}
+
+function TionghoaScene({
+  timing,
+  sway,
+  lit,
+  inGate,
+  inSky,
+}: {
+  timing: SceneTiming | null;
+  sway: boolean;
+  lit: boolean;
+  inGate?: React.ReactNode;
+  inSky?: React.ReactNode;
+}) {
+  const at = (key: keyof SceneTiming, offset = 0) => (timing ? timing[key] + offset : null);
+
+  return (
+    <>
+      <DioLayer src={ASSETS.langit} />
+
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: "15.63%", height: "26.04%" }}>
+        <motion.div
+          animate={sway ? { x: ["0%", "-50%"] } : undefined}
+          transition={{ duration: 56, ease: "linear", repeat: Infinity, type: "tween" }}
+          className="h-full w-[200%]"
+          style={{
+            backgroundImage: `url(${ASSETS.awan})`,
+            backgroundRepeat: "repeat-x",
+            backgroundSize: "50% 100%",
+          }}
+        />
+      </div>
+
+      {inSky}
+
+      <Slide at={at("meihua")} from={{ x: "-75%", rotate: -4 }} duration={3.2} className="absolute" style={dioBox(-150, 634.3, 579.6, 695.7)}>
+        <motion.img
+          src={ASSETS.meihuaKiri}
+          alt=""
+          animate={sway ? { rotate: [0, 0.9, -0.5, 0] } : undefined}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+          className="h-full w-full origin-[0%_70%]"
+        />
+      </Slide>
+      <Slide at={at("meihua", 0.3)} from={{ x: "75%", rotate: 4 }} duration={3.2} className="absolute" style={dioBox(650.4, 635, 579.6, 675)}>
+        <motion.img
+          src={ASSETS.meihuaKanan}
+          alt=""
+          animate={sway ? { rotate: [0, -0.8, 0.5, 0] } : undefined}
+          transition={{ duration: 9, delay: 0.6, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+          className="h-full w-full origin-[100%_70%]"
+        />
+      </Slide>
+
+      <Slide at={at("rumah")} from={{ y: "38%" }} duration={5}>
+        <DioLayer src={ASSETS.halaman} box={dioBox(0, 1391, 1080, 529)} />
+        <div
+          className="absolute"
+          style={{
+            ...dioBox(110, 1590, 860, 100),
+            background: "radial-gradient(50% 50% at 50% 50%, rgba(40,12,10,0.6) 0%, rgba(40,12,10,0) 100%)",
+          }}
+        />
+        <DioLayer src={ASSETS.rumah} box={dioBox(97, 736, 887, 908)} />
+        {inGate}
+        <Lantern big={false} box={dioBox(201.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} dropAt={null} litAt={at("nyala", 0.3)} lit={lit} swing={sway} />
+        <Lantern big={false} box={dioBox(781.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} dropAt={null} litAt={at("nyala", 0.45)} lit={lit} swing={sway} phase={0.8} />
+      </Slide>
+
+      <FlyingOrnament src={ASSETS.naga} box={dioBox(153.9, 656.4, 316.4, 147.8)} at={at("naga")} fromLeft />
+      <FlyingOrnament src={ASSETS.hong} box={dioBox(610.3, 570.5, 298.8, 238)} at={at("naga", 0.4)} fromLeft={false} />
+
+      <Lantern big box={dioBox(26.2, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion")} litAt={at("nyala")} lit={lit} swing={sway} />
+      <Lantern big box={dioBox(866.2, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion", 0.35)} litAt={at("nyala", 0.15)} lit={lit} swing={sway} phase={1.1} />
+
+      <SwayingPlant
+        src={ASSETS.bungaBelakang}
+        box={dioBox(0, 1405, 1080, 394)}
+        origin="50% 100%"
+        at={at("bunga")}
+        sway={sway}
+        angle={1.1}
+        period={6.4}
+      />
+      <SwayingPlant
+        src={ASSETS.bungaDepan}
+        box={dioBox(0, 1360, 1080, 560)}
+        origin="50% 100%"
+        at={at("bunga", 0.4)}
+        sway={sway}
+        angle={-1.5}
+        period={5.6}
+      />
+
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: "radial-gradient(95% 70% at 50% 46%, rgba(42,14,16,0) 55%, rgba(42,14,16,0.45) 100%)",
+        }}
+      />
+    </>
+  );
+}
+
+function FallingPetals({ enabled }: { enabled: boolean }) {
+  if (!enabled) return null;
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      {PETALS.map((petal, i) => (
+        <span
+          key={i}
+          className="petal-fall absolute -top-8"
+          style={
+            {
+              left: petal.left,
+              width: petal.size,
+              height: petal.size,
+              backgroundImage: `url(${ASSETS.kelopak})`,
+              backgroundSize: "400% 100%",
+              backgroundPosition: `${(petal.cell / 3) * 100}% 0`,
+              animationDuration: petal.dur,
+              animationDelay: petal.delay,
+              "--drift": petal.drift,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+function Prologue({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    const timer = window.setTimeout(onDone, PROLOGUE_MS);
+    return () => window.clearTimeout(timer);
+  }, [onDone]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 1.2, ease: [0.4, 0, 0.2, 1] } }}
+      className="fixed inset-0 z-[45] overflow-hidden bg-[#3E1520] lg:left-auto lg:right-0 lg:w-[500px]"
+    >
+      <DioStage className="bottom-0">
+        <motion.div
+          initial={{ scale: 1.45 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 8.6, delay: 0.3, ease: [0.45, 0, 0.15, 1] }}
+          className="absolute inset-0 origin-[50%_100%]"
+        >
+          <TionghoaScene
+            timing={PROLOGUE_TIMING}
+            sway
+            lit
+            inSky={MAGPIES.map((bird, i) => (
+              <motion.div
+                key={i}
+                initial={{ x: "105%", y: 0 }}
+                animate={{ x: "-30%", y: "-5%" }}
+                transition={{ duration: bird.dur, delay: bird.delay, ease: "linear" }}
+                className="absolute inset-x-0"
+                style={{ top: `${bird.top}%` }}
+              >
+                <div
+                  className="bird-flap aspect-square"
+                  style={{
+                    width: `${(256 / DIO_W) * 100 * bird.size}%`,
+                    backgroundImage: `url(${ASSETS.murai})`,
+                    backgroundSize: "400% 100%",
+                    animationDuration: `${0.5 + i * 0.07}s`,
+                  }}
+                />
+              </motion.div>
+            ))}
+          />
+        </motion.div>
+      </DioStage>
+
+      <FallingPetals enabled />
+
+      <button
+        type="button"
+        onClick={onDone}
+        className="absolute top-5 right-4 z-10 cursor-pointer border border-[#FBEBD2]/50 bg-[#2A0E10]/40 px-3 py-1.5 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#FBEBD2] backdrop-blur-sm transition hover:bg-[#2A0E10]/70"
+      >
+        Lewati
+      </button>
+    </motion.div>
+  );
+}
+
+function DoorLeaf({ side, opening }: { side: "left" | "right"; opening: boolean }) {
+  const left = side === "left";
+  return (
+    <motion.div
+      animate={opening ? { rotateY: left ? -108 : 108 } : { rotateY: 0 }}
+      transition={{ duration: 1.6, delay: 0.25, ease: [0.5, 0, 0.2, 1] }}
+      className={cn("absolute inset-y-0 w-1/2", left ? "left-0 origin-[0%_50%]" : "right-0 origin-[100%_50%]")}
+      style={{ backfaceVisibility: "hidden" }}
+    >
+      <img
+        src={left ? ASSETS.pintuKiri : ASSETS.pintuKanan}
+        alt=""
+        className={cn("h-full w-full object-cover", left ? "object-right" : "object-left")}
+      />
+      <img
+        src={ASSETS.xi}
+        alt=""
+        className="absolute top-[52%] left-1/2 w-[58%] max-w-[150px] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]"
+      />
+    </motion.div>
+  );
+}
+
+function HangingScroll({
+  enabled,
+  children,
+}: {
+  enabled: boolean;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 90%", "start 30%"] });
+  const reveal = useTransform(scrollYProgress, [0, 1], [8, 100]);
+  const hidden = useTransform(reveal, (v) => 100 - v);
+  const clip = useMotionTemplate`inset(0 0 ${hidden}% 0)`;
+  const rodTop = useMotionTemplate`${reveal}%`;
+
+  return (
+    <div ref={ref} className="relative mx-auto w-[86%]">
+      <img src={ASSETS.rod} alt="" className="relative z-10 -mb-1 ml-[-6%] w-[112%] max-w-none" />
+      <div className="relative">
+        <motion.div
+          style={{
+            ...(enabled ? { clipPath: clip } : {}),
+            backgroundColor: "#F4E6CC",
+            backgroundImage: "linear-gradient(180deg, rgba(201,162,74,0.12) 0%, rgba(201,162,74,0) 20%)",
+            borderColor: LAK,
+          }}
+          className="relative border-x-[10px] px-6 pt-9 pb-12 text-center"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-2 border"
+            style={{ borderColor: `${GOLD}99` }}
+          />
+          {children}
+        </motion.div>
+        <motion.img
+          src={ASSETS.rod}
+          alt=""
+          style={{ top: enabled ? rodTop : "100%" }}
+          className="absolute left-[-6%] z-10 w-[112%] max-w-none -translate-y-1/2"
+        />
+      </div>
+    </div>
+  );
+}
+
+function MoonPortrait({
+  src,
+  alt,
+  enabled,
+  from,
+}: {
+  src: string;
+  alt: string;
+  enabled: boolean;
+  from: "left" | "right";
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.35 });
+  const shown = !enabled || inView;
+  return (
+    <div ref={ref} className="aspect-square w-[62%]">
+      <motion.div
+        initial={enabled ? { x: from === "left" ? "-120%" : "120%", rotate: from === "left" ? -10 : 10 } : false}
+        animate={shown ? { x: "0%", rotate: 0 } : undefined}
+        transition={{ duration: 1.5, ease: ENTER_EASE }}
+        className="h-full w-full rounded-full p-[7px]"
+        style={{ background: `conic-gradient(from 210deg, ${GOLD}, #F0D58C, ${GOLD}, #8C6A24, ${GOLD})` }}
+      >
+        <div className="h-full w-full overflow-hidden rounded-full border-[5px]" style={{ borderColor: LAK }}>
+          <img src={src} alt={alt} className="h-full w-full object-cover object-top" />
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+function EventLantern({ enabled }: { enabled: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.8 });
+  const lit = !enabled || inView;
+  return (
+    <div ref={ref} className="relative mx-auto h-[118px] w-[35px]">
+      <motion.div
+        animate={enabled ? { rotate: [-3, 3] } : undefined}
+        transition={{ duration: 2.8, repeat: Infinity, repeatType: "mirror", ease: "easeInOut", type: "tween" }}
+        className="relative h-full w-full origin-[50%_0%]"
+      >
+        <motion.div
+          initial={enabled ? { opacity: 0 } : false}
+          animate={{ opacity: lit ? 1 : 0 }}
+          transition={{ duration: 1, delay: 0.3 }}
+          className="absolute top-[61%] left-1/2 aspect-square w-[280%] -translate-x-1/2 -translate-y-1/2"
+          style={{
+            background:
+              "radial-gradient(closest-side, rgba(255,190,110,0.5) 0%, rgba(255,150,70,0.18) 50%, rgba(255,150,70,0) 100%)",
+          }}
+        />
+        <img src={ASSETS.lampionKecil} alt="" className="absolute inset-0 h-full w-full" />
+        <motion.img
+          src={ASSETS.lampionKecilNyala}
+          alt=""
+          initial={enabled ? { opacity: 0 } : false}
+          animate={{ opacity: lit ? 1 : 0 }}
+          transition={{ duration: 1, delay: 0.3 }}
+          className="absolute inset-0 h-full w-full"
+        />
+      </motion.div>
+    </div>
+  );
+}
+
+function LatticePhoto({
+  src,
+  alt,
+  enabled,
+  onOpen,
+  className,
+  delay = 0,
+}: {
+  src: string;
+  alt: string;
+  enabled: boolean;
+  onOpen: () => void;
+  className?: string;
+  delay?: number;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.45 });
+  const open = !enabled || inView;
+  const lattice: React.CSSProperties = {
+    backgroundColor: LAK,
+    backgroundImage: [
+      "linear-gradient(90deg, rgba(201,162,74,0.85) 2px, transparent 2px)",
+      "linear-gradient(0deg, rgba(201,162,74,0.85) 2px, transparent 2px)",
+      "linear-gradient(45deg, transparent 46%, rgba(78,14,16,0.6) 46%, rgba(78,14,16,0.6) 54%, transparent 54%)",
+    ].join(", "),
+    backgroundSize: "22px 22px, 22px 22px, 22px 22px",
+  };
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onOpen}
+      className={cn("relative block cursor-pointer overflow-hidden border-[3px]", className)}
+      style={{ borderColor: GOLD }}
+    >
+      <img src={src} alt={alt} className="h-full w-full object-cover" />
+      <motion.span
+        aria-hidden="true"
+        initial={enabled ? { x: "0%" } : false}
+        animate={{ x: open ? "-101%" : "0%" }}
+        transition={{ duration: 1.4, delay: 0.2 + delay, ease: [0.6, 0, 0.2, 1] }}
+        className="absolute inset-y-0 left-0 w-1/2 border-r-2"
+        style={{ ...lattice, borderColor: LAK_DEEP }}
+      />
+      <motion.span
+        aria-hidden="true"
+        initial={enabled ? { x: "0%" } : false}
+        animate={{ x: open ? "101%" : "0%" }}
+        transition={{ duration: 1.4, delay: 0.2 + delay, ease: [0.6, 0, 0.2, 1] }}
+        className="absolute inset-y-0 right-0 w-1/2 border-l-2"
+        style={{ ...lattice, borderColor: LAK_DEEP }}
+      />
+    </button>
+  );
+}
+
+function RedThread({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 60%"] });
+  const length = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  return (
+    <div ref={ref} className="relative pl-10">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 400"
+        preserveAspectRatio="none"
+        className="absolute top-0 left-2 h-full w-6 overflow-visible"
+      >
+        <path d="M12 0 C 2 50, 22 100, 12 150 S 2 250, 12 300 S 22 370, 12 400" fill="none" stroke="rgba(142,28,28,0.15)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <motion.path
+          d="M12 0 C 2 50, 22 100, 12 150 S 2 250, 12 300 S 22 370, 12 400"
+          fill="none"
+          stroke={LAK}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          style={enabled ? { pathLength: length } : undefined}
+        />
+      </svg>
+      {children}
+    </div>
+  );
+}
+
+function AngpaoGift({
+  enabled,
+  muted,
+  children,
+}: {
+  enabled: boolean;
+  muted: () => boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(!enabled);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const measure = () => setCardHeight(el.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const lift = open ? Math.max(0, cardHeight - 36) : 0;
+  const transition = { duration: enabled ? 1.3 : 0, ease: ENTER_EASE };
+
+  return (
+    <motion.div
+      animate={{ paddingTop: lift }}
+      transition={transition}
+      className="relative mx-auto w-full max-w-[340px]"
+    >
+      <div className="relative">
+        <motion.div
+          ref={cardRef}
+          animate={{ y: -lift }}
+          transition={transition}
+          className="absolute inset-x-[7%] top-[3%] z-0 border px-5 pt-5 pb-12 shadow-[0_10px_30px_rgba(42,14,16,0.35)]"
+          style={{ backgroundColor: PAPER, borderColor: `${GOLD}AA` }}
+        >
+          {children}
+        </motion.div>
+        <img
+          src={ASSETS.angpao}
+          alt="Amplop angpao"
+          className="relative z-10 w-full drop-shadow-[0_14px_24px_rgba(42,14,16,0.45)]"
+        />
+        {!open && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!muted()) playSfx("paper-flip");
+              setOpen(true);
+            }}
+            className="absolute inset-x-0 bottom-[14%] z-20 mx-auto w-fit cursor-pointer border px-6 py-3 text-xs font-semibold tracking-[0.22em] uppercase transition hover:bg-[#F0D58C]/15"
+            style={{ borderColor: GOLD_SOFT, color: IVORY }}
+          >
+            Buka angpao
+          </button>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+export function NikahTionghoaTemplate({
+  site,
+  embedded = false,
+}: NikahTionghoaTemplateProps) {
+  const { data } = site;
+  const shouldReduceMotion = Boolean(useReducedMotion());
+  const disableMotion = shouldReduceMotion || embedded;
+  const motionOn = !disableMotion;
+
+  useEffect(() => {
+    if (disableMotion) return;
+    Object.values(ASSETS).forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, [disableMotion]);
+
+  const [isOpen, setIsOpen] = useState(embedded);
+  const [isOpening, setIsOpening] = useState(false);
+  const [showPrologue, setShowPrologue] = useState(false);
+  const [heroReady, setHeroReady] = useState(disableMotion);
+
+  const clientSearch = useSyncExternalStore(subscribeNoop, getClientSearch, () => "");
+  const { guestName, isMutedMode } = useMemo(() => {
+    const params = new URLSearchParams(clientSearch);
+    const to = params.get("to")?.trim();
+    const muteParam = params.get("mute")?.trim();
+    return {
+      guestName: to || "Tamu Kehormatan",
+      isMutedMode: muteParam === "1" || muteParam === "true",
+    };
+  }, [clientSearch]);
+
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  const [rsvpNameOverride, setRsvpNameOverride] = useState<string | null>(null);
+  const rsvpName =
+    rsvpNameOverride !== null
+      ? rsvpNameOverride
+      : guestName === "Tamu Kehormatan"
+        ? ""
+        : guestName;
+  const [rsvpStatus, setRsvpStatus] = useState<string>("Hadir");
+  const [rsvpMessage, setRsvpMessage] = useState("");
+  const [wishes, setWishes] = useState<WishEntry[]>(() =>
+    data.initialPrayers && data.initialPrayers.length > 0
+      ? data.initialPrayers
+      : [
+          {
+            name: "Keluarga Besar",
+            relation: "Hadir",
+            message: "Selamat menempuh hidup baru, semoga rukun dan bahagia selamanya.",
+          },
+        ]
+  );
+
+  const [countdown, setCountdown] = useState<CountdownState>({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+    isPast: false,
+  });
+
+  useEffect(() => {
+    const targetMs = new Date(data.weddingDateIso).getTime();
+    if (Number.isNaN(targetMs)) return;
+
+    const tick = () => {
+      const diff = targetMs - Date.now();
+      if (diff <= 0) {
+        setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true });
+        return;
+      }
+      setCountdown({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((diff / (1000 * 60)) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+        isPast: false,
+      });
+    };
+
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [data.weddingDateIso]);
+
+  useEffect(() => {
+    if (lightboxIdx === null || data.gallery.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxIdx(null);
+      } else if (e.key === "ArrowRight") {
+        setLightboxIdx((prev) => (prev === null ? null : (prev + 1) % data.gallery.length));
+      } else if (e.key === "ArrowLeft") {
+        setLightboxIdx((prev) =>
+          prev === null ? null : (prev - 1 + data.gallery.length) % data.gallery.length
+        );
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxIdx, data.gallery.length]);
+
+  const checkMutedQuery = useCallback(() => {
+    if (isMutedMode) return true;
+    if (typeof window === "undefined") return false;
+    const muteParam = new URLSearchParams(window.location.search).get("mute");
+    return muteParam === "1" || muteParam === "true";
+  }, [isMutedMode]);
+
+  const triggerEntrance = useCallback(() => {
+    if (isOpening) return;
+    if (!checkMutedQuery()) {
+      playSfx("gong-chinese");
+    }
+    if (!embedded) {
+      window.scrollTo({ top: 0 });
+    }
+    if (disableMotion) {
+      setIsOpen(true);
+      setHeroReady(true);
+      return;
+    }
+    setIsOpening(true);
+    setShowPrologue(true);
+    window.setTimeout(() => setIsOpen(true), DOOR_MS);
+  }, [checkMutedQuery, disableMotion, embedded, isOpening]);
+
+  const finishPrologue = useCallback(() => {
+    setIsOpen(true);
+    setShowPrologue(false);
+    setHeroReady(true);
+  }, []);
+
+  const handleCopyText = async (key: string, value: string) => {
+    if (!checkMutedQuery()) {
+      playSfx("stamp-claim");
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      // Fallback UI confirmation still runs for preview environments
+    }
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((current) => (current === key ? null : current));
+    }, 2200);
+  };
+
+  const handleWishSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = rsvpName.trim() || guestName;
+    const cleanMessage = rsvpMessage.trim();
+    if (!cleanMessage) return;
+
+    if (!checkMutedQuery()) {
+      playSfx("chat-pop");
+    }
+    setWishes((prev) => [{ name: cleanName, relation: rsvpStatus, message: cleanMessage }, ...prev]);
+    setRsvpMessage("");
+  };
+
+  const openPhoto = (idx: number) => {
+    if (!checkMutedQuery()) {
+      playSfx("camera-shutter");
+    }
+    setLightboxIdx(idx);
+  };
+
+  const coupleLabel = `${data.groom.nickname} & ${data.bride.nickname}`;
+  const coverPortrait = data.gallery[0] ?? data.bride.photoUrl;
+  const numericDate = useMemo(() => formatNumericWeddingDate(data.weddingDateIso), [data.weddingDateIso]);
+
+  const calendarUrl = useMemo(
+    () =>
+      buildGoogleCalendarUrl({
+        title: `Pernikahan ${data.groom.nickname} & ${data.bride.nickname}`,
+        weddingDateIso: data.weddingDateIso,
+        timeLabel: data.akad.timeLabel,
+        venueName: data.akad.venueName,
+        address: data.akad.address,
+        details: data.culturalNote ?? "",
+      }),
+    [data]
+  );
+
+  const whatsappRsvpUrl = useMemo(() => {
+    const cleanName = rsvpName.trim() || guestName;
+    const msg = `Halo, saya *${cleanName}* ingin konfirmasi kehadiran di acara pernikahan *${data.groom.nickname} & ${data.bride.nickname}*.\nStatus: *${rsvpStatus}*${
+      rsvpMessage.trim() ? `\nUcapan: "${rsvpMessage.trim()}"` : ""
+    }`;
+    return buildWhatsAppUrl(data.rsvpWhatsapp, msg);
+  }, [data.bride.nickname, data.groom.nickname, data.rsvpWhatsapp, guestName, rsvpMessage, rsvpName, rsvpStatus]);
+
+  const events = [
+    { title: "Pemberkatan & Tea Pai", event: data.akad },
+    { title: "Jamuan Makan Malam", event: data.resepsi },
+  ];
+
+  const galleryRest = data.gallery.slice(1);
+
+  return (
+    <main
+      className="relative min-h-screen w-full bg-[#2A0E10] font-[family-name:var(--font-jakarta)] selection:bg-[#8E1C1C]/25"
+      style={{ color: INK }}
+    >
+      <style>{`
+        @keyframes birdFlap {
+          from { background-position: 0% 0; }
+          to { background-position: 133.333% 0; }
+        }
+        .bird-flap { animation: birdFlap 0.5s steps(4) infinite; }
+        @keyframes petalFall {
+          0% { transform: translate(0px, -20px) rotate(0deg); opacity: 0; }
+          10% { opacity: 0.95; }
+          50% { transform: translate(var(--drift), 50vh) rotate(200deg); }
+          90% { opacity: 0.85; }
+          100% { transform: translate(calc(var(--drift) * -0.4), 104vh) rotate(380deg); opacity: 0; }
+        }
+        .petal-fall { animation: petalFall 13s linear infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .bird-flap, .petal-fall { animation: none !important; }
+        }
+      `}</style>
+
+      {!embedded && (
+        <aside
+          aria-hidden="true"
+          className="pointer-events-none hidden overflow-hidden bg-[#3E1520] lg:fixed lg:inset-y-0 lg:left-0 lg:right-[500px] lg:z-10 lg:block"
+        >
+          <div
+            className="absolute left-1/2 aspect-[9/16] w-[max(100%,56.25vh)] -translate-x-1/2"
+            style={{
+              bottom:
+                "calc(-1 * min(max(100vw - 500px, 56.25vh) * 1.7778 * 0.2, max(100vw - 500px, 56.25vh) * 1.7778 - 100vh))",
+            }}
+          >
+            <TionghoaScene timing={motionOn ? PANEL_TIMING : null} sway={motionOn} lit />
+          </div>
+          <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#1E0709]/90 via-[#1E0709]/45 to-transparent" />
+          <motion.div
+            initial={motionOn ? { opacity: 0, y: 16 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1.4, delay: PANEL_TIMING.nyala + 0.6, ease: CINEMATIC_EASE }}
+            className="absolute inset-x-0 bottom-6 z-20 px-8 text-center"
+          >
+            <p className="text-[11px] font-medium tracking-[0.28em] uppercase" style={{ color: GOLD_SOFT }}>
+              Shuang Xi · Kebahagiaan Ganda
+            </p>
+            <p className="mt-1 font-[family-name:var(--font-gilda)] text-4xl text-[#FFF5EC] drop-shadow-md">
+              {coupleLabel}
+            </p>
+            <p className="mt-1.5 text-xs tracking-[0.14em] text-[#FFF5EC]/85">{data.akad.dateLabel}</p>
+          </motion.div>
+        </aside>
+      )}
+
+      <AnimatePresence>
+        {!isOpen && !embedded && (
+          <motion.section
+            key="tionghoa-door-gate"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.3, ease: "easeOut" } }}
+            className="fixed inset-0 z-50 overflow-hidden lg:left-auto lg:right-0 lg:w-[500px]"
+          >
+            <motion.div
+              animate={isOpening ? { scale: 1.12 } : { scale: 1 }}
+              transition={{ duration: 1.8, ease: [0.45, 0, 0.2, 1] }}
+              className="absolute inset-0"
+              style={{ perspective: "1400px" }}
+            >
+              <DoorLeaf side="left" opening={isOpening} />
+              <DoorLeaf side="right" opening={isOpening} />
+            </motion.div>
+
+            <motion.div
+              animate={isOpening ? { opacity: 0 } : { opacity: 1 }}
+              transition={{ duration: 0.4 }}
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(30,7,9,0.82) 0%, rgba(30,7,9,0.35) 24%, rgba(30,7,9,0) 38%, rgba(30,7,9,0) 66%, rgba(30,7,9,0.55) 78%, rgba(30,7,9,0.88) 100%)",
+              }}
+            />
+
+            <motion.div
+              initial={motionOn ? { opacity: 0, y: -10 } : false}
+              animate={isOpening ? { opacity: 0, y: -24 } : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: CINEMATIC_EASE }}
+              className="absolute inset-x-0 top-0 px-6 pt-[7svh] text-center"
+            >
+              <p className="text-[10px] font-semibold tracking-[0.36em] uppercase" style={{ color: GOLD_SOFT }}>
+                Undangan Pernikahan
+              </p>
+              <h1 className="mt-3 font-[family-name:var(--font-gilda)] text-[40px] leading-none" style={{ color: IVORY }}>
+                {data.groom.nickname}
+                <span className="mx-3 font-[family-name:var(--font-cormorant)] text-3xl italic" style={{ color: GOLD_SOFT }}>
+                  &amp;
+                </span>
+                {data.bride.nickname}
+              </h1>
+            </motion.div>
+
+            <motion.div
+              initial={motionOn ? { opacity: 0, y: 12 } : false}
+              animate={isOpening ? { opacity: 0, y: 16 } : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: isOpening ? 0 : 0.3, ease: CINEMATIC_EASE }}
+              className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-12 text-center"
+            >
+              <p className="text-xs tracking-[0.08em] text-[#FBEBD2]/80">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+              <p className="mt-1.5 font-[family-name:var(--font-cormorant)] text-[28px] font-semibold" style={{ color: IVORY }}>
+                {guestName}
+              </p>
+              <button
+                type="button"
+                onClick={triggerEntrance}
+                className="pointer-events-auto mt-6 cursor-pointer border px-7 py-3 text-xs font-semibold tracking-[0.24em] uppercase transition hover:bg-[#E6C77E]/15 active:scale-[0.98]"
+                style={{ borderColor: `${GOLD_SOFT}CC`, color: IVORY, backgroundColor: "rgba(30,7,9,0.35)" }}
+              >
+                Buka Pintu
+              </button>
+            </motion.div>
+          </motion.section>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showPrologue && <Prologue key="tionghoa-prologue" onDone={finishPrologue} />}
+      </AnimatePresence>
+
+      <MusicPlayer
+        track={site.musicTrack}
+        autoPlayTrigger={isOpen && !isMutedMode && !embedded}
+        className={
+          embedded
+            ? "bottom-4 right-3 border-[#2A0E10]/40 bg-[#2A0E10]/90 text-[#FBEBD2] hover:bg-[#2A0E10]"
+            : "bottom-6 right-4 z-40 border-[#2A0E10]/40 bg-[#2A0E10]/90 text-[#FBEBD2] hover:bg-[#4E0E10]"
+        }
+      />
+
+      <div
+        className={cn(
+          "relative z-20 w-full overflow-x-clip",
+          !embedded && "lg:ml-auto lg:w-[500px] lg:shadow-[-20px_0_50px_rgba(20,4,6,0.5)]",
+          !isOpen && !embedded && "h-[100dvh] overflow-hidden"
+        )}
+        style={{ backgroundColor: PAPER }}
+      >
+        <section id="hero" className="relative h-[100svh] overflow-hidden bg-[#3E1520]">
+          {!showPrologue && (
+            <DioStage className="bottom-0">
+              <TionghoaScene
+                timing={null}
+                sway={motionOn}
+                lit
+                inGate={
+                  <motion.div
+                    initial={motionOn ? { clipPath: "circle(0% at 50% 60%)" } : false}
+                    animate={!motionOn || heroReady ? { clipPath: "circle(75% at 50% 60%)" } : undefined}
+                    transition={{ duration: 1.8, delay: 0.3, ease: CINEMATIC_EASE }}
+                    className="absolute"
+                    style={dioBox(GATE_PHOTO.x, GATE_PHOTO.y, GATE_PHOTO.w, GATE_PHOTO.h)}
+                  >
+                    <img
+                      src={coverPortrait}
+                      alt={coupleLabel}
+                      className="h-full w-full object-cover"
+                      style={{ clipPath: "ellipse(49% 47% at 50% 47%)" }}
+                    />
+                  </motion.div>
+                }
+              />
+            </DioStage>
+          )}
+          <FallingPetals enabled={motionOn} />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[26%] bg-gradient-to-t from-[#1E0709]/90 via-[#1E0709]/50 to-transparent"
+          />
+
+          <div className="relative flex h-full flex-col items-center px-6 pt-[8svh] pb-7 text-center">
+            <motion.p
+              initial={motionOn ? { opacity: 0, letterSpacing: "0.8em" } : false}
+              animate={!motionOn || heroReady ? { opacity: 1, letterSpacing: "0.34em" } : undefined}
+              transition={{ duration: 1.6, delay: 0.4, ease: CINEMATIC_EASE }}
+              className="text-[10px] font-semibold uppercase"
+              style={{ color: GOLD_SOFT, letterSpacing: "0.34em" }}
+            >
+              Shuang Xi · Kebahagiaan Ganda
+            </motion.p>
+            <motion.h1
+              initial={motionOn ? { opacity: 0, y: 14, filter: "blur(8px)" } : false}
+              animate={!motionOn || heroReady ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
+              transition={{ duration: 1.6, delay: 0.8, ease: CINEMATIC_EASE }}
+              className="mt-3 font-[family-name:var(--font-gilda)] text-[44px] leading-[0.95] drop-shadow-[0_2px_10px_rgba(30,7,9,0.6)]"
+              style={{ color: IVORY }}
+            >
+              {data.groom.nickname}
+              <span className="block py-1 font-[family-name:var(--font-cormorant)] text-2xl italic" style={{ color: GOLD_SOFT }}>
+                &amp;
+              </span>
+              {data.bride.nickname}
+            </motion.h1>
+
+            <div className="mt-auto">
+              <motion.div
+                initial={motionOn ? { opacity: 0, y: 12 } : false}
+                animate={!motionOn || heroReady ? { opacity: 1, y: 0 } : undefined}
+                transition={{ duration: 0.9, delay: 1.8, ease: CINEMATIC_EASE }}
+                className="flex items-center justify-center gap-3"
+              >
+                <span className="h-px w-8 bg-[#FBEBD2]/70" />
+                <p className="text-sm tracking-[0.24em] text-[#FFF5EC] tabular-nums">{numericDate}</p>
+                <span className="h-px w-8 bg-[#FBEBD2]/70" />
+              </motion.div>
+              <motion.p
+                initial={motionOn ? { opacity: 0 } : false}
+                animate={!motionOn || heroReady ? { opacity: 1 } : undefined}
+                transition={{ duration: 0.9, delay: 2.2 }}
+                className="mt-2 text-[10px] font-semibold tracking-[0.3em] uppercase"
+                style={{ color: GOLD_SOFT }}
+              >
+                Selamat datang
+              </motion.p>
+              <motion.p
+                initial={motionOn ? { opacity: 0, y: 8 } : false}
+                animate={!motionOn || heroReady ? { opacity: 1, y: 0 } : undefined}
+                transition={{ duration: 0.9, delay: 2.4, ease: CINEMATIC_EASE }}
+                className="mt-1 font-[family-name:var(--font-cormorant)] text-2xl font-semibold italic text-[#FFF5EC]"
+              >
+                {guestName}
+              </motion.p>
+            </div>
+          </div>
+        </section>
+
+        <section id="pembuka" className="px-5 pt-14 pb-16">
+          <HangingScroll enabled={motionOn}>
+            <img src={ASSETS.xi} alt="" aria-hidden="true" className="mx-auto w-16" />
+            <p className="mt-5 text-[10px] font-semibold tracking-[0.3em] uppercase" style={{ color: LAK }}>
+              Dengan penuh sukacita
+            </p>
+            {data.culturalNote && (
+              <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed" style={{ color: INK_SOFT }}>
+                {data.culturalNote}
+              </p>
+            )}
+            <p className="mt-6 font-[family-name:var(--font-cormorant)] text-[21px] leading-snug italic" style={{ color: INK }}>
+              &ldquo;{data.blessingQuote.text}&rdquo;
+            </p>
+            <p className="mt-4 text-[10px] font-semibold tracking-[0.2em] uppercase" style={{ color: LAK }}>
+              {data.blessingQuote.source}
+            </p>
+          </HangingScroll>
+        </section>
+
+        <section id="mempelai" className="overflow-x-clip px-6 pb-16">
+          <Reveal disabled={disableMotion}>
+            <SectionTitle kicker="Mempelai" title="Dua keluarga, satu ikatan" />
+          </Reveal>
+
+          <div className="mt-10 flex flex-col items-center text-center">
+            <MoonPortrait src={data.groom.photoUrl} alt={data.groom.fullName} enabled={motionOn} from="left" />
+            <Reveal disabled={disableMotion} className="mt-5 max-w-[86%]">
+              <p className="text-[10px] font-semibold tracking-[0.3em] uppercase" style={{ color: LAK }}>
+                Mempelai Pria
+              </p>
+              <h3 className="mt-2 font-[family-name:var(--font-gilda)] text-[28px] leading-tight">{data.groom.fullName}</h3>
+              <p className="mt-2 text-sm leading-relaxed" style={{ color: INK_SOFT }}>
+                {data.groom.parents}
+              </p>
+            </Reveal>
+          </div>
+
+          <motion.img
+            src={ASSETS.xi}
+            alt=""
+            aria-hidden="true"
+            initial={motionOn ? { y: -60, rotate: -14, opacity: 0 } : false}
+            whileInView={{ y: 0, rotate: -4, opacity: 1 }}
+            viewport={{ once: true, amount: 0.6 }}
+            transition={{ duration: 1.1, ease: ENTER_EASE }}
+            className="mx-auto my-10 w-24"
+          />
+
+          <div className="flex flex-col items-center text-center">
+            <MoonPortrait src={data.bride.photoUrl} alt={data.bride.fullName} enabled={motionOn} from="right" />
+            <Reveal disabled={disableMotion} className="mt-5 max-w-[86%]">
+              <p className="text-[10px] font-semibold tracking-[0.3em] uppercase" style={{ color: LAK }}>
+                Mempelai Wanita
+              </p>
+              <h3 className="mt-2 font-[family-name:var(--font-gilda)] text-[28px] leading-tight">{data.bride.fullName}</h3>
+              <p className="mt-2 text-sm leading-relaxed" style={{ color: INK_SOFT }}>
+                {data.bride.parents}
+              </p>
+            </Reveal>
+          </div>
+        </section>
+
+        <section
+          id="acara"
+          className="px-6 pt-14 pb-16"
+          style={{ background: `linear-gradient(180deg, ${LAK} 0%, ${LAK_DEEP} 100%)`, color: IVORY }}
+        >
+          <Reveal disabled={disableMotion}>
+            <SectionTitle kicker="Hari bahagia" title="Menuju hari H" tone="light" />
+          </Reveal>
+
+          <Reveal disabled={disableMotion} className="mt-8 text-center">
+            {countdown.isPast ? (
+              <p className="font-[family-name:var(--font-gilda)] text-3xl">Hari bahagia telah berlangsung</p>
+            ) : (
+              <div className="grid grid-cols-4">
+                {[
+                  { label: "Hari", value: countdown.days },
+                  { label: "Jam", value: countdown.hours },
+                  { label: "Menit", value: countdown.minutes },
+                  { label: "Detik", value: countdown.seconds },
+                ].map((unit, idx) => (
+                  <div key={unit.label} className={cn("px-2", idx > 0 && "border-l border-[#E6C77E]/30")}>
+                    <p className="font-[family-name:var(--font-gilda)] text-[40px] leading-none tabular-nums" style={{ color: GOLD_SOFT }}>
+                      {padTwo(unit.value)}
+                    </p>
+                    <p className="mt-1.5 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#FBEBD2]/75">
+                      {unit.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            <a
+              href={calendarUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex items-center gap-2 border-b pb-1 text-xs font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
+              style={{ borderColor: GOLD_SOFT }}
+            >
+              <CalendarPlus size={15} weight="bold" aria-hidden="true" />
+              <span>Simpan ke kalender</span>
+            </a>
+          </Reveal>
+        </section>
+
+        <section className="px-6 pt-4 pb-16">
+          {events.map((item) => (
+            <div key={item.title} className="grid grid-cols-[52px_1fr] gap-x-4 border-b py-8" style={{ borderColor: "rgba(42,14,16,0.18)" }}>
+              <EventLantern enabled={motionOn} />
+              <Reveal disabled={disableMotion}>
+                <p className="font-[family-name:var(--font-gilda)] text-[30px] leading-none tabular-nums" style={{ color: LAK }}>
+                  {getStartTime(item.event.timeLabel)}
+                  <span className="ml-2 text-[11px] font-semibold tracking-[0.2em] uppercase" style={{ color: INK_SOFT }}>
+                    WIB
+                  </span>
+                </p>
+                <h3 className="mt-2 font-[family-name:var(--font-gilda)] text-[26px] leading-tight">{item.title}</h3>
+                <p className="mt-1 text-sm" style={{ color: INK_SOFT }}>
+                  {item.event.dateLabel} · {item.event.timeLabel}
+                </p>
+                <p className="mt-4 text-sm font-semibold">{item.event.venueName}</p>
+                <p className="mt-0.5 text-sm leading-relaxed" style={{ color: INK_SOFT }}>
+                  {item.event.address}
+                </p>
+                <a
+                  href={item.event.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-1.5 border-b pb-0.5 text-xs font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
+                  style={{ borderColor: LAK, color: LAK }}
+                >
+                  <span>Petunjuk arah</span>
+                  <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
+                </a>
+              </Reveal>
+            </div>
+          ))}
+
+          {data.ceremonyExtras?.map((extra) => (
+            <Reveal key={extra.label} disabled={disableMotion}>
+              <div className="grid grid-cols-[52px_1fr] gap-x-4 border-b py-7" style={{ borderColor: "rgba(42,14,16,0.18)" }}>
+                <img src={ASSETS.xi} alt="" aria-hidden="true" className="mx-auto mt-1 w-9" />
+                <div>
+                  <h3 className="font-[family-name:var(--font-gilda)] text-[22px] leading-tight">{extra.label}</h3>
+                  <p className="mt-1 text-sm leading-relaxed" style={{ color: INK_SOFT }}>
+                    {extra.detail}
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+
+          {data.dresscode && (
+            <Reveal disabled={disableMotion} className="mt-10 text-center">
+              <p className="text-[10px] font-semibold tracking-[0.3em] uppercase" style={{ color: LAK }}>
+                Busana
+              </p>
+              <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed" style={{ color: INK_SOFT }}>
+                {data.dresscode.note}
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-5">
+                {data.dresscode.colors.map((c) => (
+                  <div key={c.label} className="flex flex-col items-center gap-2 text-xs">
+                    <span className="h-10 w-10 rounded-full border-2" style={{ backgroundColor: c.hex, borderColor: GOLD }} />
+                    <span>{c.label}</span>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+          )}
+        </section>
+
+        {data.gallery.length > 0 && (
+          <section id="galeri" className="px-5 pb-16">
+            <Reveal disabled={disableMotion}>
+              <SectionTitle kicker="Galeri" title="Di balik jendela kisi" />
+            </Reveal>
+            <div className="mt-9 grid grid-cols-2 gap-3">
+              <LatticePhoto
+                src={data.gallery[0]}
+                alt={`${coupleLabel} foto 1`}
+                enabled={motionOn}
+                onOpen={() => openPhoto(0)}
+                className="col-span-2 aspect-[4/5]"
+              />
+              {galleryRest.map((photo, i) => (
+                <LatticePhoto
+                  key={photo}
+                  src={photo}
+                  alt={`${coupleLabel} foto ${i + 2}`}
+                  enabled={motionOn}
+                  onOpen={() => openPhoto(i + 1)}
+                  className={cn(
+                    "aspect-[3/4]",
+                    galleryRest.length % 2 === 1 && i === galleryRest.length - 1 && "col-span-2 aspect-[16/10]"
+                  )}
+                  delay={(i % 2) * 0.15}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {data.storyTimeline.length > 0 && (
+          <section id="kisah" className="px-6 pb-16">
+            <Reveal disabled={disableMotion}>
+              <SectionTitle kicker="Kisah kami" title="Benang merah yang mengikat" />
+            </Reveal>
+            <div className="mt-10">
+              <RedThread enabled={motionOn}>
+                {data.storyTimeline.map((story) => (
+                  <Reveal key={`${story.year}-${story.title}`} disabled={disableMotion} className="relative pb-10">
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2 -left-[26px] h-3 w-3 rotate-45 border-2"
+                      style={{ borderColor: LAK, backgroundColor: PAPER }}
+                    />
+                    <p className="font-[family-name:var(--font-gilda)] text-[28px] leading-none tabular-nums" style={{ color: LAK }}>
+                      {story.year}
+                    </p>
+                    <h3 className="mt-2 font-[family-name:var(--font-cormorant)] text-[24px] leading-tight font-semibold italic">
+                      {story.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed" style={{ color: INK_SOFT }}>
+                      {story.description}
+                    </p>
+                  </Reveal>
+                ))}
+              </RedThread>
+            </div>
+          </section>
+        )}
+
+        {(data.digitalEnvelopes.length > 0 || data.giftAddress) && (
+          <section
+            id="angpao"
+            className="px-6 pt-14 pb-16"
+            style={{ background: `linear-gradient(180deg, ${LAK_DEEP} 0%, #2A0E10 100%)`, color: IVORY }}
+          >
+            <Reveal disabled={disableMotion}>
+              <SectionTitle kicker="Tanda kasih" title="Angpao digital" tone="light" />
+              <p className="mx-auto mt-5 max-w-sm text-center text-sm leading-relaxed text-[#FBEBD2]/80">
+                Kehadiran dan doa restu Anda sudah lebih dari cukup. Bila berkenan memberi tanda kasih, angpao di bawah ini bisa dibuka.
+              </p>
+            </Reveal>
+
+            <div className="mt-10">
+              <AngpaoGift enabled={motionOn} muted={checkMutedQuery}>
+                <div style={{ color: INK }}>
+                  {data.digitalEnvelopes.map((env) => {
+                    const key = `bank-${env.accountNumber}`;
+                    const isCopied = copiedKey === key;
+                    return (
+                      <div key={env.accountNumber} className="border-b py-3 first:pt-0" style={{ borderColor: "rgba(42,14,16,0.15)" }}>
+                        <p className="font-[family-name:var(--font-archivo)] text-xs font-extrabold tracking-[0.18em] uppercase" style={{ color: LAK }}>
+                          {env.bankName}
+                        </p>
+                        <div className="mt-1 flex items-center justify-between gap-3">
+                          <p className="font-[family-name:var(--font-gilda)] text-[22px] leading-none tracking-wide tabular-nums">
+                            {env.accountNumber}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyText(key, env.accountNumber)}
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 border px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#8E1C1C]/10"
+                            style={{ borderColor: LAK, color: LAK }}
+                          >
+                            {isCopied ? <Check size={12} weight="bold" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                            <span>{isCopied ? "Tersalin" : "Salin"}</span>
+                          </button>
+                        </div>
+                        <p className="mt-1 text-xs" style={{ color: INK_SOFT }}>
+                          a.n {env.accountHolder}
+                        </p>
+                      </div>
+                    );
+                  })}
+                  {data.giftAddress && (
+                    <div className="pt-3">
+                      <p className="font-[family-name:var(--font-archivo)] text-xs font-extrabold tracking-[0.18em] uppercase" style={{ color: LAK }}>
+                        Kirim kado
+                      </p>
+                      <p className="mt-1 text-sm font-semibold">{data.giftAddress.recipient}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed" style={{ color: INK_SOFT }}>
+                        {data.giftAddress.address}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyText("gift-address", `${data.giftAddress?.recipient ?? ""} - ${data.giftAddress?.address ?? ""}`)
+                        }
+                        className="mt-2 inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#8E1C1C]/10"
+                        style={{ borderColor: LAK, color: LAK }}
+                      >
+                        {copiedKey === "gift-address" ? <Check size={12} weight="bold" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                        <span>{copiedKey === "gift-address" ? "Tersalin" : "Salin alamat"}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </AngpaoGift>
+            </div>
+          </section>
+        )}
+
+        <section id="rsvp" className="px-6 pt-16 pb-20">
+          <Reveal disabled={disableMotion}>
+            <SectionTitle kicker="Doa restu" title="Titip doa untuk kami" />
+            <p className="mt-3 text-center text-xs font-semibold tracking-[0.2em] uppercase tabular-nums" style={{ color: LAK }}>
+              {wishes.length} ucapan tercatat
+            </p>
+          </Reveal>
+
+          <Reveal disabled={disableMotion}>
+            <form onSubmit={handleWishSubmit} className="mt-8 space-y-6">
+              <input
+                type="text"
+                value={rsvpName}
+                onChange={(e) => setRsvpNameOverride(e.target.value)}
+                placeholder="Nama Anda"
+                aria-label="Nama Anda"
+                className="w-full border-b bg-transparent py-2 text-base outline-none placeholder:text-[#6B3A34]/60 focus:border-[#8E1C1C]"
+                style={{ borderColor: "rgba(42,14,16,0.4)" }}
+              />
+              <textarea
+                rows={3}
+                value={rsvpMessage}
+                onChange={(e) => setRsvpMessage(e.target.value)}
+                placeholder="Tulis ucapan dan doa terbaik..."
+                aria-label="Ucapan dan doa"
+                className="w-full resize-none border-b bg-transparent py-2 text-base outline-none placeholder:text-[#6B3A34]/60 focus:border-[#8E1C1C]"
+                style={{ borderColor: "rgba(42,14,16,0.4)" }}
+              />
+              <div role="radiogroup" aria-label="Konfirmasi Kehadiran" className="grid grid-cols-3">
+                {RSVP_OPTIONS.map((option, idx) => {
+                  const active = rsvpStatus === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setRsvpStatus(option)}
+                      className={cn("cursor-pointer border py-2.5 text-xs font-semibold transition", idx > 0 && "-ml-px")}
+                      style={{
+                        borderColor: LAK,
+                        backgroundColor: active ? LAK : "transparent",
+                        color: active ? IVORY : LAK,
+                      }}
+                    >
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-5">
+                <button
+                  type="submit"
+                  className="inline-flex cursor-pointer items-center gap-2 px-5 py-3 text-xs font-semibold tracking-[0.18em] uppercase transition hover:brightness-125"
+                  style={{ backgroundColor: LAK, color: IVORY }}
+                >
+                  <PaperPlaneRight size={13} weight="fill" aria-hidden="true" />
+                  <span>Kirim ucapan</span>
+                </button>
+                <a
+                  href={whatsappRsvpUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 border-b pb-0.5 text-xs font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
+                  style={{ borderColor: INK }}
+                >
+                  <WhatsappLogo size={14} weight="fill" aria-hidden="true" />
+                  <span>Konfirmasi WA</span>
+                </a>
+              </div>
+            </form>
+          </Reveal>
+
+          <div className="mt-10 max-h-[360px] space-y-6 overflow-y-auto pr-1">
+            {wishes.map((w, idx) => (
+              <div key={`${w.name}-${idx}`} className="border-l-2 pl-4" style={{ borderColor: GOLD }}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="font-[family-name:var(--font-cormorant)] text-lg font-semibold">{w.name}</p>
+                  <span
+                    className="shrink-0 text-[10px] font-semibold tracking-[0.16em] uppercase"
+                    style={{ color: getWishBadgeColor(w.relation) }}
+                  >
+                    {w.relation}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm leading-relaxed" style={{ color: INK_SOFT }}>
+                  {w.message}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section
+          id="penutup"
+          className="relative min-h-[90svh] overflow-hidden px-6 pt-44 pb-24 text-center"
+          style={{ background: "linear-gradient(180deg, #2A0E10 0%, #3E1520 55%, #8E3A34 100%)", color: IVORY }}
+        >
+          <div className="absolute top-0 left-[8%] h-[230px] w-[70px]">
+            <Lantern big box={{ position: "absolute", inset: 0 }} dropAt={null} litAt={null} lit swing={motionOn} />
+          </div>
+          <div className="absolute top-0 right-[8%] h-[190px] w-[58px]">
+            <Lantern big box={{ position: "absolute", inset: 0 }} dropAt={null} litAt={null} lit swing={motionOn} phase={1.3} />
+          </div>
+          <Reveal disabled={disableMotion}>
+            <img src={ASSETS.xi} alt="" aria-hidden="true" className="mx-auto w-20 opacity-95" />
+            <p className="mt-6 text-[10px] font-semibold tracking-[0.36em] uppercase" style={{ color: GOLD_SOFT }}>
+              Xie xie
+            </p>
+            <h2 className="mt-3 font-[family-name:var(--font-gilda)] text-[44px] leading-none">Terima kasih</h2>
+            <p className="mx-auto mt-4 max-w-xs text-[13px] leading-relaxed text-[#FBEBD2]/85">
+              Merupakan kebahagiaan dan kehormatan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.
+            </p>
+            <p className="mt-5 font-[family-name:var(--font-cormorant)] text-3xl italic" style={{ color: GOLD_SOFT }}>
+              {coupleLabel}
+            </p>
+            <p className="mt-2 text-[10px] tracking-[0.24em] uppercase text-[#FBEBD2]/70">{data.resepsi.venueName}</p>
+          </Reveal>
+        </section>
+      </div>
+
+      <AnimatePresence>
+        {lightboxIdx !== null && data.gallery[lightboxIdx] && (
+          <motion.div
+            key="tionghoa-lightbox"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E0709]/95 p-4 backdrop-blur-xs"
+            onClick={() => setLightboxIdx(null)}
+          >
+            <button
+              type="button"
+              aria-label="Tutup galeri"
+              onClick={() => setLightboxIdx(null)}
+              className="absolute top-4 right-4 cursor-pointer rounded-full bg-white/15 p-2.5 text-white transition hover:bg-white/25"
+            >
+              <X size={20} />
+            </button>
+
+            {data.gallery.length > 1 && (
+              <button
+                type="button"
+                aria-label="Foto sebelumnya"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIdx((lightboxIdx - 1 + data.gallery.length) % data.gallery.length);
+                }}
+                className="absolute left-3 cursor-pointer rounded-full bg-white/15 p-2.5 text-white transition hover:bg-white/25 sm:left-6"
+              >
+                <CaretLeft size={22} />
+              </button>
+            )}
+
+            <div className="flex max-h-[85vh] max-w-2xl flex-col items-center" onClick={(e) => e.stopPropagation()}>
+              <img
+                src={data.gallery[lightboxIdx]}
+                alt={`Foto galeri ${lightboxIdx + 1}`}
+                className="max-h-[78vh] w-auto object-contain shadow-2xl"
+              />
+              <p className="mt-3 text-xs tracking-widest text-white/75 tabular-nums">
+                {lightboxIdx + 1} / {data.gallery.length}
+              </p>
+            </div>
+
+            {data.gallery.length > 1 && (
+              <button
+                type="button"
+                aria-label="Foto berikutnya"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIdx((lightboxIdx + 1) % data.gallery.length);
+                }}
+                className="absolute right-3 cursor-pointer rounded-full bg-white/15 p-2.5 text-white transition hover:bg-white/25 sm:right-6"
+              >
+                <CaretRight size={22} />
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </main>
+  );
+}

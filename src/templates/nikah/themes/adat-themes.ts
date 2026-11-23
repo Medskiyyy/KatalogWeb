@@ -1016,14 +1016,15 @@ export const ADAT_NIKAH_THEMES: ExtendedNikahThemeSpec[] = [
     stageTint: "#FBECEB",
     badgeClass: "border-red-200 bg-red-50 text-red-900",
     demoSlug: "kevin-meilin",
+    thumbnail: "/demo/tionghoa-cinematic/scene/poster.webp",
     price: 79000,
     priceLabel: "Rp79.000",
     tagline:
-      "Arsitektur klasik Pagoda & lampion merah keberuntungan bersama bunga Mei Hua, Peony, dan jadwal Tea Pai Sangjit.",
+      "Pintu kayu merah bertempel 囍 terbuka ke rumah peranakan di kala senja: lampion menyala, naga dan burung hong emas hinggap di atap, foto mempelai di pintu bulan.",
     highlights: [
-      "Pagoda klasik, lampion merah, kisi jendela Chinese, & bunga Peony",
-      "Lengkap jadwal Sangjit, Tea Pai (Teh Adat), Pemberkatan, & Dinner",
-      "Nama tamu otomatis di sampul, Maps gedung, & angpao digital 1 klik",
+      "Pembuka pintu merah 囍 diiringi gong, lalu rumah peranakan, mei hua, dan peony tersusun pelan",
+      "Kata pengantar di gulungan yang terbuka saat digulir, galeri di balik jendela kisi, kisah dengan benang merah",
+      "Angpao digital yang bisa dibuka, rekening salin 1 klik, Maps, serta RSVP & doa tamu",
     ],
     musicTrack: "builtin:nikah-chinese",
     theme: {
