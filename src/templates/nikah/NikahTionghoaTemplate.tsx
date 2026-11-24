@@ -349,43 +349,13 @@ function Lantern({
   );
 }
 
-function FlyingOrnament({
-  src,
-  box,
-  at,
-  fromLeft,
-}: {
-  src: string;
-  box: React.CSSProperties;
-  at: number | null;
-  fromLeft: boolean;
-}) {
-  if (at === null) {
-    return <img src={src} alt="" className="absolute" style={box} />;
-  }
-  const side = fromLeft ? -1 : 1;
+function RidgeOrnament({ src, box, at }: { src: string; box: React.CSSProperties; at: number | null }) {
   return (
-    <motion.img
-      src={src}
-      alt=""
-      initial={{ x: `${side * 230}%`, y: "-420%", rotate: side * -16, visibility: "hidden" }}
-      animate={{
-        x: [`${side * 230}%`, `${side * 70}%`, "0%"],
-        y: ["-420%", "-150%", "0%"],
-        rotate: [side * -16, side * 8, 0],
-        visibility: "visible",
-      }}
-      transition={{
-        duration: 3.4,
-        delay: at,
-        times: [0, 0.55, 1],
-        ease: "easeOut",
-        type: "tween",
-        visibility: { duration: 0, delay: at },
-      }}
-      className="absolute"
-      style={box}
-    />
+    <div className="absolute overflow-hidden" style={box}>
+      <Slide at={at} from={{ y: "100%" }} duration={2.4} hideUntilStart>
+        <img src={src} alt="" className="h-full w-full" />
+      </Slide>
+    </div>
   );
 }
 
@@ -451,17 +421,17 @@ function TionghoaScene({
             background: "radial-gradient(50% 50% at 50% 50%, rgba(40,12,10,0.6) 0%, rgba(40,12,10,0) 100%)",
           }}
         />
+        <RidgeOrnament src={ASSETS.naga} box={dioBox(200, 708, 316.4, 147.8)} at={at("naga")} />
+        <RidgeOrnament src={ASSETS.hong} box={dioBox(570, 612, 298.8, 238)} at={at("naga", 0.3)} />
         <DioLayer src={ASSETS.rumah} box={dioBox(97, 736, 887, 908)} />
         {inGate}
         <Lantern big={false} box={dioBox(201.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} dropAt={null} litAt={at("nyala", 0.3)} lit={lit} swing={sway} />
         <Lantern big={false} box={dioBox(781.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} dropAt={null} litAt={at("nyala", 0.45)} lit={lit} swing={sway} phase={0.8} />
       </Slide>
 
-      <FlyingOrnament src={ASSETS.naga} box={dioBox(153.9, 656.4, 316.4, 147.8)} at={at("naga")} fromLeft />
-      <FlyingOrnament src={ASSETS.hong} box={dioBox(610.3, 570.5, 298.8, 238)} at={at("naga", 0.4)} fromLeft={false} />
 
-      <Lantern big box={dioBox(26.2, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion")} litAt={at("nyala")} lit={lit} swing={sway} />
-      <Lantern big box={dioBox(866.2, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion", 0.35)} litAt={at("nyala", 0.15)} lit={lit} swing={sway} phase={1.1} />
+      <Lantern big box={dioBox(130, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion")} litAt={at("nyala")} lit={lit} swing={sway} />
+      <Lantern big box={dioBox(762.4, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion", 0.35)} litAt={at("nyala", 0.15)} lit={lit} swing={sway} phase={1.1} />
 
       <SwayingPlant
         src={ASSETS.bungaBelakang}
