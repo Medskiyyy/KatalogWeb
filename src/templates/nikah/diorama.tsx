@@ -63,6 +63,7 @@ export function SwayingPlant({
   sway,
   angle,
   period,
+  fromY = "70%",
 }: {
   src: string;
   box: React.CSSProperties;
@@ -71,9 +72,10 @@ export function SwayingPlant({
   sway: boolean;
   angle: number;
   period: number;
+  fromY?: string;
 }) {
   return (
-    <Slide at={at} from={{ y: "70%" }} className="absolute" style={box}>
+    <Slide at={at} from={{ y: fromY }} className="absolute" style={box}>
       <motion.img
         src={src}
         alt=""

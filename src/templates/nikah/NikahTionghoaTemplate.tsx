@@ -106,29 +106,29 @@ interface SceneTiming {
 
 const PROLOGUE_TIMING: SceneTiming = {
   rumah: 0.5,
-  lampion: 3.4,
-  meihua: 4,
-  bunga: 4.8,
-  naga: 6,
-  nyala: 9.4,
+  bunga: 3.8,
+  meihua: 5.4,
+  lampion: 7,
+  naga: 8.8,
+  nyala: 10.8,
 };
 
 const PANEL_TIMING: SceneTiming = {
   rumah: 0.3,
-  lampion: 1.6,
-  meihua: 1.9,
-  bunga: 2.3,
-  naga: 2.8,
-  nyala: 5,
+  bunga: 2.2,
+  meihua: 3.1,
+  lampion: 4,
+  naga: 5,
+  nyala: 6.2,
 };
 
-const PROLOGUE_MS = 10600;
+const PROLOGUE_MS = 12400;
 const DOOR_MS = 1700;
 
 const MAGPIES = [
-  { top: 27, size: 0.42, delay: 5.4, dur: 8.5 },
-  { top: 24, size: 0.3, delay: 5.9, dur: 9.5 },
-  { top: 31, size: 0.24, delay: 6.5, dur: 10.5 },
+  { top: 27, size: 0.42, delay: 6.2, dur: 8.5 },
+  { top: 24, size: 0.3, delay: 6.6, dur: 9.5 },
+  { top: 31, size: 0.24, delay: 7.1, dur: 10.5 },
 ];
 
 const PETALS = Array.from({ length: 10 }, (_, i) => ({
@@ -402,7 +402,7 @@ function TionghoaScene({
           className="h-full w-full origin-[0%_70%]"
         />
       </Slide>
-      <Slide at={at("meihua", 0.3)} from={{ x: "75%", rotate: 4 }} duration={3.2} className="absolute" style={dioBox(650.4, 635, 579.6, 675)}>
+      <Slide at={at("meihua", 0.5)} from={{ x: "75%", rotate: 4 }} duration={3.2} className="absolute" style={dioBox(650.4, 635, 579.6, 675)}>
         <motion.img
           src={ASSETS.meihuaKanan}
           alt=""
@@ -422,7 +422,7 @@ function TionghoaScene({
           }}
         />
         <RidgeOrnament src={ASSETS.naga} box={dioBox(200, 708, 316.4, 147.8)} at={at("naga")} />
-        <RidgeOrnament src={ASSETS.hong} box={dioBox(570, 612, 298.8, 238)} at={at("naga", 0.3)} />
+        <RidgeOrnament src={ASSETS.hong} box={dioBox(570, 612, 298.8, 238)} at={at("naga", 0.6)} />
         <DioLayer src={ASSETS.rumah} box={dioBox(97, 736, 887, 908)} />
         {inGate}
         <Lantern big={false} box={dioBox(201.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} dropAt={null} litAt={at("nyala", 0.3)} lit={lit} swing={sway} />
@@ -431,7 +431,7 @@ function TionghoaScene({
 
 
       <Lantern big box={dioBox(130, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion")} litAt={at("nyala")} lit={lit} swing={sway} />
-      <Lantern big box={dioBox(762.4, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion", 0.35)} litAt={at("nyala", 0.15)} lit={lit} swing={sway} phase={1.1} />
+      <Lantern big box={dioBox(762.4, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion", 0.5)} litAt={at("nyala", 0.15)} lit={lit} swing={sway} phase={1.1} />
 
       <SwayingPlant
         src={ASSETS.bungaBelakang}
@@ -441,6 +441,7 @@ function TionghoaScene({
         sway={sway}
         angle={1.1}
         period={6.4}
+        fromY="100%"
       />
       <SwayingPlant
         src={ASSETS.bungaDepan}
@@ -450,6 +451,7 @@ function TionghoaScene({
         sway={sway}
         angle={-1.5}
         period={5.6}
+        fromY="100%"
       />
 
       <div
@@ -505,7 +507,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
         <motion.div
           initial={{ scale: 1.45 }}
           animate={{ scale: 1 }}
-          transition={{ duration: 8.6, delay: 0.3, ease: [0.45, 0, 0.15, 1] }}
+          transition={{ duration: 10.4, delay: 0.3, ease: [0.45, 0, 0.15, 1] }}
           className="absolute inset-0 origin-[50%_100%]"
         >
           <TionghoaScene
