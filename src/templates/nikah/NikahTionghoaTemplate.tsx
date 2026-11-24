@@ -465,7 +465,7 @@ function TionghoaScene({
 
       <SwayingPlant
         src={ASSETS.bungaBelakang}
-        box={dioBox(0, 1405, 1080, 394)}
+        box={dioBox(0, 1380, 1080, 540)}
         origin="50% 100%"
         at={at("bunga")}
         sway={sway}

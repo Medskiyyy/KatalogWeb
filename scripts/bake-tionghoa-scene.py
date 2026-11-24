@@ -15,28 +15,6 @@ def load(name):
     return Image.open(SRC / f"tio-{name}.webp").convert("RGBA")
 
 
-def despill(im):
-    px = im.load()
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            if a == 0 or r < g + 25 or b < g + 25:
-                continue
-            px[x, y] = (r, g, g + 5, round(a * 0.35))
-    return im
-
-
-def cut_below(im, y0, fade):
-    alpha = im.getchannel("A")
-    px = alpha.load()
-    for y in range(y0, im.height):
-        k = max(0.0, 1 - (y - y0) / fade)
-        for x in range(im.width):
-            px[x, y] = round(px[x, y] * k)
-    im.putalpha(alpha)
-    return im
-
-
 def bbox(im, pad=4):
     x0, y0, x1, y1 = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
     return (max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad))
@@ -57,9 +35,8 @@ def main():
 
     save(load("awan-jalan"), "awan", crop=False)
 
-    bunga = despill(load("bunga-belakang"))
-    boxes = {"bunga-belakang": save(cut_below(bunga, 466, 30), "bunga-belakang")}
-    for name in ["rumah", "halaman", "meihua-kiri", "meihua-kanan", "naga", "hong", "bunga-depan"]:
+    boxes = {}
+    for name in ["bunga-belakang", "rumah", "halaman", "meihua-kiri", "meihua-kanan", "naga", "hong", "bunga-depan"]:
         boxes[name] = save(load(name), name)
     for name in ["lampion-besar", "lampion-kecil"]:
         off, on = load(name), load(f"{name}-nyala")
@@ -90,7 +67,7 @@ POSTER = [
     ("hong", 610.3, 570.5, 298.8, 238),
     ("lampion-besar-nyala", 26.2, -170, 187.6, 618.8),
     ("lampion-besar-nyala", 866.2, -170, 187.6, 618.8),
-    ("bunga-belakang", 0, 1405, 1080, 394),
+    ("bunga-belakang", 0, 1380, 1080, 540),
     ("bunga-depan", 0, 1360, 1080, 560),
 ]
 
