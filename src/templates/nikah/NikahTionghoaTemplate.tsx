@@ -90,7 +90,7 @@ const ASSETS = {
   angpao: "/demo/tionghoa-cinematic/tio-angpao.webp",
 };
 
-const GATE_PHOTO = { x: 456, y: 1176, w: 172, h: 222 };
+const GATE_PHOTO = { x: 388, y: 1138, w: 304, h: 304 };
 
 const LANTERN_BIG = { w: 187.6, h: 618.8, body: 0.63 };
 const LANTERN_SMALL = { w: 97.9, h: 332.2, body: 0.61 };
@@ -1222,8 +1222,8 @@ export function NikahTionghoaTemplate({
                 lit
                 inGate={
                   <motion.div
-                    initial={motionOn ? { clipPath: "circle(0% at 50% 60%)" } : false}
-                    animate={!motionOn || heroReady ? { clipPath: "circle(75% at 50% 60%)" } : undefined}
+                    initial={motionOn ? { clipPath: "circle(0% at 50% 50%)" } : false}
+                    animate={!motionOn || heroReady ? { clipPath: "circle(71% at 50% 50%)" } : undefined}
                     transition={{ duration: 1.8, delay: 0.3, ease: CINEMATIC_EASE }}
                     className="absolute"
                     style={dioBox(GATE_PHOTO.x, GATE_PHOTO.y, GATE_PHOTO.w, GATE_PHOTO.h)}
@@ -1232,7 +1232,7 @@ export function NikahTionghoaTemplate({
                       src={coverPortrait}
                       alt={coupleLabel}
                       className="h-full w-full object-cover"
-                      style={{ clipPath: "ellipse(49% 47% at 50% 47%)" }}
+                      style={{ clipPath: "circle(50% at 50% 50%)" }}
                     />
                   </motion.div>
                 }
