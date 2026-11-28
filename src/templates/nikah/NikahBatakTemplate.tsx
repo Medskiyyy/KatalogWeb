@@ -91,6 +91,7 @@ const ASSETS = {
   boraspati: `${BTK}/btk-boraspati.webp`,
   ogung: `${BTK}/btk-ogung.webp`,
   ulosStrip: `${BTK}/btk-ulos-strip.webp`,
+  ulosV: `${SC}/ulos-v.webp`,
   gorgaStrip: `${BTK}/btk-gorga-strip.webp`,
   papan: `${BTK}/btk-papan-gorga.webp`,
   solu: `${BTK}/btk-solu.webp`,
@@ -127,12 +128,12 @@ interface SceneTiming {
 }
 
 const PROLOGUE_TIMING: SceneTiming = {
-  rumah: 0.5,
-  bunga: 3.8,
-  hariara: 5.4,
-  obor: 7,
-  ulupaung: 8.8,
-  nyala: 10.8,
+  rumah: 0.6,
+  bunga: 4.6,
+  hariara: 6.4,
+  obor: 8.2,
+  ulupaung: 10.2,
+  nyala: 12.4,
 };
 
 const PANEL_TIMING: SceneTiming = {
@@ -144,13 +145,13 @@ const PANEL_TIMING: SceneTiming = {
   nyala: 6.2,
 };
 
-const PROLOGUE_MS = 12400;
-const CURTAIN_MS = 1900;
+const PROLOGUE_MS = 14000;
+const CURTAIN_MS = 2400;
 
 const EGRETS = [
-  { top: 47, size: 0.4, delay: 6.2, dur: 9 },
-  { top: 44.5, size: 0.3, delay: 6.6, dur: 10 },
-  { top: 50, size: 0.24, delay: 7.1, dur: 11 },
+  { top: 47, size: 0.4, delay: 7.2, dur: 10.5 },
+  { top: 44.5, size: 0.3, delay: 7.7, dur: 11.5 },
+  { top: 50, size: 0.24, delay: 8.2, dur: 12.5 },
 ];
 
 const PETALS = Array.from({ length: 10 }, (_, i) => ({
@@ -336,7 +337,7 @@ function Torch({
   const glow = lit ? { opacity: 1 } : { opacity: 0 };
   const glowTransition = { duration: 1.1, delay: litAt ?? 0, ease: "easeOut" as const };
   return (
-    <Slide at={at} from={{ y: "105%" }} duration={2.2} hideUntilStart className="absolute" style={box}>
+    <Slide at={at} from={{ y: "105%" }} duration={2.8} hideUntilStart className="absolute" style={box}>
       <motion.div
         initial={litAt === null ? false : { opacity: 0 }}
         animate={glow}
@@ -403,7 +404,7 @@ function BatakScene({
 
       {inSky}
 
-      <Slide at={at("rumah")} from={{ y: "35%" }} duration={5}>
+      <Slide at={at("rumah")} from={{ y: "35%" }} duration={6}>
         <DioLayer src={ASSETS.sopoKiri} box={BOX.sopoKiri} />
         <DioLayer src={ASSETS.sopoKanan} box={BOX.sopoKanan} />
         <DioLayer src={ASSETS.halaman} box={BOX.halaman} />
@@ -415,7 +416,7 @@ function BatakScene({
           }}
         />
         <div className="absolute overflow-hidden" style={BOX.ulupaung}>
-          <Slide at={at("ulupaung")} from={{ y: "100%" }} duration={2.4} hideUntilStart>
+          <Slide at={at("ulupaung")} from={{ y: "100%" }} duration={3} hideUntilStart>
             <img src={ASSETS.ulupaung} alt="" className="h-full w-full" />
           </Slide>
         </div>
@@ -426,7 +427,7 @@ function BatakScene({
       <Torch src={ASSETS.obor} litSrc={ASSETS.oborNyala} box={BOX.obor} at={at("obor")} litAt={at("nyala")} lit={lit} flicker={sway} />
       <Torch src={ASSETS.oborB} litSrc={ASSETS.oborBNyala} box={BOX.oborB} at={at("obor", 0.4)} litAt={at("nyala", 0.2)} lit={lit} flicker={sway} />
 
-      <Slide at={at("hariara")} from={{ x: "-55%", y: "-35%", rotate: -6 }} duration={3.2} className="absolute" style={BOX.hariaraKiri}>
+      <Slide at={at("hariara")} from={{ x: "-55%", y: "-35%", rotate: -6 }} duration={3.8} className="absolute" style={BOX.hariaraKiri}>
         <motion.img
           src={ASSETS.hariaraKiri}
           alt=""
@@ -435,7 +436,7 @@ function BatakScene({
           className="h-full w-full origin-[0%_10%]"
         />
       </Slide>
-      <Slide at={at("hariara", 0.5)} from={{ x: "55%", y: "-35%", rotate: 6 }} duration={3.2} className="absolute" style={BOX.hariaraKanan}>
+      <Slide at={at("hariara", 0.5)} from={{ x: "55%", y: "-35%", rotate: 6 }} duration={3.8} className="absolute" style={BOX.hariaraKanan}>
         <motion.img
           src={ASSETS.hariaraKanan}
           alt=""
@@ -518,7 +519,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
         <motion.div
           initial={{ scale: 1.4 }}
           animate={{ scale: 1 }}
-          transition={{ duration: 10.4, delay: 0.3, ease: [0.45, 0, 0.15, 1] }}
+          transition={{ duration: 12.2, delay: 0.3, ease: [0.45, 0, 0.15, 1] }}
           className="absolute inset-0 origin-[50%_100%]"
         >
           <BatakScene
@@ -574,7 +575,7 @@ function UlosCurtain({ side, opening }: { side: "left" | "right"; opening: boole
   return (
     <motion.div
       animate={opening ? { x: left ? "-104%" : "104%", skewX: left ? [0, 3, -1.5, 0] : [0, -3, 1.5, 0] } : { x: "0%", skewX: 0 }}
-      transition={{ duration: 1.6, delay: 0.4, ease: [0.55, 0, 0.25, 1], type: "tween" }}
+      transition={{ duration: 2.1, delay: 0.4, ease: [0.55, 0, 0.25, 1], type: "tween" }}
       className={cn("absolute inset-y-0 w-1/2 overflow-hidden", left ? "left-0 origin-[100%_0%]" : "right-0 origin-[0%_0%]")}
     >
       <img
@@ -609,44 +610,60 @@ function CarvedLines({ text, enabled }: { text: string; enabled: boolean }) {
   );
 }
 
-function UlosPortrait({
-  src,
-  alt,
-  enabled,
-  from,
-}: {
-  src: string;
-  alt: string;
-  enabled: boolean;
-  from: "left" | "right";
-}) {
+const FRINGE =
+  "repeating-linear-gradient(90deg, #EFE7DA 0px, #EFE7DA 2px, rgba(0,0,0,0) 2px, rgba(0,0,0,0) 4px, #A3232A 4px, #A3232A 6px, rgba(0,0,0,0) 6px, rgba(0,0,0,0) 8px)";
+
+function UlosEnd({ side, clip }: { side: "left" | "right"; clip: ReturnType<typeof useMotionTemplate> | null }) {
+  const left = side === "left";
+  return (
+    <motion.div
+      aria-hidden="true"
+      className={cn("absolute top-[3%] bottom-[-9%] z-20 w-[15%]", left ? "left-[-7%]" : "right-[-7%]")}
+      style={clip ? { clipPath: clip } : undefined}
+    >
+      <div
+        className="absolute inset-x-0 top-0 bottom-[16px] shadow-[0_8px_16px_rgba(21,17,18,0.4)]"
+        style={{ backgroundImage: `url(${ASSETS.ulosV})`, backgroundSize: "100% auto", backgroundRepeat: "repeat-y" }}
+      />
+      <div
+        className="absolute inset-x-0 top-0 h-[12%]"
+        style={{ background: "linear-gradient(180deg, rgba(21,17,18,0.55) 0%, rgba(21,17,18,0) 100%)" }}
+      />
+      <div
+        className={cn("absolute inset-y-0 w-[18%]", left ? "right-0" : "left-0")}
+        style={{ background: `linear-gradient(${left ? "270deg" : "90deg"}, rgba(21,17,18,0.35) 0%, rgba(21,17,18,0) 100%)` }}
+      />
+      <div className="absolute inset-x-[4%] bottom-0 h-[16px]" style={{ backgroundImage: FRINGE }} />
+    </motion.div>
+  );
+}
+
+function UlosPortrait({ src, alt, enabled }: { src: string; alt: string; enabled: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "center 45%"] });
-  const wrap = useTransform(scrollYProgress, [0, 1], [100, 0]);
-  const clip = useMotionTemplate`inset(0 ${wrap}% 0 0)`;
-  const clipRight = useMotionTemplate`inset(0 0 0 ${wrap}%)`;
-  const fromLeft = from === "left";
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 92%", "center 50%"] });
+  const bandY = useTransform(scrollYProgress, [0, 0.35], ["-160%", "0%"]);
+  const drop = useTransform(scrollYProgress, [0.3, 1], [100, 0]);
+  const clip = useMotionTemplate`inset(0 0 ${drop}% 0)`;
 
   return (
-    <div ref={ref} className="relative w-[66%]">
-      <div className="aspect-[4/5] w-full border-[6px] p-[5px]" style={{ borderColor: HITAM, backgroundColor: PUTIH }}>
+    <div ref={ref} className="relative w-[62%] pt-[9%]">
+      <motion.div
+        aria-hidden="true"
+        className="absolute top-0 right-[-10%] left-[-10%] z-0 h-[7%] shadow-[0_6px_12px_rgba(21,17,18,0.35)]"
+        style={{
+          y: enabled ? bandY : 0,
+          backgroundImage: `url(${ASSETS.ulosStrip})`,
+          backgroundSize: "auto 118%",
+          backgroundPosition: "center",
+        }}
+      />
+      <div className="relative z-10 aspect-[4/5] w-full border-[6px] p-[5px]" style={{ borderColor: HITAM, backgroundColor: PUTIH }}>
         <div className="h-full w-full overflow-hidden border-[3px]" style={{ borderColor: MERAH }}>
           <img src={src} alt={alt} className="h-full w-full object-cover object-top" />
         </div>
       </div>
-      <motion.div
-        aria-hidden="true"
-        className={cn(
-          "absolute bottom-[9%] h-[17%] w-[128%] shadow-[0_6px_14px_rgba(21,17,18,0.45)]",
-          fromLeft ? "left-[-14%] rotate-[-11deg]" : "right-[-14%] rotate-[11deg]"
-        )}
-        style={{
-          backgroundImage: `url(${ASSETS.ulosStrip})`,
-          backgroundSize: "auto 120%",
-          backgroundPosition: "center",
-          ...(enabled ? { clipPath: fromLeft ? clip : clipRight } : {}),
-        }}
-      />
+      <UlosEnd side="left" clip={enabled ? clip : null} />
+      <UlosEnd side="right" clip={enabled ? clip : null} />
     </div>
   );
 }
@@ -1049,8 +1066,8 @@ export function NikahBatakTemplate({ site, embedded = false }: NikahBatakTemplat
   ];
 
   const couple = [
-    { role: "Mempelai Pria", person: data.groom, from: "left" as const },
-    { role: "Mempelai Wanita", person: data.bride, from: "right" as const },
+    { role: "Mempelai Pria", person: data.groom },
+    { role: "Mempelai Wanita", person: data.bride },
   ];
 
   return (
@@ -1151,7 +1168,7 @@ export function NikahBatakTemplate({ site, embedded = false }: NikahBatakTemplat
               aria-hidden="true"
               initial={motionOn ? { scale: 0.85, opacity: 0 } : false}
               animate={isOpening ? { y: "-120svh" } : { scale: 1, opacity: 1, y: "0svh" }}
-              transition={isOpening ? { duration: 0.9, ease: [0.5, 0, 0.75, 0] } : { duration: 0.8, ease: CINEMATIC_EASE }}
+              transition={isOpening ? { duration: 1.2, ease: [0.5, 0, 0.75, 0] } : { duration: 0.8, ease: CINEMATIC_EASE }}
               className="absolute top-[47%] left-1/2 w-[46%] max-w-[210px] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_8px_16px_rgba(21,17,18,0.55)]"
             />
 
@@ -1328,11 +1345,11 @@ export function NikahBatakTemplate({ site, embedded = false }: NikahBatakTemplat
             <SectionTitle kicker="Mangulosi" title="Dua marga, satu ulos" />
           </Reveal>
 
-          {couple.map(({ role, person, from }, idx) => {
+          {couple.map(({ role, person }, idx) => {
             const { given, marga } = splitMarga(person.fullName);
             return (
               <div key={role} className={cn("flex flex-col items-center text-center", idx === 0 ? "mt-10" : "mt-16")}>
-                <UlosPortrait src={person.photoUrl} alt={person.fullName} enabled={motionOn} from={from} />
+                <UlosPortrait src={person.photoUrl} alt={person.fullName} enabled={motionOn} />
                 <Reveal disabled={disableMotion} className="mt-7 max-w-[88%]">
                   <p className="text-[10px] font-semibold tracking-[0.3em] uppercase" style={{ color: MERAH }}>
                     {role}

@@ -52,6 +52,8 @@ def main():
     langit.alpha_composite(load("danau"))
     langit.convert("RGB").save(OUT / "langit.webp", "WEBP", quality=84, method=6)
     save(load("awan-jalan"), "awan")
+    strip = load("ulos-strip")
+    strip.crop(bbox(strip, pad=0)).rotate(90, expand=True).save(OUT / "ulos-v.webp", "WEBP", quality=84, method=6)
 
     boxes = {name: place(name, load(name), *spec) for name, spec in PLACE.items()}
 
