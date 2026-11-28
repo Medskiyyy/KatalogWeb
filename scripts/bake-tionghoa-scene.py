@@ -29,16 +29,19 @@ def save(im, name, crop=True):
 def main():
     OUT.mkdir(exist_ok=True)
 
-    langit = load("langit")
-    langit.alpha_composite(load("bukit"))
-    save(langit.convert("RGB"), "langit", crop=False)
+    save(load("langit-pagi").convert("RGB"), "langit", crop=False)
 
-    save(load("awan-jalan"), "awan", crop=False)
+    awan = load("awan-jalan")
+    alpha = awan.getchannel("A").point(lambda v: round(v * 0.85))
+    awan = Image.merge("RGB", [ch.point(lambda v, t=t: round(t - (t - v) * 0.35)) for ch, t in zip(awan.convert("RGB").split(), (255, 240, 226))])
+    awan.putalpha(alpha)
+    save(awan, "awan", crop=False)
 
     boxes = {}
-    for name in ["bunga-belakang", "rumah", "halaman", "meihua-kiri", "meihua-kanan", "naga", "hong", "bunga-depan"]:
+    for name in ["rumah", "halaman", "rangkaian-kiri", "rangkaian-kanan"]:
         boxes[name] = save(load(name), name)
-    for name in ["lampion-besar", "lampion-kecil"]:
+    flower_beds()
+    for name in ["lampion-kecil"]:
         off, on = load(name), load(f"{name}-nyala")
         box = bbox(Image.alpha_composite(off, on))
         save(off.crop(box), name, crop=False)
@@ -54,19 +57,50 @@ def main():
     poster()
 
 
+def place(canvas, name, x, y, scale, mirror=False):
+    im = load(name)
+    im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+    if mirror:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    layer = Image.new("RGBA", canvas.size)
+    layer.paste(im, (round(x), round(y)))
+    canvas.alpha_composite(layer)
+    return im.size
+
+
+def flower_beds():
+    """Both rows are built from whole clumps; never mask or slice a clump."""
+    back = Image.new("RGBA", (W, 540))
+    place(back, "rumpun-1", -70, 60, 0.62, mirror=True)
+    place(back, "rumpun-1", 838, 70, 0.6)
+    place(back, "rumpun-1", 170, 150, 0.5)
+    place(back, "rumpun-1", 660, 150, 0.5, mirror=True)
+    back.save(OUT / "bunga-belakang.webp", "WEBP", quality=84, method=6)
+
+    front = Image.new("RGBA", (W, 560))
+    place(front, "rumpun-1", 300, 250, 0.95)
+    place(front, "rumpun-0", 0, 110, 0.98)
+    place(front, "rumpun-2", W - round(load("rumpun-2").width * 0.98), 110, 0.98)
+    front.save(OUT / "bunga-depan.webp", "WEBP", quality=84, method=6)
+
+
+HOUSE_SCALE, HOUSE_BASE = 1.2, 1644
+
+
+def house(x, y, w, h):
+    """Match the scale(1.2) wrapper around the house group in the template (origin x 540, y 1644)."""
+    return (540 + (x - 540) * HOUSE_SCALE, HOUSE_BASE + (y - HOUSE_BASE) * HOUSE_SCALE, w * HOUSE_SCALE, h * HOUSE_SCALE)
+
+
 POSTER = [
     ("langit", 0, 0, 1080, 1920),
     ("awan", 0, 300, 2160, 500),
-    ("meihua-kiri", -150, 634.3, 579.6, 695.7),
-    ("meihua-kanan", 650.4, 635, 579.6, 675),
-    ("halaman", 0, 1391, 1080, 529),
-    ("naga", 200, 708, 316.4, 147.8),
-    ("hong", 570, 612, 298.8, 238),
-    ("rumah", 97, 736, 887, 908),
-    ("lampion-kecil-nyala", 201.05, 1030, 97.9, 332.2),
-    ("lampion-kecil-nyala", 781.05, 1030, 97.9, 332.2),
-    ("lampion-besar-nyala", 130, -170, 187.6, 618.8),
-    ("lampion-besar-nyala", 762.4, -170, 187.6, 618.8),
+    ("halaman", *house(0, 1391, 1080, 529)),
+    ("rumah", *house(97, 736, 887, 908)),
+    ("lampion-kecil-nyala", *house(201.05, 1030, 97.9, 332.2)),
+    ("lampion-kecil-nyala", *house(781.05, 1030, 97.9, 332.2)),
+    ("rangkaian-kiri", -115, -30, 360, 593),
+    ("rangkaian-kanan", 835, -30, 357, 592),
     ("bunga-belakang", 0, 1380, 1080, 540),
     ("bunga-depan", 0, 1360, 1080, 560),
 ]
@@ -77,7 +111,7 @@ def poster():
     for name, x, y, w, h in POSTER:
         im = Image.open(OUT / f"{name}.webp").convert("RGBA").resize((round(w), round(h)), Image.LANCZOS)
         layer = Image.new("RGBA", (W, H))
-        layer.paste(im, (round(x), round(y)), im)
+        layer.paste(im, (round(x), round(y)))
         canvas.alpha_composite(layer)
     canvas.convert("RGB").resize((540, 960), Image.LANCZOS).save(OUT / "poster.webp", "WEBP", quality=82, method=6)
 

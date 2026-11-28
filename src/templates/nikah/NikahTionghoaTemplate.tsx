@@ -56,32 +56,30 @@ interface WishEntry {
 
 const CINEMATIC_EASE = [0.22, 1, 0.36, 1] as const;
 
-const INK = "#2A0E10";
-const INK_SOFT = "#6B3A34";
-const LAK = "#8E1C1C";
-const LAK_DEEP = "#4E0E10";
-const GOLD = "#C9A24A";
+const INK = "#3B2420";
+const INK_SOFT = "#7A5C50";
+const LAK = "#A3242A";
+const GOLD = "#B8924A";
 const GOLD_SOFT = "#E6C77E";
-const PAPER = "#F6ECDD";
-const IVORY = "#FBEBD2";
+const PAPER = "#FBF6EE";
+const IVORY = "#FFF8EE";
+const CHAMPAGNE = "#F3E6D3";
+const TEAK = "#8A5A34";
 
 const SC = "/demo/tionghoa-cinematic/scene";
 const ASSETS = {
   langit: `${SC}/langit.webp`,
   awan: `${SC}/awan.webp`,
-  meihuaKiri: `${SC}/meihua-kiri.webp`,
-  meihuaKanan: `${SC}/meihua-kanan.webp`,
+  rangkaianKiri: `${SC}/rangkaian-kiri.webp`,
+  rangkaianKanan: `${SC}/rangkaian-kanan.webp`,
   halaman: `${SC}/halaman.webp`,
   rumah: `${SC}/rumah.webp`,
-  naga: `${SC}/naga.webp`,
-  hong: `${SC}/hong.webp`,
-  lampionBesar: `${SC}/lampion-besar.webp`,
-  lampionBesarNyala: `${SC}/lampion-besar-nyala.webp`,
   lampionKecil: `${SC}/lampion-kecil.webp`,
   lampionKecilNyala: `${SC}/lampion-kecil-nyala.webp`,
   bungaBelakang: `${SC}/bunga-belakang.webp`,
   bungaDepan: `${SC}/bunga-depan.webp`,
   rod: `${SC}/gulungan-h.webp`,
+  poster: `${SC}/poster.webp`,
   murai: "/demo/tionghoa-cinematic/tio-murai-sheet.webp",
   kelopak: "/demo/tionghoa-cinematic/tio-kelopak-sheet.webp",
   pintuKiri: "/demo/tionghoa-cinematic/tio-pintu-kiri.webp",
@@ -91,44 +89,40 @@ const ASSETS = {
 };
 
 const GATE_PHOTO = { x: 388, y: 1138, w: 304, h: 304 };
+const CLOSING_PHOTO = { x: 357.6, y: 1036.8, w: 364.8, h: 364.8 };
 
-const LANTERN_BIG = { w: 187.6, h: 618.8, body: 0.63 };
 const LANTERN_SMALL = { w: 97.9, h: 332.2, body: 0.61 };
 
 interface SceneTiming {
   rumah: number;
-  lampion: number;
-  meihua: number;
   bunga: number;
-  naga: number;
+  rangkaian: number;
   nyala: number;
 }
 
 const PROLOGUE_TIMING: SceneTiming = {
-  rumah: 0.5,
-  bunga: 3.8,
-  meihua: 5.4,
-  lampion: 7,
-  naga: 8.8,
-  nyala: 10.8,
+  rumah: 0.6,
+  bunga: 4.4,
+  rangkaian: 6.2,
+  nyala: 9.2,
 };
 
 const PANEL_TIMING: SceneTiming = {
   rumah: 0.3,
-  bunga: 2.2,
-  meihua: 3.1,
-  lampion: 4,
-  naga: 5,
-  nyala: 6.2,
+  bunga: 2.4,
+  rangkaian: 3.4,
+  nyala: 5.2,
 };
 
-const PROLOGUE_MS = 12400;
+const PROLOGUE_MS = 11000;
+const HOUSE_SCALE = 1.2;
+const HOUSE_ORIGIN = `50% ${(1644 / 1920) * 100}%`;
 const DOOR_MS = 1700;
 
 const MAGPIES = [
-  { top: 27, size: 0.42, delay: 6.2, dur: 8.5 },
-  { top: 24, size: 0.3, delay: 6.6, dur: 9.5 },
-  { top: 31, size: 0.24, delay: 7.1, dur: 10.5 },
+  { top: 27, size: 0.42, delay: 7.4, dur: 8.5 },
+  { top: 24, size: 0.3, delay: 7.8, dur: 9.5 },
+  { top: 31, size: 0.24, delay: 8.3, dur: 10.5 },
 ];
 
 const PETALS = Array.from({ length: 10 }, (_, i) => ({
@@ -244,26 +238,23 @@ function Reveal({
 function SectionTitle({
   kicker,
   title,
-  tone = "dark",
   align = "center",
 }: {
   kicker: string;
   title: string;
-  tone?: "dark" | "light";
   align?: "center" | "left";
 }) {
-  const light = tone === "light";
   return (
     <div className={align === "center" ? "text-center" : "text-left"}>
       <p
         className="text-[10px] font-semibold tracking-[0.34em] uppercase"
-        style={{ color: light ? GOLD_SOFT : LAK }}
+        style={{ color: LAK }}
       >
         {kicker}
       </p>
       <h2
         className="mt-3 font-[family-name:var(--font-gilda)] text-[34px] leading-tight"
-        style={{ color: light ? IVORY : INK }}
+        style={{ color: INK }}
       >
         {title}
       </h2>
@@ -277,84 +268,59 @@ function SectionTitle({
 }
 
 function Lantern({
-  big,
   box,
-  dropAt,
   litAt,
   lit,
   swing,
   phase = 0,
 }: {
-  big: boolean;
   box: React.CSSProperties;
-  dropAt: number | null;
   litAt: number | null;
   lit: boolean;
   swing: boolean;
   phase?: number;
 }) {
-  const spec = big ? LANTERN_BIG : LANTERN_SMALL;
-  const offSrc = big ? ASSETS.lampionBesar : ASSETS.lampionKecil;
-  const onSrc = big ? ASSETS.lampionBesarNyala : ASSETS.lampionKecilNyala;
+  const spec = LANTERN_SMALL;
+  const offSrc = ASSETS.lampionKecil;
+  const onSrc = ASSETS.lampionKecilNyala;
   const glowAnimate = lit ? { opacity: 1 } : { opacity: 0 };
   const glowTransition = { duration: 1.1, delay: litAt ?? 0, ease: "easeOut" as const };
 
-  const body = (
-    <motion.div
-      animate={swing ? { rotate: [-2.2, 2.2] } : undefined}
-      transition={{
-        duration: big ? 3.6 : 3,
-        delay: (dropAt ?? 0) + phase,
-        repeat: Infinity,
-        repeatType: "mirror",
-        ease: "easeInOut",
-        type: "tween",
-      }}
-      className="relative h-full w-full origin-[50%_0%]"
-    >
+  return (
+    <div className="absolute" style={box}>
       <motion.div
-        initial={litAt === null ? false : { opacity: 0 }}
-        animate={glowAnimate}
-        transition={glowTransition}
-        className="absolute left-1/2 aspect-square w-[260%] -translate-x-1/2 -translate-y-1/2"
-        style={{
-          top: `${spec.body * 100}%`,
-          background:
-            "radial-gradient(closest-side, rgba(255,200,120,0.55) 0%, rgba(255,150,70,0.22) 45%, rgba(255,150,70,0) 100%)",
+        animate={swing ? { rotate: [-2.2, 2.2] } : undefined}
+        transition={{
+          duration: 3,
+          delay: phase,
+          repeat: Infinity,
+          repeatType: "mirror",
+          ease: "easeInOut",
+          type: "tween",
         }}
-      />
-      <img src={offSrc} alt="" className="absolute inset-0 h-full w-full" />
-      <motion.img
-        src={onSrc}
-        alt=""
-        initial={litAt === null ? false : { opacity: 0 }}
-        animate={glowAnimate}
-        transition={glowTransition}
-        className="absolute inset-0 h-full w-full"
-      />
-    </motion.div>
-  );
-
-  if (dropAt === null) {
-    return (
-      <div className="absolute" style={box}>
-        {body}
-      </div>
-    );
-  }
-  return (
-    <Slide at={dropAt} from={{ y: "-110%" }} duration={2.6} className="absolute" style={box}>
-      {body}
-    </Slide>
-  );
-}
-
-function RidgeOrnament({ src, box, at }: { src: string; box: React.CSSProperties; at: number | null }) {
-  return (
-    <div className="absolute overflow-hidden" style={box}>
-      <Slide at={at} from={{ y: "100%" }} duration={2.4} hideUntilStart>
-        <img src={src} alt="" className="h-full w-full" />
-      </Slide>
+        className="relative h-full w-full origin-[50%_0%]"
+      >
+        <motion.div
+          initial={litAt === null ? false : { opacity: 0 }}
+          animate={glowAnimate}
+          transition={glowTransition}
+          className="absolute left-1/2 aspect-square w-[260%] -translate-x-1/2 -translate-y-1/2"
+          style={{
+            top: `${spec.body * 100}%`,
+            background:
+              "radial-gradient(closest-side, rgba(255,200,120,0.55) 0%, rgba(255,150,70,0.22) 45%, rgba(255,150,70,0) 100%)",
+          }}
+        />
+        <img src={offSrc} alt="" className="absolute inset-0 h-full w-full" />
+        <motion.img
+          src={onSrc}
+          alt=""
+          initial={litAt === null ? false : { opacity: 0 }}
+          animate={glowAnimate}
+          transition={glowTransition}
+          className="absolute inset-0 h-full w-full"
+        />
+      </motion.div>
     </div>
   );
 }
@@ -393,45 +359,22 @@ function TionghoaScene({
 
       {inSky}
 
-      <Slide at={at("meihua")} from={{ x: "-75%", rotate: -4 }} duration={3.2} className="absolute" style={dioBox(-150, 634.3, 579.6, 695.7)}>
-        <motion.img
-          src={ASSETS.meihuaKiri}
-          alt=""
-          animate={sway ? { rotate: [0, 0.9, -0.5, 0] } : undefined}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", type: "tween" }}
-          className="h-full w-full origin-[0%_70%]"
-        />
-      </Slide>
-      <Slide at={at("meihua", 0.5)} from={{ x: "75%", rotate: 4 }} duration={3.2} className="absolute" style={dioBox(650.4, 635, 579.6, 675)}>
-        <motion.img
-          src={ASSETS.meihuaKanan}
-          alt=""
-          animate={sway ? { rotate: [0, -0.8, 0.5, 0] } : undefined}
-          transition={{ duration: 9, delay: 0.6, repeat: Infinity, ease: "easeInOut", type: "tween" }}
-          className="h-full w-full origin-[100%_70%]"
-        />
-      </Slide>
-
       <Slide at={at("rumah")} from={{ y: "38%" }} duration={5}>
-        <DioLayer src={ASSETS.halaman} box={dioBox(0, 1391, 1080, 529)} />
-        <div
-          className="absolute"
-          style={{
-            ...dioBox(110, 1590, 860, 100),
-            background: "radial-gradient(50% 50% at 50% 50%, rgba(40,12,10,0.6) 0%, rgba(40,12,10,0) 100%)",
-          }}
-        />
-        <RidgeOrnament src={ASSETS.naga} box={dioBox(200, 708, 316.4, 147.8)} at={at("naga")} />
-        <RidgeOrnament src={ASSETS.hong} box={dioBox(570, 612, 298.8, 238)} at={at("naga", 0.6)} />
-        <DioLayer src={ASSETS.rumah} box={dioBox(97, 736, 887, 908)} />
-        {inGate}
-        <Lantern big={false} box={dioBox(201.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} dropAt={null} litAt={at("nyala", 0.3)} lit={lit} swing={sway} />
-        <Lantern big={false} box={dioBox(781.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} dropAt={null} litAt={at("nyala", 0.45)} lit={lit} swing={sway} phase={0.8} />
+        <div className="absolute inset-0" style={{ transform: `scale(${HOUSE_SCALE})`, transformOrigin: HOUSE_ORIGIN }}>
+          <DioLayer src={ASSETS.halaman} box={dioBox(0, 1391, 1080, 529)} />
+          <div
+            className="absolute"
+            style={{
+              ...dioBox(110, 1590, 860, 100),
+              background: "radial-gradient(50% 50% at 50% 50%, rgba(70,40,24,0.45) 0%, rgba(70,40,24,0) 100%)",
+            }}
+          />
+          <DioLayer src={ASSETS.rumah} box={dioBox(97, 736, 887, 908)} />
+          {inGate}
+          <Lantern box={dioBox(201.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} litAt={at("nyala")} lit={lit} swing={sway} />
+          <Lantern box={dioBox(781.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} litAt={at("nyala", 0.15)} lit={lit} swing={sway} phase={0.8} />
+        </div>
       </Slide>
-
-
-      <Lantern big box={dioBox(130, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion")} litAt={at("nyala")} lit={lit} swing={sway} />
-      <Lantern big box={dioBox(762.4, -170, LANTERN_BIG.w, LANTERN_BIG.h)} dropAt={at("lampion", 0.5)} litAt={at("nyala", 0.15)} lit={lit} swing={sway} phase={1.1} />
 
       <SwayingPlant
         src={ASSETS.bungaBelakang}
@@ -454,10 +397,29 @@ function TionghoaScene({
         fromY="100%"
       />
 
+      <Slide at={at("rangkaian")} from={{ y: "-105%" }} duration={3} className="absolute" style={dioBox(-115, -30, 360, 593)}>
+        <motion.img
+          src={ASSETS.rangkaianKiri}
+          alt=""
+          animate={sway ? { rotate: [0, 1.2, -0.8, 0] } : undefined}
+          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+          className="h-full w-full origin-[55%_0%]"
+        />
+      </Slide>
+      <Slide at={at("rangkaian", 0.5)} from={{ y: "-105%" }} duration={3} className="absolute" style={dioBox(835, -30, 357, 592)}>
+        <motion.img
+          src={ASSETS.rangkaianKanan}
+          alt=""
+          animate={sway ? { rotate: [0, -1.1, 0.7, 0] } : undefined}
+          transition={{ duration: 8, delay: 0.6, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+          className="h-full w-full origin-[45%_0%]"
+        />
+      </Slide>
+
       <div
         className="pointer-events-none absolute inset-0"
         style={{
-          background: "radial-gradient(95% 70% at 50% 46%, rgba(42,14,16,0) 55%, rgba(42,14,16,0.45) 100%)",
+          background: "radial-gradient(95% 70% at 50% 46%, rgba(59,36,32,0) 60%, rgba(59,36,32,0.28) 100%)",
         }}
       />
     </>
@@ -501,7 +463,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
     <motion.div
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 1.2, ease: [0.4, 0, 0.2, 1] } }}
-      className="fixed inset-0 z-[45] overflow-hidden bg-[#3E1520] lg:left-auto lg:right-0 lg:w-[500px]"
+      className="fixed inset-0 z-[45] overflow-hidden bg-[#EFD9C4] lg:left-auto lg:right-0 lg:w-[500px]"
     >
       <DioStage className="bottom-0">
         <motion.div
@@ -543,7 +505,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
       <button
         type="button"
         onClick={onDone}
-        className="absolute top-5 right-4 z-10 cursor-pointer border border-[#FBEBD2]/50 bg-[#2A0E10]/40 px-3 py-1.5 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#FBEBD2] backdrop-blur-sm transition hover:bg-[#2A0E10]/70"
+        className="absolute top-5 right-4 z-10 cursor-pointer border border-[#FFF8EE]/60 bg-[#3B2420]/40 px-3 py-1.5 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#FFF8EE] backdrop-blur-sm transition hover:bg-[#3B2420]/70"
       >
         Lewati
       </button>
@@ -650,41 +612,6 @@ function MoonPortrait({
   );
 }
 
-function EventLantern({ enabled }: { enabled: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.8 });
-  const lit = !enabled || inView;
-  return (
-    <div ref={ref} className="relative mx-auto h-[118px] w-[35px]">
-      <motion.div
-        animate={enabled ? { rotate: [-3, 3] } : undefined}
-        transition={{ duration: 2.8, repeat: Infinity, repeatType: "mirror", ease: "easeInOut", type: "tween" }}
-        className="relative h-full w-full origin-[50%_0%]"
-      >
-        <motion.div
-          initial={enabled ? { opacity: 0 } : false}
-          animate={{ opacity: lit ? 1 : 0 }}
-          transition={{ duration: 1, delay: 0.3 }}
-          className="absolute top-[61%] left-1/2 aspect-square w-[280%] -translate-x-1/2 -translate-y-1/2"
-          style={{
-            background:
-              "radial-gradient(closest-side, rgba(255,190,110,0.5) 0%, rgba(255,150,70,0.18) 50%, rgba(255,150,70,0) 100%)",
-          }}
-        />
-        <img src={ASSETS.lampionKecil} alt="" className="absolute inset-0 h-full w-full" />
-        <motion.img
-          src={ASSETS.lampionKecilNyala}
-          alt=""
-          initial={enabled ? { opacity: 0 } : false}
-          animate={{ opacity: lit ? 1 : 0 }}
-          transition={{ duration: 1, delay: 0.3 }}
-          className="absolute inset-0 h-full w-full"
-        />
-      </motion.div>
-    </div>
-  );
-}
-
 function LatticePhoto({
   src,
   alt,
@@ -704,11 +631,11 @@ function LatticePhoto({
   const inView = useInView(ref, { once: true, amount: 0.45 });
   const open = !enabled || inView;
   const lattice: React.CSSProperties = {
-    backgroundColor: LAK,
+    backgroundColor: TEAK,
     backgroundImage: [
       "linear-gradient(90deg, rgba(201,162,74,0.85) 2px, transparent 2px)",
       "linear-gradient(0deg, rgba(201,162,74,0.85) 2px, transparent 2px)",
-      "linear-gradient(45deg, transparent 46%, rgba(78,14,16,0.6) 46%, rgba(78,14,16,0.6) 54%, transparent 54%)",
+      "linear-gradient(45deg, transparent 46%, rgba(60,36,20,0.55) 46%, rgba(60,36,20,0.55) 54%, transparent 54%)",
     ].join(", "),
     backgroundSize: "22px 22px, 22px 22px, 22px 22px",
   };
@@ -727,7 +654,7 @@ function LatticePhoto({
         animate={{ x: open ? "-101%" : "0%" }}
         transition={{ duration: 1.4, delay: 0.2 + delay, ease: [0.6, 0, 0.2, 1] }}
         className="absolute inset-y-0 left-0 w-1/2 border-r-2"
-        style={{ ...lattice, borderColor: LAK_DEEP }}
+        style={{ ...lattice, borderColor: "#5E3A22" }}
       />
       <motion.span
         aria-hidden="true"
@@ -735,7 +662,7 @@ function LatticePhoto({
         animate={{ x: open ? "101%" : "0%" }}
         transition={{ duration: 1.4, delay: 0.2 + delay, ease: [0.6, 0, 0.2, 1] }}
         className="absolute inset-y-0 right-0 w-1/2 border-l-2"
-        style={{ ...lattice, borderColor: LAK_DEEP }}
+        style={{ ...lattice, borderColor: "#5E3A22" }}
       />
     </button>
   );
@@ -806,7 +733,7 @@ function AngpaoGift({
           ref={cardRef}
           animate={{ y: -lift }}
           transition={transition}
-          className="absolute inset-x-[7%] top-[3%] z-0 border px-5 pt-5 pb-12 shadow-[0_10px_30px_rgba(42,14,16,0.35)]"
+          className="absolute inset-x-[7%] top-[3%] z-0 border px-5 pt-5 pb-12 shadow-[0_10px_30px_rgba(59,36,32,0.25)]"
           style={{ backgroundColor: PAPER, borderColor: `${GOLD}AA` }}
         >
           {children}
@@ -814,7 +741,7 @@ function AngpaoGift({
         <img
           src={ASSETS.angpao}
           alt="Amplop angpao"
-          className="relative z-10 w-full drop-shadow-[0_14px_24px_rgba(42,14,16,0.45)]"
+          className="relative z-10 w-full drop-shadow-[0_14px_24px_rgba(59,36,32,0.3)]"
         />
         {!open && (
           <button
@@ -823,7 +750,7 @@ function AngpaoGift({
               if (!muted()) playSfx("paper-flip");
               setOpen(true);
             }}
-            className="absolute inset-x-0 bottom-[14%] z-20 mx-auto w-fit cursor-pointer border px-6 py-3 text-xs font-semibold tracking-[0.22em] uppercase transition hover:bg-[#F0D58C]/15"
+            className="absolute inset-x-0 bottom-[14%] z-20 mx-auto w-fit cursor-pointer border px-6 py-3 text-xs font-semibold tracking-[0.22em] uppercase transition hover:bg-[#E6C77E]/15"
             style={{ borderColor: GOLD_SOFT, color: IVORY }}
           >
             Buka angpao
@@ -1040,7 +967,7 @@ export function NikahTionghoaTemplate({
 
   return (
     <main
-      className="relative min-h-screen w-full bg-[#2A0E10] font-[family-name:var(--font-jakarta)] selection:bg-[#8E1C1C]/25"
+      className="relative min-h-screen w-full bg-[#FBF6EE] font-[family-name:var(--font-jakarta)] selection:bg-[#A3242A]/20"
       style={{ color: INK }}
     >
       <style>{`
@@ -1065,7 +992,7 @@ export function NikahTionghoaTemplate({
       {!embedded && (
         <aside
           aria-hidden="true"
-          className="pointer-events-none hidden overflow-hidden bg-[#3E1520] lg:fixed lg:inset-y-0 lg:left-0 lg:right-[500px] lg:z-10 lg:block"
+          className="pointer-events-none hidden overflow-hidden bg-[#EFD9C4] lg:fixed lg:inset-y-0 lg:left-0 lg:right-[500px] lg:z-10 lg:block"
         >
           <div
             className="absolute left-1/2 aspect-[9/16] w-[max(100%,56.25vh)] -translate-x-1/2"
@@ -1074,9 +1001,21 @@ export function NikahTionghoaTemplate({
                 "calc(-1 * min(max(100vw - 500px, 56.25vh) * 1.7778 * 0.2, max(100vw - 500px, 56.25vh) * 1.7778 - 100vh))",
             }}
           >
-            <TionghoaScene timing={motionOn ? PANEL_TIMING : null} sway={motionOn} lit />
+            <TionghoaScene
+              timing={motionOn ? PANEL_TIMING : null}
+              sway={motionOn}
+              lit
+              inGate={
+                <img
+                  src={coverPortrait}
+                  alt=""
+                  className="absolute rounded-full object-cover"
+                  style={dioBox(GATE_PHOTO.x, GATE_PHOTO.y, GATE_PHOTO.w, GATE_PHOTO.h)}
+                />
+              }
+            />
           </div>
-          <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#1E0709]/90 via-[#1E0709]/45 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#3B2420]/85 via-[#3B2420]/35 to-transparent" />
           <motion.div
             initial={motionOn ? { opacity: 0, y: 16 } : false}
             animate={{ opacity: 1, y: 0 }}
@@ -1086,10 +1025,10 @@ export function NikahTionghoaTemplate({
             <p className="text-[11px] font-medium tracking-[0.28em] uppercase" style={{ color: GOLD_SOFT }}>
               Shuang Xi · Kebahagiaan Ganda
             </p>
-            <p className="mt-1 font-[family-name:var(--font-gilda)] text-4xl text-[#FFF5EC] drop-shadow-md">
+            <p className="mt-1 font-[family-name:var(--font-gilda)] text-4xl text-[#FFF8EE] drop-shadow-md">
               {coupleLabel}
             </p>
-            <p className="mt-1.5 text-xs tracking-[0.14em] text-[#FFF5EC]/85">{data.akad.dateLabel}</p>
+            <p className="mt-1.5 text-xs tracking-[0.14em] text-[#FFF8EE]/85">{data.akad.dateLabel}</p>
           </motion.div>
         </aside>
       )}
@@ -1146,7 +1085,7 @@ export function NikahTionghoaTemplate({
               transition={{ duration: 0.5, delay: isOpening ? 0 : 0.3, ease: CINEMATIC_EASE }}
               className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-12 text-center"
             >
-              <p className="text-xs tracking-[0.08em] text-[#FBEBD2]/80">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+              <p className="text-xs tracking-[0.08em] text-[#FFF8EE]/80">Kepada Yth. Bapak/Ibu/Saudara/i</p>
               <p className="mt-1.5 font-[family-name:var(--font-cormorant)] text-[28px] font-semibold" style={{ color: IVORY }}>
                 {guestName}
               </p>
@@ -1172,20 +1111,20 @@ export function NikahTionghoaTemplate({
         autoPlayTrigger={isOpen && !isMutedMode && !embedded}
         className={
           embedded
-            ? "bottom-4 right-3 border-[#2A0E10]/40 bg-[#2A0E10]/90 text-[#FBEBD2] hover:bg-[#2A0E10]"
-            : "bottom-6 right-4 z-40 border-[#2A0E10]/40 bg-[#2A0E10]/90 text-[#FBEBD2] hover:bg-[#4E0E10]"
+            ? "bottom-4 right-3 border-[#3B2420]/40 bg-[#3B2420]/90 text-[#FFF8EE] hover:bg-[#3B2420]"
+            : "bottom-6 right-4 z-40 border-[#3B2420]/40 bg-[#3B2420]/90 text-[#FFF8EE] hover:bg-[#6E1A1F]"
         }
       />
 
       <div
         className={cn(
           "relative z-20 w-full overflow-x-clip",
-          !embedded && "lg:ml-auto lg:w-[500px] lg:shadow-[-20px_0_50px_rgba(20,4,6,0.5)]",
+          !embedded && "lg:ml-auto lg:w-[500px] lg:shadow-[-20px_0_50px_rgba(59,36,32,0.25)]",
           !isOpen && !embedded && "h-[100dvh] overflow-hidden"
         )}
         style={{ backgroundColor: PAPER }}
       >
-        <section id="hero" className="relative h-[100svh] overflow-hidden bg-[#3E1520]">
+        <section id="hero" className="relative h-[100svh] overflow-hidden bg-[#EFD9C4]">
           {!showPrologue && (
             <DioStage className="bottom-0">
               <TionghoaScene
@@ -1214,16 +1153,16 @@ export function NikahTionghoaTemplate({
           <FallingPetals enabled={motionOn} />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[26%] bg-gradient-to-t from-[#1E0709]/90 via-[#1E0709]/50 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-t from-[#3B2420]/90 via-[#3B2420]/55 to-transparent"
           />
 
           <div className="relative flex h-full flex-col items-center px-6 pt-[8svh] pb-7 text-center">
             <motion.p
-              initial={motionOn ? { opacity: 0, letterSpacing: "0.8em" } : false}
-              animate={!motionOn || heroReady ? { opacity: 1, letterSpacing: "0.34em" } : undefined}
+              initial={motionOn ? { opacity: 0, letterSpacing: "0.6em" } : false}
+              animate={!motionOn || heroReady ? { opacity: 1, letterSpacing: "0.22em" } : undefined}
               transition={{ duration: 1.6, delay: 0.4, ease: CINEMATIC_EASE }}
               className="text-[10px] font-semibold uppercase"
-              style={{ color: GOLD_SOFT, letterSpacing: "0.34em" }}
+              style={{ color: LAK, letterSpacing: "0.22em" }}
             >
               Shuang Xi · Kebahagiaan Ganda
             </motion.p>
@@ -1231,11 +1170,11 @@ export function NikahTionghoaTemplate({
               initial={motionOn ? { opacity: 0, y: 14, filter: "blur(8px)" } : false}
               animate={!motionOn || heroReady ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
               transition={{ duration: 1.6, delay: 0.8, ease: CINEMATIC_EASE }}
-              className="mt-3 font-[family-name:var(--font-gilda)] text-[44px] leading-[0.95] drop-shadow-[0_2px_10px_rgba(30,7,9,0.6)]"
-              style={{ color: IVORY }}
+              className="mt-3 font-[family-name:var(--font-gilda)] text-[44px] leading-[0.95] drop-shadow-[0_1px_10px_rgba(255,248,238,0.9)]"
+              style={{ color: INK }}
             >
               {data.groom.nickname}
-              <span className="block py-1 font-[family-name:var(--font-cormorant)] text-2xl italic" style={{ color: GOLD_SOFT }}>
+              <span className="block py-1 font-[family-name:var(--font-cormorant)] text-2xl italic" style={{ color: LAK }}>
                 &amp;
               </span>
               {data.bride.nickname}
@@ -1248,9 +1187,9 @@ export function NikahTionghoaTemplate({
                 transition={{ duration: 0.9, delay: 1.8, ease: CINEMATIC_EASE }}
                 className="flex items-center justify-center gap-3"
               >
-                <span className="h-px w-8 bg-[#FBEBD2]/70" />
-                <p className="text-sm tracking-[0.24em] text-[#FFF5EC] tabular-nums">{numericDate}</p>
-                <span className="h-px w-8 bg-[#FBEBD2]/70" />
+                <span className="h-px w-8 bg-[#FFF8EE]/70" />
+                <p className="text-sm tracking-[0.24em] text-[#FFF8EE] tabular-nums">{numericDate}</p>
+                <span className="h-px w-8 bg-[#FFF8EE]/70" />
               </motion.div>
               <motion.p
                 initial={motionOn ? { opacity: 0 } : false}
@@ -1265,7 +1204,7 @@ export function NikahTionghoaTemplate({
                 initial={motionOn ? { opacity: 0, y: 8 } : false}
                 animate={!motionOn || heroReady ? { opacity: 1, y: 0 } : undefined}
                 transition={{ duration: 0.9, delay: 2.4, ease: CINEMATIC_EASE }}
-                className="mt-1 font-[family-name:var(--font-cormorant)] text-2xl font-semibold italic text-[#FFF5EC]"
+                className="mt-1 font-[family-name:var(--font-cormorant)] text-2xl font-semibold italic text-[#FFF8EE]"
               >
                 {guestName}
               </motion.p>
@@ -1339,10 +1278,10 @@ export function NikahTionghoaTemplate({
         <section
           id="acara"
           className="px-6 pt-14 pb-16"
-          style={{ background: `linear-gradient(180deg, ${LAK} 0%, ${LAK_DEEP} 100%)`, color: IVORY }}
+          style={{ background: `linear-gradient(180deg, ${CHAMPAGNE} 0%, ${PAPER} 100%)`, color: INK }}
         >
           <Reveal disabled={disableMotion}>
-            <SectionTitle kicker="Hari bahagia" title="Menuju hari H" tone="light" />
+            <SectionTitle kicker="Hari bahagia" title="Menuju hari H" />
           </Reveal>
 
           <Reveal disabled={disableMotion} className="mt-8 text-center">
@@ -1356,11 +1295,11 @@ export function NikahTionghoaTemplate({
                   { label: "Menit", value: countdown.minutes },
                   { label: "Detik", value: countdown.seconds },
                 ].map((unit, idx) => (
-                  <div key={unit.label} className={cn("px-2", idx > 0 && "border-l border-[#E6C77E]/30")}>
-                    <p className="font-[family-name:var(--font-gilda)] text-[40px] leading-none tabular-nums" style={{ color: GOLD_SOFT }}>
+                  <div key={unit.label} className={cn("px-2", idx > 0 && "border-l border-[#B8924A]/40")}>
+                    <p className="font-[family-name:var(--font-gilda)] text-[40px] leading-none tabular-nums" style={{ color: LAK }}>
                       {padTwo(unit.value)}
                     </p>
-                    <p className="mt-1.5 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#FBEBD2]/75">
+                    <p className="mt-1.5 text-[10px] font-semibold tracking-[0.22em] uppercase" style={{ color: INK_SOFT }}>
                       {unit.label}
                     </p>
                   </div>
@@ -1372,7 +1311,7 @@ export function NikahTionghoaTemplate({
               target="_blank"
               rel="noopener noreferrer"
               className="mt-6 inline-flex items-center gap-2 border-b pb-1 text-xs font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
-              style={{ borderColor: GOLD_SOFT }}
+              style={{ borderColor: LAK, color: LAK }}
             >
               <CalendarPlus size={15} weight="bold" aria-hidden="true" />
               <span>Simpan ke kalender</span>
@@ -1382,8 +1321,8 @@ export function NikahTionghoaTemplate({
 
         <section className="px-6 pt-4 pb-16">
           {events.map((item) => (
-            <div key={item.title} className="grid grid-cols-[52px_1fr] gap-x-4 border-b py-8" style={{ borderColor: "rgba(42,14,16,0.18)" }}>
-              <EventLantern enabled={motionOn} />
+            <div key={item.title} className="grid grid-cols-[52px_1fr] gap-x-4 border-b py-8" style={{ borderColor: "rgba(59,36,32,0.18)" }}>
+              <img src={ASSETS.xi} alt="" aria-hidden="true" className="mx-auto mt-1 w-10" />
               <Reveal disabled={disableMotion}>
                 <p className="font-[family-name:var(--font-gilda)] text-[30px] leading-none tabular-nums" style={{ color: LAK }}>
                   {getStartTime(item.event.timeLabel)}
@@ -1415,7 +1354,7 @@ export function NikahTionghoaTemplate({
 
           {data.ceremonyExtras?.map((extra) => (
             <Reveal key={extra.label} disabled={disableMotion}>
-              <div className="grid grid-cols-[52px_1fr] gap-x-4 border-b py-7" style={{ borderColor: "rgba(42,14,16,0.18)" }}>
+              <div className="grid grid-cols-[52px_1fr] gap-x-4 border-b py-7" style={{ borderColor: "rgba(59,36,32,0.18)" }}>
                 <img src={ASSETS.xi} alt="" aria-hidden="true" className="mx-auto mt-1 w-9" />
                 <div>
                   <h3 className="font-[family-name:var(--font-gilda)] text-[22px] leading-tight">{extra.label}</h3>
@@ -1512,11 +1451,11 @@ export function NikahTionghoaTemplate({
           <section
             id="angpao"
             className="px-6 pt-14 pb-16"
-            style={{ background: `linear-gradient(180deg, ${LAK_DEEP} 0%, #2A0E10 100%)`, color: IVORY }}
+            style={{ background: `linear-gradient(180deg, ${CHAMPAGNE} 0%, ${PAPER} 100%)`, color: INK }}
           >
             <Reveal disabled={disableMotion}>
-              <SectionTitle kicker="Tanda kasih" title="Angpao digital" tone="light" />
-              <p className="mx-auto mt-5 max-w-sm text-center text-sm leading-relaxed text-[#FBEBD2]/80">
+              <SectionTitle kicker="Tanda kasih" title="Angpao digital" />
+              <p className="mx-auto mt-5 max-w-sm text-center text-sm leading-relaxed" style={{ color: INK_SOFT }}>
                 Kehadiran dan doa restu Anda sudah lebih dari cukup. Bila berkenan memberi tanda kasih, angpao di bawah ini bisa dibuka.
               </p>
             </Reveal>
@@ -1528,7 +1467,7 @@ export function NikahTionghoaTemplate({
                     const key = `bank-${env.accountNumber}`;
                     const isCopied = copiedKey === key;
                     return (
-                      <div key={env.accountNumber} className="border-b py-3 first:pt-0" style={{ borderColor: "rgba(42,14,16,0.15)" }}>
+                      <div key={env.accountNumber} className="border-b py-3 first:pt-0" style={{ borderColor: "rgba(59,36,32,0.15)" }}>
                         <p className="font-[family-name:var(--font-archivo)] text-xs font-extrabold tracking-[0.18em] uppercase" style={{ color: LAK }}>
                           {env.bankName}
                         </p>
@@ -1539,7 +1478,7 @@ export function NikahTionghoaTemplate({
                           <button
                             type="button"
                             onClick={() => handleCopyText(key, env.accountNumber)}
-                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 border px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#8E1C1C]/10"
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 border px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#A3242A]/10"
                             style={{ borderColor: LAK, color: LAK }}
                           >
                             {isCopied ? <Check size={12} weight="bold" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
@@ -1566,7 +1505,7 @@ export function NikahTionghoaTemplate({
                         onClick={() =>
                           handleCopyText("gift-address", `${data.giftAddress?.recipient ?? ""} - ${data.giftAddress?.address ?? ""}`)
                         }
-                        className="mt-2 inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#8E1C1C]/10"
+                        className="mt-2 inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#A3242A]/10"
                         style={{ borderColor: LAK, color: LAK }}
                       >
                         {copiedKey === "gift-address" ? <Check size={12} weight="bold" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
@@ -1596,8 +1535,8 @@ export function NikahTionghoaTemplate({
                 onChange={(e) => setRsvpNameOverride(e.target.value)}
                 placeholder="Nama Anda"
                 aria-label="Nama Anda"
-                className="w-full border-b bg-transparent py-2 text-base outline-none placeholder:text-[#6B3A34]/60 focus:border-[#8E1C1C]"
-                style={{ borderColor: "rgba(42,14,16,0.4)" }}
+                className="w-full border-b bg-transparent py-2 text-base outline-none placeholder:text-[#7A5C50]/60 focus:border-[#A3242A]"
+                style={{ borderColor: "rgba(59,36,32,0.4)" }}
               />
               <textarea
                 rows={3}
@@ -1605,8 +1544,8 @@ export function NikahTionghoaTemplate({
                 onChange={(e) => setRsvpMessage(e.target.value)}
                 placeholder="Tulis ucapan dan doa terbaik..."
                 aria-label="Ucapan dan doa"
-                className="w-full resize-none border-b bg-transparent py-2 text-base outline-none placeholder:text-[#6B3A34]/60 focus:border-[#8E1C1C]"
-                style={{ borderColor: "rgba(42,14,16,0.4)" }}
+                className="w-full resize-none border-b bg-transparent py-2 text-base outline-none placeholder:text-[#7A5C50]/60 focus:border-[#A3242A]"
+                style={{ borderColor: "rgba(59,36,32,0.4)" }}
               />
               <div role="radiogroup" aria-label="Konfirmasi Kehadiran" className="grid grid-cols-3">
                 {RSVP_OPTIONS.map((option, idx) => {
@@ -1675,29 +1614,55 @@ export function NikahTionghoaTemplate({
 
         <section
           id="penutup"
-          className="relative min-h-[90svh] overflow-hidden px-6 pt-44 pb-24 text-center"
-          style={{ background: "linear-gradient(180deg, #2A0E10 0%, #3E1520 55%, #8E3A34 100%)", color: IVORY }}
+          className="relative overflow-hidden pt-36 text-center"
+          style={{ backgroundColor: PAPER, color: INK }}
         >
-          <div className="absolute top-0 left-[8%] h-[230px] w-[70px]">
-            <Lantern big box={{ position: "absolute", inset: 0 }} dropAt={null} litAt={null} lit swing={motionOn} />
-          </div>
-          <div className="absolute top-0 right-[8%] h-[190px] w-[58px]">
-            <Lantern big box={{ position: "absolute", inset: 0 }} dropAt={null} litAt={null} lit swing={motionOn} phase={1.3} />
-          </div>
-          <Reveal disabled={disableMotion}>
-            <img src={ASSETS.xi} alt="" aria-hidden="true" className="mx-auto w-20 opacity-95" />
-            <p className="mt-6 text-[10px] font-semibold tracking-[0.36em] uppercase" style={{ color: GOLD_SOFT }}>
+          <motion.img
+            src={ASSETS.rangkaianKiri}
+            alt=""
+            aria-hidden="true"
+            animate={motionOn ? { rotate: [0, 1.2, -0.8, 0] } : undefined}
+            transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+            className="absolute -top-4 -left-8 w-[36%] origin-[55%_0%]"
+          />
+          <motion.img
+            src={ASSETS.rangkaianKanan}
+            alt=""
+            aria-hidden="true"
+            animate={motionOn ? { rotate: [0, -1.1, 0.7, 0] } : undefined}
+            transition={{ duration: 8, delay: 0.6, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+            className="absolute -top-4 -right-8 w-[34%] origin-[45%_0%]"
+          />
+          <Reveal disabled={disableMotion} className="relative z-10 px-6">
+            <img src={ASSETS.xi} alt="" aria-hidden="true" className="mx-auto w-16" />
+            <p className="mt-6 text-[10px] font-semibold tracking-[0.36em] uppercase" style={{ color: LAK }}>
               Xie xie
             </p>
             <h2 className="mt-3 font-[family-name:var(--font-gilda)] text-[44px] leading-none">Terima kasih</h2>
-            <p className="mx-auto mt-4 max-w-xs text-[13px] leading-relaxed text-[#FBEBD2]/85">
+            <p className="mx-auto mt-4 max-w-xs text-[13px] leading-relaxed" style={{ color: INK_SOFT }}>
               Merupakan kebahagiaan dan kehormatan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.
             </p>
-            <p className="mt-5 font-[family-name:var(--font-cormorant)] text-3xl italic" style={{ color: GOLD_SOFT }}>
+            <p className="mt-5 font-[family-name:var(--font-cormorant)] text-3xl italic" style={{ color: LAK }}>
               {coupleLabel}
             </p>
-            <p className="mt-2 text-[10px] tracking-[0.24em] uppercase text-[#FBEBD2]/70">{data.resepsi.venueName}</p>
+            <p className="mt-2 text-[10px] tracking-[0.24em] uppercase" style={{ color: INK_SOFT }}>
+              {data.resepsi.venueName}
+            </p>
           </Reveal>
+          <div className="relative -mt-[34%] aspect-[9/16] w-full">
+            <img src={ASSETS.poster} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full" />
+            <img
+              src={coverPortrait}
+              alt={coupleLabel}
+              className="absolute rounded-full object-cover"
+              style={dioBox(CLOSING_PHOTO.x, CLOSING_PHOTO.y, CLOSING_PHOTO.w, CLOSING_PHOTO.h)}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-[30%]"
+              style={{ background: `linear-gradient(180deg, ${PAPER} 0%, ${PAPER} 30%, rgba(251,246,238,0) 100%)` }}
+            />
+          </div>
         </section>
       </div>
 
@@ -1709,7 +1674,7 @@ export function NikahTionghoaTemplate({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E0709]/95 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1A16]/95 p-4 backdrop-blur-xs"
             onClick={() => setLightboxIdx(null)}
           >
             <button
