@@ -85,18 +85,27 @@ const ASSETS = {
   pintuKiri: "/demo/tionghoa-cinematic/tio-pintu-kiri.webp",
   pintuKanan: "/demo/tionghoa-cinematic/tio-pintu-kanan.webp",
   xi: "/demo/tionghoa-cinematic/tio-xi.webp",
-  angpao: "/demo/tionghoa-cinematic/tio-angpao.webp",
+  yuanyang: `${SC}/yuanyang.webp`,
+  kainMerah: `${SC}/kain-merah.webp`,
+  teko: "/demo/tionghoa-cinematic/tio-teko.webp",
+  cangkirKiri: "/demo/tionghoa-cinematic/tio-cangkir-0.webp",
+  cangkirKanan: "/demo/tionghoa-cinematic/tio-cangkir-1.webp",
+  nampan: "/demo/tionghoa-cinematic/tio-nampan.webp",
+  kotakBadan: "/demo/tionghoa-cinematic/tio-kotak-badan.webp",
+  kotakTutup: "/demo/tionghoa-cinematic/tio-kotak-tutup.webp",
 };
 
 const GATE_PHOTO = { x: 388, y: 1138, w: 304, h: 304 };
 const CLOSING_PHOTO = { x: 357.6, y: 1036.8, w: 364.8, h: 364.8 };
 
 const LANTERN_SMALL = { w: 97.9, h: 332.2, body: 0.61 };
+const BOX_MOUTH = 0.525;
 
 interface SceneTiming {
   rumah: number;
   bunga: number;
   rangkaian: number;
+  yuanyang: number;
   nyala: number;
 }
 
@@ -104,17 +113,19 @@ const PROLOGUE_TIMING: SceneTiming = {
   rumah: 0.6,
   bunga: 4.4,
   rangkaian: 6.2,
-  nyala: 9.2,
+  yuanyang: 8.8,
+  nyala: 11.2,
 };
 
 const PANEL_TIMING: SceneTiming = {
   rumah: 0.3,
   bunga: 2.4,
   rangkaian: 3.4,
-  nyala: 5.2,
+  yuanyang: 4.6,
+  nyala: 6,
 };
 
-const PROLOGUE_MS = 11000;
+const PROLOGUE_MS = 13000;
 const HOUSE_SCALE = 1.2;
 const HOUSE_ORIGIN = `50% ${(1644 / 1920) * 100}%`;
 const DOOR_MS = 1700;
@@ -325,6 +336,16 @@ function Lantern({
   );
 }
 
+function RidgeOrnament({ box, at }: { box: React.CSSProperties; at: number | null }) {
+  return (
+    <div className="absolute overflow-hidden" style={box}>
+      <Slide at={at} from={{ y: "100%" }} duration={2.4} hideUntilStart>
+        <img src={ASSETS.yuanyang} alt="" className="h-full w-full" />
+      </Slide>
+    </div>
+  );
+}
+
 function TionghoaScene({
   timing,
   sway,
@@ -369,7 +390,9 @@ function TionghoaScene({
               background: "radial-gradient(50% 50% at 50% 50%, rgba(70,40,24,0.45) 0%, rgba(70,40,24,0) 100%)",
             }}
           />
+          <RidgeOrnament box={dioBox(340, 716, 400, 152)} at={at("yuanyang")} />
           <DioLayer src={ASSETS.rumah} box={dioBox(97, 736, 887, 908)} />
+          <DioLayer src={ASSETS.kainMerah} box={dioBox(320, 992, 440, 117)} />
           {inGate}
           <Lantern box={dioBox(201.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} litAt={at("nyala")} lit={lit} swing={sway} />
           <Lantern box={dioBox(781.05, 1030, LANTERN_SMALL.w, LANTERN_SMALL.h)} litAt={at("nyala", 0.15)} lit={lit} swing={sway} phase={0.8} />
@@ -469,7 +492,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
         <motion.div
           initial={{ scale: 1.45 }}
           animate={{ scale: 1 }}
-          transition={{ duration: 10.4, delay: 0.3, ease: [0.45, 0, 0.15, 1] }}
+          transition={{ duration: 12, delay: 0.3, ease: [0.45, 0, 0.15, 1] }}
           className="absolute inset-0 origin-[50%_100%]"
         >
           <TionghoaScene
@@ -696,7 +719,39 @@ function RedThread({ enabled, children }: { enabled: boolean; children: React.Re
   );
 }
 
-function AngpaoGift({
+function TeaCeremony({ enabled }: { enabled: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 35%"] });
+  const rotate = useTransform(scrollYProgress, [0, 0.12, 0.3, 0.4, 0.55, 0.67, 0.85, 1], [0, 35, 35, 0, 0, 35, 35, 0]);
+  const x = useTransform(scrollYProgress, [0, 0.42, 0.55, 1], ["0%", "0%", "80%", "80%"]);
+  const pour = useTransform(scrollYProgress, [0.12, 0.17, 0.29, 0.33, 0.67, 0.72, 0.84, 0.88], [0, 1, 1, 0, 0, 1, 1, 0]);
+
+  return (
+    <div ref={ref} className="relative mx-auto aspect-[340/300] w-full max-w-[340px]">
+      <img src={ASSETS.nampan} alt="" className="absolute bottom-0 left-[11%] w-[78%]" />
+      <img src={ASSETS.cangkirKiri} alt="" className="absolute bottom-[10%] left-[24%] w-[20%]" />
+      <img src={ASSETS.cangkirKanan} alt="" className="absolute bottom-[10%] left-[56%] w-[20%]" />
+      <motion.div className="absolute top-[8%] left-[-8%] aspect-[420/324] w-[40%]" style={enabled ? { x } : undefined}>
+        <motion.span
+          aria-hidden="true"
+          className="absolute top-[68%] left-[104%] h-[118%] w-[3px] origin-top rounded-full"
+          style={{
+            background: "linear-gradient(180deg, rgba(176,110,40,0.9) 0%, rgba(150,86,28,0.75) 100%)",
+            scaleY: enabled ? pour : 0,
+          }}
+        />
+        <motion.img
+          src={ASSETS.teko}
+          alt="Teko teh porselen"
+          className="h-full w-full origin-[45%_60%]"
+          style={enabled ? { rotate } : undefined}
+        />
+      </motion.div>
+    </div>
+  );
+}
+
+function SangjitGift({
   enabled,
   muted,
   children,
@@ -719,29 +774,31 @@ function AngpaoGift({
     return () => observer.disconnect();
   }, []);
 
-  const lift = open ? Math.max(0, cardHeight - 36) : 0;
-  const transition = { duration: enabled ? 1.3 : 0, ease: ENTER_EASE };
+  const lift = open ? cardHeight : 0;
+  const rise = { duration: enabled ? 1.3 : 0, delay: enabled && open ? 0.55 : 0, ease: ENTER_EASE };
 
   return (
-    <motion.div
-      animate={{ paddingTop: lift }}
-      transition={transition}
-      className="relative mx-auto w-full max-w-[340px]"
-    >
+    <motion.div animate={{ paddingTop: lift }} transition={rise} className="relative mx-auto w-full max-w-[340px]">
       <div className="relative">
-        <motion.div
-          ref={cardRef}
-          animate={{ y: -lift }}
-          transition={transition}
-          className="absolute inset-x-[7%] top-[3%] z-0 border px-5 pt-5 pb-12 shadow-[0_10px_30px_rgba(59,36,32,0.25)]"
-          style={{ backgroundColor: PAPER, borderColor: `${GOLD}AA` }}
-        >
-          {children}
-        </motion.div>
-        <img
-          src={ASSETS.angpao}
-          alt="Amplop angpao"
-          className="relative z-10 w-full drop-shadow-[0_14px_24px_rgba(59,36,32,0.3)]"
+        <img src={ASSETS.kotakBadan} alt="Kotak seserahan" className="relative w-full drop-shadow-[0_14px_24px_rgba(59,36,32,0.3)]" />
+        <div className="absolute inset-x-[5%] top-[-400%] z-10 overflow-hidden" style={{ bottom: `${(1 - BOX_MOUTH) * 100}%` }}>
+          <motion.div
+            ref={cardRef}
+            animate={{ y: -lift }}
+            transition={rise}
+            className="absolute inset-x-0 top-full border px-3.5 pt-4 pb-6 shadow-[0_10px_30px_rgba(59,36,32,0.25)]"
+            style={{ backgroundColor: PAPER, borderColor: `${GOLD}AA` }}
+          >
+            {children}
+          </motion.div>
+        </div>
+        <motion.img
+          src={ASSETS.kotakTutup}
+          alt=""
+          aria-hidden="true"
+          animate={open ? { y: "96%", x: "40%", rotate: 10, scale: 0.6 } : { y: "0%", x: "0%", rotate: 0, scale: 1 }}
+          transition={{ duration: enabled ? 1 : 0, ease: ENTER_EASE }}
+          className="absolute inset-x-0 top-[-10%] z-20 w-full"
         />
         {!open && (
           <button
@@ -750,10 +807,10 @@ function AngpaoGift({
               if (!muted()) playSfx("paper-flip");
               setOpen(true);
             }}
-            className="absolute inset-x-0 bottom-[14%] z-20 mx-auto w-fit cursor-pointer border px-6 py-3 text-xs font-semibold tracking-[0.22em] uppercase transition hover:bg-[#E6C77E]/15"
-            style={{ borderColor: GOLD_SOFT, color: IVORY }}
+            className="absolute inset-x-0 bottom-[12%] z-30 mx-auto w-fit cursor-pointer border px-6 py-3 text-xs font-semibold tracking-[0.22em] uppercase transition hover:bg-[#A3242A]/10"
+            style={{ borderColor: LAK, color: LAK, backgroundColor: "rgba(251,246,238,0.85)" }}
           >
-            Buka angpao
+            Buka kotak
           </button>
         )}
       </div>
@@ -1057,7 +1114,7 @@ export function NikahTionghoaTemplate({
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(180deg, rgba(30,7,9,0.82) 0%, rgba(30,7,9,0.35) 24%, rgba(30,7,9,0) 38%, rgba(30,7,9,0) 66%, rgba(30,7,9,0.55) 78%, rgba(30,7,9,0.88) 100%)",
+                  "linear-gradient(180deg, rgba(46,26,18,0.8) 0%, rgba(46,26,18,0.3) 24%, rgba(46,26,18,0) 38%, rgba(46,26,18,0) 66%, rgba(46,26,18,0.55) 78%, rgba(46,26,18,0.85) 100%)",
               }}
             />
 
@@ -1093,7 +1150,7 @@ export function NikahTionghoaTemplate({
                 type="button"
                 onClick={triggerEntrance}
                 className="pointer-events-auto mt-6 cursor-pointer border px-7 py-3 text-xs font-semibold tracking-[0.24em] uppercase transition hover:bg-[#E6C77E]/15 active:scale-[0.98]"
-                style={{ borderColor: `${GOLD_SOFT}CC`, color: IVORY, backgroundColor: "rgba(30,7,9,0.35)" }}
+                style={{ borderColor: `${GOLD_SOFT}CC`, color: IVORY, backgroundColor: "rgba(46,26,18,0.4)" }}
               >
                 Buka Pintu
               </button>
@@ -1275,6 +1332,18 @@ export function NikahTionghoaTemplate({
           </div>
         </section>
 
+        <section id="teapai" className="px-6 pb-16">
+          <Reveal disabled={disableMotion}>
+            <SectionTitle kicker="Upacara Tea Pai" title="Secangkir teh untuk orang tua" />
+            <p className="mx-auto mt-5 max-w-sm text-center text-sm leading-relaxed" style={{ color: INK_SOFT }}>
+              Sebagai tanda bakti, kedua mempelai menyuguhkan teh kepada orang tua dan keluarga besar, memohon restu untuk memulai hidup baru.
+            </p>
+          </Reveal>
+          <div className="mt-10">
+            <TeaCeremony enabled={motionOn} />
+          </div>
+        </section>
+
         <section
           id="acara"
           className="px-6 pt-14 pb-16"
@@ -1449,19 +1518,19 @@ export function NikahTionghoaTemplate({
 
         {(data.digitalEnvelopes.length > 0 || data.giftAddress) && (
           <section
-            id="angpao"
+            id="hadiah"
             className="px-6 pt-14 pb-16"
             style={{ background: `linear-gradient(180deg, ${CHAMPAGNE} 0%, ${PAPER} 100%)`, color: INK }}
           >
             <Reveal disabled={disableMotion}>
-              <SectionTitle kicker="Tanda kasih" title="Angpao digital" />
+              <SectionTitle kicker="Tanda kasih" title="Kotak tanda kasih" />
               <p className="mx-auto mt-5 max-w-sm text-center text-sm leading-relaxed" style={{ color: INK_SOFT }}>
-                Kehadiran dan doa restu Anda sudah lebih dari cukup. Bila berkenan memberi tanda kasih, angpao di bawah ini bisa dibuka.
+                Kehadiran dan doa restu Anda sudah lebih dari cukup. Bila berkenan memberi tanda kasih, kotak di bawah ini bisa dibuka.
               </p>
             </Reveal>
 
             <div className="mt-10">
-              <AngpaoGift enabled={motionOn} muted={checkMutedQuery}>
+              <SangjitGift enabled={motionOn} muted={checkMutedQuery}>
                 <div style={{ color: INK }}>
                   {data.digitalEnvelopes.map((env) => {
                     const key = `bank-${env.accountNumber}`;
@@ -1514,7 +1583,7 @@ export function NikahTionghoaTemplate({
                     </div>
                   )}
                 </div>
-              </AngpaoGift>
+              </SangjitGift>
             </div>
           </section>
         )}

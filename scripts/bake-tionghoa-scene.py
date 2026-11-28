@@ -38,7 +38,7 @@ def main():
     save(awan, "awan", crop=False)
 
     boxes = {}
-    for name in ["rumah", "halaman", "rangkaian-kiri", "rangkaian-kanan"]:
+    for name in ["rumah", "halaman", "rangkaian-kiri", "rangkaian-kanan", "yuanyang", "kain-merah"]:
         boxes[name] = save(load(name), name)
     flower_beds()
     for name in ["lampion-kecil"]:
@@ -96,7 +96,9 @@ POSTER = [
     ("langit", 0, 0, 1080, 1920),
     ("awan", 0, 300, 2160, 500),
     ("halaman", *house(0, 1391, 1080, 529)),
+    ("yuanyang", *house(340, 716, 400, 152)),
     ("rumah", *house(97, 736, 887, 908)),
+    ("kain-merah", *house(320, 992, 440, 117)),
     ("lampion-kecil-nyala", *house(201.05, 1030, 97.9, 332.2)),
     ("lampion-kecil-nyala", *house(781.05, 1030, 97.9, 332.2)),
     ("rangkaian-kiri", -115, -30, 360, 593),
