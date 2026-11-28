@@ -98,6 +98,7 @@ const ASSETS = {
   tandokTutup: `${BTK}/btk-tandok-tutup.webp`,
 };
 
+const TANDOK_MOUTH = 436 / 700;
 const WINDOW_PHOTO = { x: 382, y: 1087, w: 316, h: 256 };
 const OCTAGON = "polygon(11.4% 0%, 88.6% 0%, 100% 14.1%, 100% 85.9%, 88.6% 100%, 11.4% 100%, 0% 85.9%, 0% 14.1%)";
 
@@ -820,18 +821,18 @@ function TandokGift({
     return () => observer.disconnect();
   }, []);
 
-  const lift = open ? Math.max(0, cardHeight - 40) : 0;
-  const transition = { duration: enabled ? 1.3 : 0, delay: enabled && open ? 0.5 : 0, ease: ENTER_EASE };
+  const lift = open ? cardHeight : 0;
+  const rise = { duration: enabled ? 1.3 : 0, delay: enabled && open ? 0.55 : 0, ease: ENTER_EASE };
 
   return (
-    <motion.div animate={{ paddingTop: lift }} transition={transition} className="relative mx-auto w-full max-w-[300px]">
+    <motion.div animate={{ paddingTop: lift }} transition={rise} className="relative mx-auto w-full max-w-[340px]">
       <div className="relative">
-        <div className="absolute inset-x-[16%] top-[30%] bottom-[20%] overflow-hidden">
+        <div className="absolute inset-x-[14%] top-[-200%] overflow-hidden" style={{ bottom: `${(1 - TANDOK_MOUTH) * 100}%` }}>
           <motion.div
             ref={cardRef}
             animate={{ y: -lift }}
-            transition={transition}
-            className="absolute inset-x-0 top-0 z-0 border px-4 pt-4 pb-10 shadow-[0_10px_30px_rgba(21,17,18,0.35)]"
+            transition={rise}
+            className="absolute inset-x-0 top-full border px-3.5 pt-4 pb-6 shadow-[0_10px_30px_rgba(21,17,18,0.35)]"
             style={{ backgroundColor: PUTIH, borderColor: `${MERAH}66` }}
           >
             {children}
@@ -842,10 +843,9 @@ function TandokGift({
           src={ASSETS.tandokTutup}
           alt=""
           aria-hidden="true"
-          animate={open ? { y: "-150%", x: "28%", rotate: 14 } : { y: "0%", x: "0%", rotate: 0 }}
+          animate={open ? { y: "62%", x: "34%", rotate: 12, scale: 0.6 } : { y: "0%", x: "0%", rotate: 0, scale: 1 }}
           transition={{ duration: enabled ? 1 : 0, ease: ENTER_EASE }}
-          className="absolute inset-x-0 z-20 w-full"
-          style={{ top: `${(120 / 700) * 100}%` }}
+          className="absolute inset-x-0 top-0 z-20 w-full"
         />
         {!open && (
           <button
@@ -854,8 +854,8 @@ function TandokGift({
               if (!muted()) playSfx("paper-flip");
               setOpen(true);
             }}
-            className="absolute inset-x-0 bottom-[8%] z-30 mx-auto w-fit cursor-pointer border px-6 py-3 text-xs font-semibold tracking-[0.22em] uppercase transition hover:bg-[#F4EBDD]/15"
-            style={{ borderColor: KREM, color: KREM, backgroundColor: "rgba(21,17,18,0.55)" }}
+            className="absolute inset-x-0 bottom-[10%] z-30 mx-auto w-fit cursor-pointer border px-6 py-3 text-xs font-semibold tracking-[0.22em] uppercase transition hover:bg-[#F4EBDD]/15"
+            style={{ borderColor: KREM, color: KREM, backgroundColor: "rgba(21,17,18,0.6)" }}
           >
             Buka tandok
           </button>
@@ -1521,7 +1521,7 @@ export function NikahBatakTemplate({ site, embedded = false }: NikahBatakTemplat
                           {env.bankName}
                         </p>
                         <div className="mt-1 flex items-center justify-between gap-2">
-                          <p className="font-[family-name:var(--font-gilda)] text-[19px] leading-none tracking-wide tabular-nums">
+                          <p className="font-[family-name:var(--font-gilda)] text-[17px] leading-none tracking-wide tabular-nums">
                             {env.accountNumber}
                           </p>
                           <button
