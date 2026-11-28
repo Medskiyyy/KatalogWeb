@@ -9,6 +9,7 @@ export type SfxName =
   | "gong-jawa"
   | "rindik-bali"
   | "gong-chinese"
+  | "gong-batak"
   | "midnight-celesta";
 
 const SFX_URLS: Record<SfxName, string> = {
@@ -22,6 +23,7 @@ const SFX_URLS: Record<SfxName, string> = {
   "gong-jawa": "/audio/sfx/gong-jawa.mp3",
   "rindik-bali": "/audio/sfx/rindik-bali.mp3",
   "gong-chinese": "/audio/sfx/gong-chinese.mp3",
+  "gong-batak": "/audio/sfx/gong-batak.mp3",
   "midnight-celesta": "/audio/sfx/midnight-celesta.mp3",
 };
 
@@ -36,6 +38,7 @@ const SFX_VOLUMES: Record<SfxName, number> = {
   "gong-jawa": 0.55,
   "rindik-bali": 0.52,
   "gong-chinese": 0.55,
+  "gong-batak": 0.55,
   "midnight-celesta": 0.5,
 };
 
