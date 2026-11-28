@@ -124,6 +124,10 @@ const TEMPLATE_META: Record<
     label: "Nikah Wayang Sinematik",
     badgeClass: "border-amber-300 bg-amber-50 text-amber-950",
   },
+  "nikah-batak-bolon": {
+    label: "Nikah Batak Sinematik",
+    badgeClass: "border-red-300 bg-red-50 text-red-950",
+  },
   "nikah-sunda": {
     label: "Nikah Adat Sunda",
     badgeClass: "border-teal-200 bg-teal-50 text-teal-800",

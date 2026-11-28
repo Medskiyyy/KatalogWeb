@@ -16,6 +16,7 @@ export type TemplateId =
   | "nikah-minang"
   | "nikah-jawa"
   | "nikah-wayang-kelir"
+  | "nikah-batak-bolon"
   | "nikah-sunda"
   | "nikah-motion"
   | ExtendedNikahTemplateId
@@ -448,6 +449,32 @@ export const BRAND = {
         "Kisah Cinta Singkat & Rekening Amplop Digital:",
         "Alamat Kirim Kado Fisik & Nomor WA Konfirmasi Hadir:",
         "Foto Prewedding (kirim 5-6 foto lewat chat/Drive):",
+      ].join("\n"),
+    },
+    {
+      id: "nikah-batak-bolon",
+      name: "Undangan Adat Batak Toba Sinematik",
+      category: "Pernikahan",
+      demoSlug: "parlin-sondang",
+      price: 79000,
+      priceLabel: "Rp79.000",
+      thumbnail: "/demo/batak-cinematic/scene/poster.webp",
+      tagline:
+        "Tirai ulos tersibak ke huta Batak di tepi Danau Toba saat fajar: Rumah Bolon naik bersama halamannya, obor bambu menyala, foto mempelai di jendela bergorga.",
+      highlights: [
+        "Pembuka tirai ulos Ragidup diiringi bunyi gong, lalu Rumah Bolon, sopo, dan dahan hariara tersusun pelan",
+        "Umpasa terukir di papan gorga, ulos melilit foto mempelai, ogung dipalu di tiap acara, kisah ditenun helai demi helai",
+        "Galeri foto di atas solu yang berlayar, tumpak digital di tandok anyaman, rekening salin 1 klik, serta RSVP & doa tamu",
+      ],
+      buyerFormTemplate: [
+        "FORMAT ORDER - UNDANGAN ADAT BATAK TOBA SINEMATIK",
+        "Pilihan Nama Link Web: (contoh: parlin-sondang)",
+        "Mempelai Pria (panggilan, nama lengkap dengan marga, anak ni Bapak/Ibu):",
+        "Mempelai Wanita (panggilan, nama lengkap dengan br. marga, boru ni Bapak/Ibu):",
+        "Jadwal Pemberkatan Nikah & Pesta Unjuk (hari, tanggal, jam, tempat, link Maps):",
+        "Martumpol / acara adat lain (opsional) & Umpasa pilihan:",
+        "Kisah Singkat, Rekening Tumpak Digital & Alamat Kirim Kado:",
+        "Nomor WhatsApp Konfirmasi Hadir & Foto Prewedding (5-6 foto):",
       ].join("\n"),
     },
     {

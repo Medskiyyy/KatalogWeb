@@ -430,6 +430,11 @@ export const SiteConfigSchema = z.discriminatedUnion("templateId", [
   }),
   z.object({
     ...BaseSiteFields,
+    templateId: z.literal("nikah-batak-bolon"),
+    data: NikahDataSchema,
+  }),
+  z.object({
+    ...BaseSiteFields,
     templateId: z.literal("nikah-pink-castle"),
     data: NikahDataSchema,
   }),
@@ -555,6 +560,7 @@ export type NikahSiteConfig = Extract<
       | "nikah-minang"
       | "nikah-jawa"
       | "nikah-wayang-kelir"
+      | "nikah-batak-bolon"
       | "nikah-sunda"
       | "nikah-motion"
       | ExtendedNikahTemplateId;
@@ -1492,6 +1498,127 @@ export function createDefaultSiteConfig(
             { name: "Eyang Haryono", relation: "Sesepuh Keluarga", message: "Sugeng mangayubagya Bagus lan Sekar, mugi tansah atut runtut dumugi kaken-ninen." },
             { name: "Dian Purnama", relation: "Rekan Kerja", message: "Anggun banget adat Jowone! Mugi dilancarke sadayanipun nggeh." },
           ],
+        },
+      };
+
+    case "nikah-batak-bolon":
+      return {
+        slug: cleanedSlug,
+        templateId,
+        title: "Pesta Unjuk Parlin & Sondang",
+        seoDescription: "Undangan pernikahan adat Batak Toba Parlindungan Siahaan dan Sondang br. Simatupang.",
+        createdAt: today,
+        orderNote: "Order baru Shopee",
+        musicTrack: "builtin:nikah-batak",
+        data: {
+          "bride": {
+            "nickname": "Sondang",
+            "fullName": "Sondang Maria br. Simatupang",
+            "parents": "Boru ni Bapak Hotman Simatupang & Ibu Rosmawati br. Hutapea",
+            "photoUrl": "/demo/nikah-bride.webp"
+          },
+          "groom": {
+            "nickname": "Parlin",
+            "fullName": "Parlindungan Siahaan",
+            "parents": "Anak ni Bapak Marihot Siahaan & Ibu Lasma br. Sitorus",
+            "photoUrl": "/demo/nikah-groom.webp"
+          },
+          "weddingDateIso": "2027-07-17T09:00:00+07:00",
+          "blessingQuote": {
+            "text": "Sahat-sahat ni solu,\nsahat ma tu bontean.\nLeleng hita mangolu,\nsai sahat ma tu panggabean.",
+            "source": "Umpasa Batak Toba"
+          },
+          "akad": {
+            "dateLabel": "Sabtu, 17 Juli 2027",
+            "timeLabel": "09.00 - 11.00 WIB",
+            "venueName": "Gereja HKBP Kebayoran Baru",
+            "address": "Jl. Melawai Raya, Kebayoran Baru, Jakarta Selatan",
+            "mapsUrl": "https://maps.google.com/?q=-6.2443,106.7998"
+          },
+          "resepsi": {
+            "dateLabel": "Sabtu, 17 Juli 2027",
+            "timeLabel": "12.00 - 17.00 WIB",
+            "venueName": "Gedung Pesta Sopo Godang",
+            "address": "Jl. Raya Kalimalang No. 18, Jakarta Timur",
+            "mapsUrl": "https://maps.google.com/?q=-6.2486,106.9192"
+          },
+          "storyTimeline": [
+            {
+              "year": "2022",
+              "title": "Bertemu di Paduan Suara",
+              "description": "Satu kelompok paduan suara gereja mempertemukan kami di latihan Sabtu sore."
+            },
+            {
+              "year": "2025",
+              "title": "Marhusip",
+              "description": "Kedua keluarga duduk bersama, saling mengenal, dan menyepakati langkah menuju pernikahan."
+            },
+            {
+              "year": "2027",
+              "title": "Pemberkatan dan Pesta Unjuk",
+              "description": "Kami diberkati di gereja lalu menerima ulos dan pasu-pasu dari keluarga besar."
+            }
+          ],
+          "gallery": [
+            "/demo/nikah-couple.webp",
+            "/demo/nikah-gallery-1.webp",
+            "/demo/nikah-gallery-2.webp",
+            "/demo/nikah-gallery-3.webp",
+            "/demo/nikah-gallery-4.webp"
+          ],
+          "digitalEnvelopes": [
+            {
+              "bankName": "BCA",
+              "accountNumber": "7310482915",
+              "accountHolder": "Sondang Maria br. Simatupang"
+            },
+            {
+              "bankName": "BRI",
+              "accountNumber": "034501028374509",
+              "accountHolder": "Parlindungan Siahaan"
+            }
+          ],
+          "rsvpWhatsapp": "6281234567890",
+          "dresscode": {
+            "note": "Busana formal, kebaya atau jas, dengan ulos atau aksen merah, putih, dan hitam.",
+            "colors": [
+              {
+                "label": "Merah Ulos",
+                "hex": "#A3232A"
+              },
+              {
+                "label": "Putih Gorga",
+                "hex": "#EFE7DA"
+              },
+              {
+                "label": "Hitam Gorga",
+                "hex": "#151112"
+              }
+            ]
+          },
+          "giftAddress": {
+            "recipient": "Parlin & Sondang (0812-3456-7890)",
+            "address": "Jl. Raya Kalimalang No. 18, Jakarta Timur"
+          },
+          "initialPrayers": [
+            {
+              "name": "Keluarga Besar Siahaan",
+              "relation": "Hadir",
+              "message": "Horas! Selamat menempuh hidup baru, sai tubu ma anak dohot boru, gabe dohot horas."
+            },
+            {
+              "name": "Rekan Paduan Suara",
+              "relation": "Hadir",
+              "message": "Turut berbahagia! Sampai jumpa di pesta unjuk, kami siap manortor."
+            }
+          ],
+          "culturalNote": "Dengan memohon kasih dan berkat Tuhan Yang Maha Esa, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dalam Pemberkatan Nikah dan Pesta Unjuk kami.",
+          "ceremonyExtras": [
+            {
+              "label": "Martumpol",
+              "detail": "Ikat janji di hadapan jemaat, Sabtu, 3 Juli 2027 pukul 10.00 WIB di gereja yang sama."
+            }
+          ]
         },
       };
 
