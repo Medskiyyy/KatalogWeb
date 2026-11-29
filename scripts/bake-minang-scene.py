@@ -15,7 +15,7 @@ SKY_SHIFT = 430
 PLACE = {
     "kelapa-kiri": (150, 1230, 560),
     "kelapa-kanan": (930, 1230, 480),
-    "halaman": (540, 1900, 1200),
+    "halaman": (540, 1925, 1200),
     "rumah": (540, 1330, 1000),
     "rangkiang-kiri": (128, 1420, 140),
     "rangkiang-kanan": (952, 1428, 190),
@@ -31,6 +31,8 @@ PLACE = {
     "semak-tengah-kanan": (790, 1602, 170),
     "bingkai": (540, 1610, 330),
     "sawah": (540, 1960, 1080),
+    "bedeng-kiri": (190, 1975, 520),
+    "bedeng-kanan": (900, 1975, 540),
     "tanjung-kiri": (110, 430, 470),
     "tanjung-kanan": (975, 410, 450),
 }
@@ -54,6 +56,8 @@ SOURCE = {
     "rangkiang-kanan": "rangkiang-lebar",
     "bingkai": "bingkai-jendela",
     "sawah": "sawah-bajanjang",
+    "bedeng-kiri": "bedeng-kiri",
+    "bedeng-kanan": "bedeng-kanan",
     "tanjung-kiri": "tanjung-kiri",
     "tanjung-kanan": "tanjung-kanan",
 }
@@ -117,7 +121,7 @@ def main():
     poster(boxes)
 
 
-ORDER = ["kelapa-kiri", "kelapa-kanan", "halaman", "rumah", "tabia-kiri", "tabia-kanan", "rangkiang-kiri", "rangkiang-kanan", "payung-tiang-kiri", "payung-kiri", "payung-tiang-kanan", "payung-kanan", "semak-kiri", "semak-tengah-kiri", "semak-kanan", "semak-tengah-kanan", "bingkai", "sawah", "tanjung-kiri", "tanjung-kanan"]
+ORDER = ["kelapa-kiri", "kelapa-kanan", "halaman", "rumah", "tabia-kiri", "tabia-kanan", "rangkiang-kiri", "rangkiang-kanan", "payung-tiang-kiri", "payung-kiri", "payung-tiang-kanan", "payung-kanan", "semak-kiri", "semak-tengah-kiri", "semak-kanan", "semak-tengah-kanan", "bingkai", "bedeng-kiri", "bedeng-kanan", "tanjung-kiri", "tanjung-kanan"]
 
 
 def compose(boxes, photo=None):

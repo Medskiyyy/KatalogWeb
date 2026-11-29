@@ -177,6 +177,9 @@ def batch5():
 def batch6():
     field = tio.key(RAW / "d22-sawah-depan.png", 120, 50)
     save(green_tips(despill(field)), "mng-sawah-bajanjang")
+    beds = tio.split(tio.key(RAW / "d23-bedeng.png", 120, 50), 30)
+    save(beds[0], "mng-bedeng-kiri")
+    save(beds[-1], "mng-bedeng-kanan")
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ import { MusicPlayer } from "@/components/MusicPlayer";
 import type { NikahSiteConfig } from "@/lib/schema";
 import { playSfx } from "@/lib/sfx";
 import { buildWhatsAppUrl, cn } from "@/lib/utils";
-import { DIO_W, DioLayer, DioStage, ENTER_EASE, Slide, dioBox } from "@/templates/nikah/diorama";
+import { DIO_W, DioLayer, DioStage, ENTER_EASE, Slide, SwayingPlant, dioBox } from "@/templates/nikah/diorama";
 
 interface NikahMinangGadangTemplateProps {
   site: NikahSiteConfig;
@@ -90,6 +90,8 @@ const ASSETS = {
   rangkiangKanan: `${SC}/rangkiang-kanan.webp`,
   bingkai: `${SC}/bingkai.webp`,
   sawah: `${SC}/sawah.webp`,
+  bedengKiri: `${SC}/bedeng-kiri.webp`,
+  bedengKanan: `${SC}/bedeng-kanan.webp`,
   tanjungKiri: `${SC}/tanjung-kiri.webp`,
   tanjungKanan: `${SC}/tanjung-kanan.webp`,
   penutup: `${SC}/penutup.webp`,
@@ -114,7 +116,7 @@ const DIAL = { x: 260 / 519, y: 788 / 1169, r: 112 / 519, aspect: 519 / 1169 };
 const CARANO_RIM = 0.3;
 
 const BOX = {
-  halaman: dioBox(0, 1279, 1080, 621),
+  halaman: dioBox(0, 1304, 1080, 616),
   kelapaKiri: dioBox(0, 698, 430, 532),
   kelapaKanan: dioBox(690, 701, 390, 529),
   semakKiri: dioBox(0, 1346, 185, 246),
@@ -125,7 +127,9 @@ const BOX = {
   rangkiangKiri: dioBox(58, 1111, 140, 309),
   rangkiangKanan: dioBox(857, 1218, 190, 210),
   bingkai: dioBox(375, 1146, 330, 464),
-  sawah: dioBox(0, 1540, 1080, 380),
+  bedengKiri: dioBox(0, 1596, 450, 324),
+  bedengKanan: dioBox(630, 1574, 450, 346),
+  bayanganBingkai: dioBox(340, 1586, 400, 50),
   tanjungKiri: dioBox(0, 12, 345, 418),
   tanjungKanan: dioBox(750, 48, 330, 362),
   marawaKiri: dioBox(60, 440, 240, 620),
@@ -488,6 +492,10 @@ function MinangScene({
         <DioLayer src={ASSETS.semakTengahKiri} box={BOX.semakTengahKiri} />
         <DioLayer src={ASSETS.semakKanan} box={BOX.semakKanan} />
         <DioLayer src={ASSETS.semakTengahKanan} box={BOX.semakTengahKanan} />
+        <div
+          className="absolute"
+          style={{ ...BOX.bayanganBingkai, background: "radial-gradient(50% 50% at 50% 50%, rgba(40,34,24,0.55) 0%, rgba(40,34,24,0) 100%)" }}
+        />
         {inFrame}
         <DioLayer src={ASSETS.bingkai} box={BOX.bingkai} />
       </div>
@@ -498,7 +506,8 @@ function MinangScene({
         transition={{ duration: timing?.kameraLama ?? 0, delay: at("kamera") ?? 0, ease: CAMERA_EASE }}
         className="absolute inset-0"
       >
-        <DioLayer src={ASSETS.sawah} box={BOX.sawah} />
+        <SwayingPlant src={ASSETS.bedengKiri} box={BOX.bedengKiri} origin="50% 100%" at={null} sway={sway} angle={1.2} period={6.4} />
+        <SwayingPlant src={ASSETS.bedengKanan} box={BOX.bedengKanan} origin="50% 100%" at={null} sway={sway} angle={-1.4} period={5.8} />
       </motion.div>
 
       <Slide at={at("tanjung")} from={{ x: "-60%", y: "-40%", rotate: -6 }} duration={3.6} className="absolute" style={BOX.tanjungKiri}>
