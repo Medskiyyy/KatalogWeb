@@ -1306,7 +1306,7 @@ export function NikahMinangGadangTemplate({ site, embedded = false }: NikahMinan
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[26%] bg-gradient-to-t from-[#1E1A18]/90 via-[#1E1A18]/50 to-transparent"
           />
 
-          <div className="relative flex h-full flex-col items-center px-6 pt-[8svh] pb-[76px] text-center">
+          <div className="relative flex h-full flex-col items-center px-6 pt-[8svh] pb-[70px] text-center">
             <motion.p
               initial={motionOn ? { opacity: 0, letterSpacing: "0.8em" } : false}
               animate={!motionOn || heroReady ? { opacity: 1, letterSpacing: "0.34em" } : undefined}
@@ -1329,25 +1329,25 @@ export function NikahMinangGadangTemplate({ site, embedded = false }: NikahMinan
               </span>
               {data.bride.nickname}
             </motion.h1>
+            <motion.div
+              initial={motionOn ? { opacity: 0, y: 12 } : false}
+              animate={!motionOn || heroReady ? { opacity: 1, y: 0 } : undefined}
+              transition={{ duration: 0.9, delay: 1.4, ease: CINEMATIC_EASE }}
+              className="mt-3 flex items-center justify-center gap-3"
+            >
+              <span className="h-px w-8" style={{ backgroundColor: `${INK}80` }} />
+              <p className="text-sm font-medium tracking-[0.24em] tabular-nums" style={{ color: INK }}>
+                {numericDate}
+              </p>
+              <span className="h-px w-8" style={{ backgroundColor: `${INK}80` }} />
+            </motion.div>
 
             <div className="mt-auto">
-              <motion.div
-                initial={motionOn ? { opacity: 0, y: 12 } : false}
-                animate={!motionOn || heroReady ? { opacity: 1, y: 0 } : undefined}
-                transition={{ duration: 0.9, delay: 1.8, ease: CINEMATIC_EASE }}
-                className="flex items-center justify-center gap-3"
-              >
-                <span className="h-px w-8" style={{ backgroundColor: `${KREM}B3` }} />
-                <p className="text-sm tracking-[0.24em] tabular-nums" style={{ color: KREM }}>
-                  {numericDate}
-                </p>
-                <span className="h-px w-8" style={{ backgroundColor: `${KREM}B3` }} />
-              </motion.div>
               <motion.p
                 initial={motionOn ? { opacity: 0, y: 8 } : false}
                 animate={!motionOn || heroReady ? { opacity: 1, y: 0 } : undefined}
                 transition={{ duration: 0.9, delay: 2.2, ease: CINEMATIC_EASE }}
-                className="mt-2 font-[family-name:var(--font-cormorant)] text-2xl font-semibold italic"
+                className="font-[family-name:var(--font-cormorant)] text-2xl leading-tight font-semibold italic"
                 style={{ color: KREM }}
               >
                 Salamaik datang, {guestName}
