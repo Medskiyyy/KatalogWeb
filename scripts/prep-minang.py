@@ -100,6 +100,40 @@ def batch2():
     save(tio.key(RAW / "d12-carano.png", 120, 50), "mng-carano")
 
 
+def batch3():
+    tower = tio.key(RAW / "d13-jam-gadang.png", 110, 45)
+    box = tower.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    save(tower, "mng-jam-gadang")
+    print("  dial centre in crop:", 385 - box[0], 830 - box[1])
+    ducks = tio.key(RAW / "d14-itik.png", 120, 50)
+    rows = tio.split_rows(ducks, 20)
+    strip = rows[0].crop(rows[0].getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+    strip.crop((0, 0, 1260, strip.height)).save(DST / "mng-strip-itik.webp", quality=88, method=6)
+    print("mng-strip-itik", (1260, strip.height))
+    save(rows[1], "mng-itik")
+
+
+def petals():
+    """Four single tanjung flowers (d16) packed into a 4-cell sheet for the falling petals."""
+    flowers = tio.split(tio.key(RAW / "d16-kelopak.png", 120, 50), 30)
+    out = Image.new("RGBA", (256, 64))
+    for i, flower in enumerate(flowers[:4]):
+        flower = despill(flower.crop(flower.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()))
+        flower.thumbnail((60, 60), Image.LANCZOS)
+        out.alpha_composite(flower, (i * 64 + (64 - flower.width) // 2, (64 - flower.height) // 2))
+    out.save(DST / "mng-kelopak-sheet.webp", quality=90, method=6)
+
+
+def marawa_banner():
+    """The still banner from frame 1 of the marawa sheet, without its pole, for the event flags."""
+    raw = tio.key(RAW / "d10-marawa.png", 120, 50)
+    banner = raw.crop((240, 98, 372, 700))
+    save(despill(banner), "mng-marawa-kain")
+
+
 if __name__ == "__main__":
     main()
     batch2()
+    batch3()
+    petals()
+    marawa_banner()

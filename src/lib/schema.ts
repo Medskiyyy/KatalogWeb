@@ -435,6 +435,11 @@ export const SiteConfigSchema = z.discriminatedUnion("templateId", [
   }),
   z.object({
     ...BaseSiteFields,
+    templateId: z.literal("nikah-minang-gadang"),
+    data: NikahDataSchema,
+  }),
+  z.object({
+    ...BaseSiteFields,
     templateId: z.literal("nikah-pink-castle"),
     data: NikahDataSchema,
   }),
@@ -561,6 +566,7 @@ export type NikahSiteConfig = Extract<
       | "nikah-jawa"
       | "nikah-wayang-kelir"
       | "nikah-batak-bolon"
+      | "nikah-minang-gadang"
       | "nikah-sunda"
       | "nikah-motion"
       | ExtendedNikahTemplateId;
@@ -1617,6 +1623,128 @@ export function createDefaultSiteConfig(
             {
               "label": "Martumpol",
               "detail": "Ikat janji di hadapan jemaat, Sabtu, 3 Juli 2027 pukul 10.00 WIB di gereja yang sama."
+            }
+          ]
+        },
+      };
+
+    case "nikah-minang-gadang":
+      return {
+        slug: cleanedSlug,
+        templateId,
+        title: "Baralek Fadhil & Annisa",
+        seoDescription: "Undangan pernikahan adat Minangkabau Fadhil Rahman Chaniago dan Annisa Putri Koto.",
+        createdAt: today,
+        orderNote: "Order baru Shopee",
+        musicTrack: "builtin:nikah-minang",
+        data: {
+          "bride": {
+            "nickname": "Annisa",
+            "fullName": "Annisa Putri Koto",
+            "parents": "Putri dari Bapak Hendri Datuak Bagindo & Ibu Yusnidar",
+            "photoUrl": "/demo/nikah-bride.webp"
+          },
+          "groom": {
+            "nickname": "Fadhil",
+            "fullName": "Fadhil Rahman Chaniago",
+            "parents": "Putra dari Bapak Syafril Sutan Mangkuto & Ibu Rosmaini",
+            "photoUrl": "/demo/nikah-groom.webp"
+          },
+          "weddingDateIso": "2027-08-14T08:00:00+07:00",
+          "blessingQuote": {
+            "text": "Ka pasa mambali bungo,\nbungo tanjuang dibaok pulang.\nKami mananti dunsanak sadonyo,\ntando kasiah nan indak ilang.",
+            "source": "Pantun Pasambahan"
+          },
+          "akad": {
+            "dateLabel": "Sabtu, 14 Agustus 2027",
+            "timeLabel": "08.00 - 10.00 WIB",
+            "venueName": "Masjid Raya Sumatera Barat",
+            "address": "Jl. Khatib Sulaiman, Padang Utara, Kota Padang",
+            "mapsUrl": "https://maps.google.com/?q=-0.9249,100.3622"
+          },
+          "resepsi": {
+            "dateLabel": "Sabtu, 14 Agustus 2027",
+            "timeLabel": "11.00 - 16.00 WIB",
+            "venueName": "Gedung Baralek Rumah Gadang Saiyo",
+            "address": "Jl. Sudirman No. 12, Bukittinggi, Sumatera Barat",
+            "mapsUrl": "https://maps.google.com/?q=-0.3051,100.3693"
+          },
+          "storyTimeline": [
+            {
+              "year": "2022",
+              "title": "Basobok di Bukittinggi",
+              "description": "Kami pertama bertemu di acara alumni kampus, di bawah Jam Gadang yang ramai sore itu."
+            },
+            {
+              "year": "2025",
+              "title": "Maminang & Batimbang Tando",
+              "description": "Keluarga Annisa datang meminang, kedua keluarga bertukar tanda sebagai ikatan yang disepakati bersama."
+            },
+            {
+              "year": "2027",
+              "title": "Akad Nikah & Baralek",
+              "description": "Kami mengikat janji di hadapan keluarga, lalu baralek bersama dunsanak dan sahabat."
+            }
+          ],
+          "gallery": [
+            "/demo/nikah-minang-couple.webp",
+            "/demo/nikah-couple.webp",
+            "/demo/nikah-gallery-1.webp",
+            "/demo/nikah-gallery-2.webp",
+            "/demo/nikah-gallery-3.webp",
+            "/demo/nikah-gallery-4.webp"
+          ],
+          "digitalEnvelopes": [
+            {
+              "bankName": "BSI",
+              "accountNumber": "7184032915",
+              "accountHolder": "Annisa Putri Koto"
+            },
+            {
+              "bankName": "Bank Nagari",
+              "accountNumber": "10020210483756",
+              "accountHolder": "Fadhil Rahman Chaniago"
+            }
+          ],
+          "rsvpWhatsapp": "6281234567890",
+          "dresscode": {
+            "note": "Busana muslim formal atau baju kuruang, dengan aksen warna marawa: hitam, merah, dan kuning emas.",
+            "colors": [
+              {
+                "label": "Hitam Marawa",
+                "hex": "#1E1A18"
+              },
+              {
+                "label": "Merah Marawa",
+                "hex": "#9E2A24"
+              },
+              {
+                "label": "Kuning Marawa",
+                "hex": "#E6B320"
+              }
+            ]
+          },
+          "giftAddress": {
+            "recipient": "Fadhil & Annisa (0812-3456-7890)",
+            "address": "Jl. Sudirman No. 12, Bukittinggi, Sumatera Barat"
+          },
+          "initialPrayers": [
+            {
+              "name": "Keluarga Besar Koto",
+              "relation": "Hadir",
+              "message": "Salamaik baralek, samoga jadi rumah tanggo nan sakinah, mawaddah, warahmah."
+            },
+            {
+              "name": "Kawan Satu Kampus",
+              "relation": "Hadir",
+              "message": "Ikut babahagia! Basobok di Bukittinggi, kami pasti datang."
+            }
+          ],
+          "culturalNote": "Dengan memohon rahmat dan ridha Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dalam Akad Nikah dan Baralek kami.",
+          "ceremonyExtras": [
+            {
+              "label": "Manjapuik Marapulai",
+              "detail": "Keluarga anak daro menjemput marapulai, Sabtu, 14 Agustus 2027 pukul 07.00 WIB dari rumah keluarga Chaniago."
             }
           ]
         },

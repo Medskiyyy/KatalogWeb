@@ -48,7 +48,7 @@ describe("Demo JSON configs & Zod schema", () => {
 
   it("creates valid default configs for all 44 template IDs", () => {
     const templateIds: TemplateId[] = BRAND.templates.map((item) => item.id);
-    expect(BRAND.templates).toHaveLength(44);
+    expect(BRAND.templates).toHaveLength(45);
     for (const templateId of templateIds) {
       const config = createDefaultSiteConfig(templateId, `demo-${templateId}`);
       expect(() => SiteConfigSchema.parse(config)).not.toThrow();

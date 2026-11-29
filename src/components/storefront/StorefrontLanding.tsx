@@ -40,6 +40,7 @@ const ADAT_BASE_IDS = new Set<TemplateCatalogItem["id"]>([
   "nikah-jawa",
   "nikah-wayang-kelir",
   "nikah-batak-bolon",
+  "nikah-minang-gadang",
   "nikah-sunda",
 ]);
 const ROMANTIC_BASE_IDS = new Set<TemplateCatalogItem["id"]>([
@@ -105,6 +106,7 @@ const HERO_TAB_LABELS: Record<TemplateCatalogItem["id"], string> = {
   "nikah-jawa": "Adat Jawa",
   "nikah-wayang-kelir": "Wayang Sinematik",
   "nikah-batak-bolon": "Batak Sinematik",
+  "nikah-minang-gadang": "Minang Sinematik",
   "nikah-sunda": "Adat Sunda",
   "nikah-motion": "Motion Bunga",
   ...(Object.fromEntries(
@@ -133,6 +135,7 @@ const STAGE_TINTS: Record<TemplateCatalogItem["id"], string> = {
   "nikah-jawa": "#F7F1E5",
   "nikah-wayang-kelir": "#EFE6DA",
   "nikah-batak-bolon": "#ECE7EA",
+  "nikah-minang-gadang": "#EAF0F4",
   "nikah-sunda": "#EEF4EF",
   "nikah-motion": "#F4ECE0",
   ...(Object.fromEntries(

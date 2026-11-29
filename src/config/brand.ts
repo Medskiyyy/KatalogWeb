@@ -17,6 +17,7 @@ export type TemplateId =
   | "nikah-jawa"
   | "nikah-wayang-kelir"
   | "nikah-batak-bolon"
+  | "nikah-minang-gadang"
   | "nikah-sunda"
   | "nikah-motion"
   | ExtendedNikahTemplateId
@@ -474,6 +475,32 @@ export const BRAND = {
         "Jadwal Pemberkatan Nikah & Pesta Unjuk (hari, tanggal, jam, tempat, link Maps):",
         "Martumpol / acara adat lain (opsional) & Umpasa pilihan:",
         "Kisah Singkat, Rekening Tumpak Digital & Alamat Kirim Kado:",
+        "Nomor WhatsApp Konfirmasi Hadir & Foto Prewedding (5-6 foto):",
+      ].join("\n"),
+    },
+    {
+      id: "nikah-minang-gadang",
+      name: "Undangan Adat Minangkabau Sinematik",
+      category: "Pernikahan",
+      demoSlug: "fadhil-annisa",
+      price: 79000,
+      priceLabel: "Rp79.000",
+      thumbnail: "/demo/minang-cinematic/scene/poster.webp",
+      tagline:
+        "Kain songket tergulung naik ke nagari di kaki Gunung Marapi: Rumah Gadang bergonjong naik bersama halamannya, marawa berkibar, foto mempelai di bingkai ukiran itiak pulang patang.",
+      highlights: [
+        "Pembuka songket balapak tergulung naik diiringi bunyi talempong, lalu Rumah Gadang, rangkiang, sawah berjenjang, dan dahan bungo tanjuang tersusun pelan",
+        "Pantun pasambahan di songket yang terbentang, itik beriringan menuju foto mempelai, jarum Jam Gadang berputar ke jam akad, marawa dinaikkan di tiap acara",
+        "Galeri foto di sawah berjenjang, kisah mengulur seperti kaluak paku, tanda kasih di carano bertutup dalamak, rekening salin 1 klik, serta RSVP & doa tamu",
+      ],
+      buyerFormTemplate: [
+        "FORMAT ORDER - UNDANGAN ADAT MINANGKABAU SINEMATIK",
+        "Pilihan Nama Link Web: (contoh: fadhil-annisa)",
+        "Marapulai (panggilan, nama lengkap dengan suku, putra dari Bapak/Ibu):",
+        "Anak Daro (panggilan, nama lengkap dengan suku, putri dari Bapak/Ibu):",
+        "Jadwal Akad Nikah & Baralek (hari, tanggal, jam, tempat, link Maps):",
+        "Manjapuik Marapulai / acara adat lain (opsional) & Pantun pilihan:",
+        "Kisah Singkat, Rekening Tanda Kasih & Alamat Kirim Kado:",
         "Nomor WhatsApp Konfirmasi Hadir & Foto Prewedding (5-6 foto):",
       ].join("\n"),
     },

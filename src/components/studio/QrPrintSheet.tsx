@@ -42,6 +42,7 @@ function getSiteThumbnail(site: SiteConfig): string {
     case "nikah-jawa":
     case "nikah-wayang-kelir":
     case "nikah-batak-bolon":
+    case "nikah-minang-gadang":
     case "nikah-sunda":
     case "nikah-motion":
       return site.data.gallery[0] || site.data.bride.photoUrl;
