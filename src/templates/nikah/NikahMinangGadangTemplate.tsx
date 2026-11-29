@@ -137,33 +137,34 @@ const BOX = {
 const MARAWA_SLICES = 12;
 
 interface SceneTiming {
-  rumah: number;
-  sawah: number;
-  tanjung: number;
+  kamera: number;
+  kameraLama: number;
   pipit: number;
+  tanjung: number;
   marawa: number;
   sinar: number;
 }
 
 const PROLOGUE_TIMING: SceneTiming = {
-  rumah: 0.6,
-  sawah: 4.6,
-  tanjung: 6.4,
-  pipit: 7.4,
-  marawa: 8.4,
-  sinar: 10.4,
+  kamera: 0.3,
+  kameraLama: 9.5,
+  pipit: 3.6,
+  tanjung: 5.4,
+  marawa: 7,
+  sinar: 8.6,
 };
 
 const PANEL_TIMING: SceneTiming = {
-  rumah: 0.3,
-  sawah: 2.2,
-  tanjung: 3.1,
-  pipit: 3.6,
-  marawa: 4.2,
-  sinar: 5.4,
+  kamera: 0.2,
+  kameraLama: 4,
+  pipit: 1.5,
+  tanjung: 2.4,
+  marawa: 3.2,
+  sinar: 4.4,
 };
 
-const PROLOGUE_MS = 12800;
+const CAMERA_EASE = [0.4, 0, 0.2, 1] as const;
+const PROLOGUE_MS = 11200;
 const CURTAIN_MS = 2300;
 
 const SPARROWS = [
@@ -352,29 +353,24 @@ function MarawaBanner({ wave }: { wave: boolean }) {
   );
 }
 
-function Marawa({ box, at, wave, mirror }: { box: React.CSSProperties; at?: number | null; wave: boolean; mirror?: boolean }) {
-  const flag = (
-    <div className={cn("absolute inset-0", mirror && "-scale-x-100")}>
-      <svg viewBox="0 0 240 620" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <path d="M 20 620 L 22 120 Q 26 40 165 32" fill="none" stroke="#6E5220" strokeWidth="10" strokeLinecap="round" />
-        <path d="M 20 620 L 22 120 Q 26 40 165 32" fill="none" stroke="#D8B85E" strokeWidth="6.5" strokeLinecap="round" />
-        <path d="M 19 600 L 20.5 124 Q 24 48 150 36" fill="none" stroke="#F4E2A0" strokeWidth="1.6" strokeLinecap="round" opacity="0.8" />
-      </svg>
-      <MarawaBanner wave={wave} />
-    </div>
-  );
-  if (at === undefined) {
-    return (
-      <div className="absolute" style={box}>
-        {flag}
-      </div>
-    );
-  }
+function Marawa({ box, at, wave, mirror }: { box: React.CSSProperties; at: number | null; wave: boolean; mirror?: boolean }) {
   return (
-    <div className="absolute overflow-hidden" style={box}>
-      <Slide at={at} from={{ y: "100%" }} duration={3} hideUntilStart>
-        {flag}
-      </Slide>
+    <div className="absolute" style={box}>
+      <div className={cn("absolute inset-0", mirror && "-scale-x-100")}>
+        <svg viewBox="0 0 240 620" className="absolute inset-0 h-full w-full" aria-hidden="true">
+          <path d="M 20 620 L 22 120 Q 26 40 165 32" fill="none" stroke="#6E5220" strokeWidth="10" strokeLinecap="round" />
+          <path d="M 20 620 L 22 120 Q 26 40 165 32" fill="none" stroke="#D8B85E" strokeWidth="6.5" strokeLinecap="round" />
+          <path d="M 19 600 L 20.5 124 Q 24 48 150 36" fill="none" stroke="#F4E2A0" strokeWidth="1.6" strokeLinecap="round" opacity="0.8" />
+        </svg>
+        <motion.div
+          initial={at === null ? false : { scaleY: 0 }}
+          animate={{ scaleY: 1 }}
+          transition={{ duration: 1.8, delay: at ?? 0, ease: [0.3, 0, 0.2, 1] }}
+          className="absolute inset-0 origin-[54%_6%]"
+        >
+          <MarawaBanner wave={wave} />
+        </motion.div>
+      </div>
     </div>
   );
 }
@@ -398,7 +394,7 @@ function MinangScene({
 
       {inSky}
 
-      <Slide at={at("rumah")} from={{ y: "62%" }} duration={6.4}>
+      <div className="absolute inset-0">
         {[
           { src: ASSETS.kelapaKiri, box: BOX.kelapaKiri, origin: "origin-[30%_100%]", angle: 1.1, period: 7 },
           { src: ASSETS.kelapaKanan, box: BOX.kelapaKanan, origin: "origin-[70%_100%]", angle: -1, period: 8 },
@@ -426,24 +422,29 @@ function MinangScene({
         <DioLayer src={ASSETS.rumah} box={BOX.rumah} />
         <DioLayer src={ASSETS.rangkiangKiri} box={BOX.rangkiangKiri} />
         <DioLayer src={ASSETS.rangkiangKanan} box={BOX.rangkiangKanan} />
-        <Marawa box={BOX.marawaKecilKiri} wave={sway} />
-        <Marawa box={BOX.marawaKecilKanan} wave={sway} mirror />
+        <Marawa box={BOX.marawaKecilKiri} at={at("marawa", 0.9)} wave={sway} />
+        <Marawa box={BOX.marawaKecilKanan} at={at("marawa", 1.2)} wave={sway} mirror />
         <DioLayer src={ASSETS.semakKiri} box={BOX.semakKiri} />
         <DioLayer src={ASSETS.semakTengahKiri} box={BOX.semakTengahKiri} />
         <DioLayer src={ASSETS.semakKanan} box={BOX.semakKanan} />
         <DioLayer src={ASSETS.semakTengahKanan} box={BOX.semakTengahKanan} />
         {inFrame}
         <DioLayer src={ASSETS.bingkai} box={BOX.bingkai} />
-      </Slide>
+      </div>
 
-      <Slide at={at("sawah")} from={{ y: "22%" }} duration={4.2}>
+      <motion.div
+        initial={timing ? { y: "7%" } : false}
+        animate={{ y: "0%" }}
+        transition={{ duration: timing?.kameraLama ?? 0, delay: at("kamera") ?? 0, ease: CAMERA_EASE }}
+        className="absolute inset-0"
+      >
         <SwayingPlant src={ASSETS.sawahBelakang} box={BOX.sawahBelakang} origin="50% 100%" at={null} sway={sway} angle={1.4} period={6.2} />
         <div
           className="absolute"
           style={{ ...BOX.sawahLumpur, background: "linear-gradient(180deg, #7F8E5E 0%, #66744A 40%, #4E5A38 100%)" }}
         />
         <SwayingPlant src={ASSETS.sawahDepan} box={BOX.sawahDepan} origin="50% 100%" at={null} sway={sway} angle={-1.8} period={5.4} />
-      </Slide>
+      </motion.div>
 
       <Slide at={at("tanjung")} from={{ x: "-60%", y: "-40%", rotate: -6 }} duration={3.6} className="absolute" style={BOX.tanjungKiri}>
         <motion.img
@@ -552,10 +553,10 @@ function Prologue({ onDone }: { onDone: () => void }) {
     >
       <DioStage className="bottom-0">
         <motion.div
-          initial={{ scale: 1.4 }}
+          initial={{ scale: 1.8 }}
           animate={{ scale: 1 }}
-          transition={{ duration: 12, delay: 0.3, ease: [0.45, 0, 0.15, 1] }}
-          className="absolute inset-0 origin-[50%_100%]"
+          transition={{ duration: PROLOGUE_TIMING.kameraLama, delay: PROLOGUE_TIMING.kamera, ease: CAMERA_EASE }}
+          className="absolute inset-0 origin-[50%_0%]"
         >
           <MinangScene timing={PROLOGUE_TIMING} sway inSky={<Sparrows start={PROLOGUE_TIMING.pipit} />} />
         </motion.div>
