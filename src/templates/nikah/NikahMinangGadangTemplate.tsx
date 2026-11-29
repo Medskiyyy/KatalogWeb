@@ -84,7 +84,6 @@ const ASSETS = {
   penutup: `${SC}/penutup.webp`,
   gulunganV: `${SC}/gulungan-v.webp`,
   pipit: `${MNG}/mng-pipit-sheet.webp`,
-  marawa: `${MNG}/mng-marawa-sheet.webp`,
   marawaKain: `${MNG}/mng-marawa-kain.webp`,
   kelopak: `${MNG}/mng-kelopak-sheet.webp`,
   songket: `${MNG}/mng-songket.webp`,
@@ -113,14 +112,17 @@ const BOX = {
   sawahDepan: dioBox(0, 1685, 1080, 235),
   tanjungKiri: dioBox(0, 12, 345, 418),
   tanjungKanan: dioBox(750, 48, 330, 362),
-  marawaKiri: dioBox(66, 0, 285, 1000),
-  marawaKanan: dioBox(729, 0, 285, 1000),
+  marawaKiri: dioBox(60, 440, 240, 620),
+  marawaKanan: dioBox(780, 440, 240, 620),
+  marawaKecilKiri: dioBox(255, 1150, 132, 341),
+  marawaKecilKanan: dioBox(693, 1150, 132, 341),
+  sawahLumpur: dioBox(0, 1700, 1080, 220),
   bayanganRumah: dioBox(70, 1296, 940, 70),
   bayanganKiri: dioBox(40, 1398, 180, 40),
   bayanganKanan: dioBox(840, 1408, 220, 40),
 };
 
-const MARAWA_TOP = 470 / 1000;
+const MARAWA_SLICES = 12;
 
 interface SceneTiming {
   rumah: number;
@@ -314,19 +316,52 @@ function ItikStrip({ className }: { className?: string }) {
   );
 }
 
-function Marawa({ box, at, flutter, mirror }: { box: React.CSSProperties; at: number | null; flutter: boolean; mirror?: boolean }) {
+function MarawaBanner({ wave }: { wave: boolean }) {
+  return (
+    <div className={cn("absolute origin-top", wave && "marawa-sway")} style={{ left: "54.2%", top: "5.8%", width: "29.2%", height: "57.3%" }}>
+      {Array.from({ length: MARAWA_SLICES }, (_, i) => (
+        <div
+          key={i}
+          className={cn("absolute inset-x-0", wave && "marawa-wave")}
+          style={
+            {
+              top: `${(i * 100) / MARAWA_SLICES}%`,
+              height: `${100 / MARAWA_SLICES + 0.5}%`,
+              backgroundImage: `url(${ASSETS.marawaKain})`,
+              backgroundSize: `100% ${MARAWA_SLICES * 100}%`,
+              backgroundPosition: `0 ${(i / (MARAWA_SLICES - 1)) * 100}%`,
+              animationDelay: `${-(i * 0.13).toFixed(2)}s`,
+              "--amp": `${(i / (MARAWA_SLICES - 1)) * 11}%`,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+function Marawa({ box, at, wave, mirror }: { box: React.CSSProperties; at?: number | null; wave: boolean; mirror?: boolean }) {
+  const flag = (
+    <div className={cn("absolute inset-0", mirror && "-scale-x-100")}>
+      <svg viewBox="0 0 240 620" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <path d="M 20 620 L 22 120 Q 26 40 165 32" fill="none" stroke="#6E5220" strokeWidth="10" strokeLinecap="round" />
+        <path d="M 20 620 L 22 120 Q 26 40 165 32" fill="none" stroke="#D8B85E" strokeWidth="6.5" strokeLinecap="round" />
+        <path d="M 19 600 L 20.5 124 Q 24 48 150 36" fill="none" stroke="#F4E2A0" strokeWidth="1.6" strokeLinecap="round" opacity="0.8" />
+      </svg>
+      <MarawaBanner wave={wave} />
+    </div>
+  );
+  if (at === undefined) {
+    return (
+      <div className="absolute" style={box}>
+        {flag}
+      </div>
+    );
+  }
   return (
     <div className="absolute overflow-hidden" style={box}>
       <Slide at={at} from={{ y: "100%" }} duration={3} hideUntilStart>
-        <div
-          className={cn("absolute inset-x-0 aspect-[380/768]", flutter && "marawa-flutter")}
-          style={{
-            top: `${MARAWA_TOP * 100}%`,
-            backgroundImage: `url(${ASSETS.marawa})`,
-            backgroundSize: "300% 100%",
-            transform: mirror ? "scaleX(-1)" : undefined,
-          }}
-        />
+        {flag}
       </Slide>
     </div>
   );
@@ -351,9 +386,9 @@ function MinangScene({
 
       {inSky}
 
-      <Slide at={at("rumah")} from={{ y: "35%" }} duration={6}>
-        <Marawa box={BOX.marawaKiri} at={at("marawa")} flutter={sway} />
-        <Marawa box={BOX.marawaKanan} at={at("marawa", 0.4)} flutter={sway} mirror />
+      <Slide at={at("rumah")} from={{ y: "62%" }} duration={6.4}>
+        <Marawa box={BOX.marawaKiri} at={at("marawa")} wave={sway} />
+        <Marawa box={BOX.marawaKanan} at={at("marawa", 0.4)} wave={sway} mirror />
         <DioLayer src={ASSETS.halaman} box={BOX.halaman} />
         {[BOX.bayanganRumah, BOX.bayanganKiri, BOX.bayanganKanan].map((box, i) => (
           <div
@@ -365,30 +400,20 @@ function MinangScene({
         <DioLayer src={ASSETS.rumah} box={BOX.rumah} />
         <DioLayer src={ASSETS.rangkiangKiri} box={BOX.rangkiangKiri} />
         <DioLayer src={ASSETS.rangkiangKanan} box={BOX.rangkiangKanan} />
+        <Marawa box={BOX.marawaKecilKiri} wave={sway} />
+        <Marawa box={BOX.marawaKecilKanan} wave={sway} mirror />
         {inFrame}
         <DioLayer src={ASSETS.bingkai} box={BOX.bingkai} />
       </Slide>
 
-      <SwayingPlant
-        src={ASSETS.sawahBelakang}
-        box={BOX.sawahBelakang}
-        origin="50% 100%"
-        at={at("sawah")}
-        sway={sway}
-        angle={1.4}
-        period={6.2}
-        fromY="140%"
-      />
-      <SwayingPlant
-        src={ASSETS.sawahDepan}
-        box={BOX.sawahDepan}
-        origin="50% 100%"
-        at={at("sawah", 0.4)}
-        sway={sway}
-        angle={-1.8}
-        period={5.4}
-        fromY="100%"
-      />
+      <Slide at={at("sawah")} from={{ y: "22%" }} duration={4.2}>
+        <SwayingPlant src={ASSETS.sawahBelakang} box={BOX.sawahBelakang} origin="50% 100%" at={null} sway={sway} angle={1.4} period={6.2} />
+        <div
+          className="absolute"
+          style={{ ...BOX.sawahLumpur, background: "linear-gradient(180deg, #7F8E5E 0%, #66744A 40%, #4E5A38 100%)" }}
+        />
+        <SwayingPlant src={ASSETS.sawahDepan} box={BOX.sawahDepan} origin="50% 100%" at={null} sway={sway} angle={-1.8} period={5.4} />
+      </Slide>
 
       <Slide at={at("tanjung")} from={{ x: "-60%", y: "-40%", rotate: -6 }} duration={3.6} className="absolute" style={BOX.tanjungKiri}>
         <motion.img
@@ -1106,14 +1131,16 @@ export function NikahMinangGadangTemplate({ site, embedded = false }: NikahMinan
           to { background-position: 133.333% 0; }
         }
         .bird-flap { animation: birdFlap 0.45s steps(4) infinite; }
-        @keyframes marawaFlutter {
-          0% { background-position: 0% 0; }
-          25% { background-position: 50% 0; }
-          50% { background-position: 100% 0; }
-          75% { background-position: 50% 0; }
-          100% { background-position: 0% 0; }
+        @keyframes marawaWave {
+          from { transform: translateX(calc(var(--amp) * -1)); }
+          to { transform: translateX(var(--amp)); }
         }
-        .marawa-flutter { animation: marawaFlutter 1.5s steps(1, end) infinite; }
+        .marawa-wave { animation: marawaWave 1.7s ease-in-out infinite alternate; }
+        @keyframes marawaSway {
+          from { transform: rotate(-2.5deg); }
+          to { transform: rotate(3deg); }
+        }
+        .marawa-sway { animation: marawaSway 4.6s ease-in-out infinite alternate; }
         @keyframes petalFall {
           0% { transform: translate(0px, -20px) rotate(0deg); opacity: 0; }
           10% { opacity: 0.95; }
@@ -1123,7 +1150,7 @@ export function NikahMinangGadangTemplate({ site, embedded = false }: NikahMinan
         }
         .petal-fall { animation: petalFall 13s linear infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .bird-flap, .petal-fall, .marawa-flutter { animation: none !important; }
+          .bird-flap, .petal-fall, .marawa-wave, .marawa-sway { animation: none !important; }
         }
       `}</style>
 

@@ -92,8 +92,6 @@ def batch2():
     save(branches[-1], "mng-tanjung-kanan")
     bird = tio.key(RAW / "d9-pipit.png", 120, 50)
     sheet(bird, [22, 358, 702, 1038], 340, 120, 600).save(DST / "mng-pipit-sheet.webp", quality=90, method=6)
-    flag = tio.key(RAW / "d10-marawa.png", 120, 50)
-    sheet(flag, [86, 492, 924], 380, 0, 768).save(DST / "mng-marawa-sheet.webp", quality=90, method=6)
     raw = Image.open(RAW / "d11-songket.png").convert("RGB")
     raw.crop((104, 96, 662, 1180)).resize((1080, 2097), Image.LANCZOS).crop((0, 0, 1080, 1920)).save(DST / "mng-songket.webp", quality=88, method=6)
     raw.crop((90, 1190, 680, 1240)).resize((1080, 92), Image.LANCZOS).save(DST / "mng-gulungan.webp", quality=88, method=6)
