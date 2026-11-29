@@ -707,20 +707,54 @@ function SlideDigit({ value, enabled }: { value: string; enabled: boolean }) {
   );
 }
 
+function ClockHand({
+  deg,
+  turns,
+  shown,
+  enabled,
+  width,
+  length,
+  tail,
+}: {
+  deg: number;
+  turns: number;
+  shown: boolean;
+  enabled: boolean;
+  width: number;
+  length: number;
+  tail: number;
+}) {
+  const height = length + tail;
+  return (
+    <motion.div
+      initial={{ rotate: enabled ? deg - 360 * turns : deg }}
+      animate={shown ? { rotate: deg } : undefined}
+      transition={{ duration: enabled ? 2.6 : 0, delay: 0.3, ease: [0.3, 0, 0.2, 1] }}
+      className="absolute rounded-full"
+      style={{
+        left: `${50 - width / 2}%`,
+        top: `${50 - length}%`,
+        width: `${width}%`,
+        height: `${height}%`,
+        backgroundColor: HITAM,
+        transformOrigin: `50% ${(length / height) * 100}%`,
+      }}
+    />
+  );
+}
+
 function JamGadang({ hour, minute, enabled }: { hour: number; minute: number; enabled: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
   const shown = !enabled || inView;
   const minuteDeg = minute * 6;
   const hourDeg = ((hour % 12) + minute / 60) * 30;
-  const spin = { duration: enabled ? 2.6 : 0, delay: 0.3, ease: [0.3, 0, 0.2, 1] as const };
 
   return (
     <div ref={ref} className="relative mx-auto aspect-[519/1169] w-[52%] max-w-[210px]">
       <img src={ASSETS.jamGadang} alt="Jam Gadang" className="absolute inset-0 h-full w-full drop-shadow-[0_12px_22px_rgba(30,26,24,0.3)]" />
-      <svg
+      <div
         aria-hidden="true"
-        viewBox="-100 -100 200 200"
         className="absolute"
         style={{
           left: `${(DIAL.x - DIAL.r) * 100}%`,
@@ -729,34 +763,13 @@ function JamGadang({ hour, minute, enabled }: { hour: number; minute: number; en
           height: `${DIAL.r * DIAL.aspect * 200}%`,
         }}
       >
-        <motion.line
-          x1="0"
-          y1="10"
-          x2="0"
-          y2="-52"
-          stroke={HITAM}
-          strokeWidth="7"
-          strokeLinecap="round"
-          initial={{ rotate: enabled ? hourDeg - 360 : hourDeg }}
-          animate={shown ? { rotate: hourDeg } : undefined}
-          transition={spin}
-          style={{ transformOrigin: "0px 0px" }}
+        <ClockHand deg={hourDeg} turns={1} shown={shown} enabled={enabled} width={4.2} length={25} tail={5} />
+        <ClockHand deg={minuteDeg} turns={2} shown={shown} enabled={enabled} width={2.6} length={38} tail={6} />
+        <div
+          className="absolute rounded-full border-2"
+          style={{ left: "46.5%", top: "46.5%", width: "7%", height: "7%", backgroundColor: EMAS, borderColor: HITAM }}
         />
-        <motion.line
-          x1="0"
-          y1="14"
-          x2="0"
-          y2="-78"
-          stroke={HITAM}
-          strokeWidth="4.5"
-          strokeLinecap="round"
-          initial={{ rotate: enabled ? minuteDeg - 720 : minuteDeg }}
-          animate={shown ? { rotate: minuteDeg } : undefined}
-          transition={spin}
-          style={{ transformOrigin: "0px 0px" }}
-        />
-        <circle r="6" fill={EMAS} stroke={HITAM} strokeWidth="2" />
-      </svg>
+      </div>
     </div>
   );
 }
