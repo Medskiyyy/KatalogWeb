@@ -13,10 +13,16 @@ W, H = 1080, 1920
 SKY_SHIFT = 430
 
 PLACE = {
+    "kelapa-kiri": (150, 1230, 560),
+    "kelapa-kanan": (930, 1230, 480),
     "halaman": (540, 1900, 1200),
     "rumah": (540, 1330, 1000),
     "rangkiang-kiri": (128, 1420, 140),
     "rangkiang-kanan": (952, 1428, 190),
+    "semak-kiri": (70, 1592, 230),
+    "semak-tengah-kiri": (300, 1602, 170),
+    "semak-kanan": (1010, 1592, 230),
+    "semak-tengah-kanan": (790, 1602, 170),
     "bingkai": (540, 1610, 330),
     "sawah-belakang": (540, 1730, 1120),
     "sawah-depan": (540, 1985, 1300),
@@ -25,6 +31,12 @@ PLACE = {
 }
 
 SOURCE = {
+    "kelapa-kiri": "kelapa-kiri",
+    "kelapa-kanan": "kelapa-kanan",
+    "semak-kiri": "semak-kembang-sepatu",
+    "semak-tengah-kiri": "semak-puring",
+    "semak-kanan": "semak-kembang-sepatu",
+    "semak-tengah-kanan": "semak-puring",
     "halaman": "halaman",
     "rumah": "rumah-gadang",
     "rangkiang-kiri": "rangkiang-tinggi",
@@ -37,6 +49,7 @@ SOURCE = {
 }
 
 FRAME_OPENING = (176, 177, 436, 748)
+FLIP = {"semak-kanan", "semak-tengah-kanan"}
 
 
 def grade(im):
@@ -75,6 +88,8 @@ def main():
     boxes = {}
     for name, (cx, base, width) in PLACE.items():
         im = grade(load(SOURCE[name]))
+        if name in FLIP:
+            im = im.transpose(Image.FLIP_LEFT_RIGHT)
         s = width / im.width
         im = im.resize((round(width), round(im.height * s)), Image.LANCZOS)
         x, y = round(cx - im.width / 2), round(base - im.height)
@@ -92,7 +107,7 @@ def main():
     poster(boxes)
 
 
-ORDER = ["halaman", "rumah", "rangkiang-kiri", "rangkiang-kanan", "bingkai", "sawah-belakang", "sawah-depan", "tanjung-kiri", "tanjung-kanan"]
+ORDER = ["kelapa-kiri", "kelapa-kanan", "halaman", "rumah", "rangkiang-kiri", "rangkiang-kanan", "semak-kiri", "semak-tengah-kiri", "semak-kanan", "semak-tengah-kanan", "bingkai", "sawah-belakang", "sawah-depan", "tanjung-kiri", "tanjung-kanan"]
 
 
 def compose(boxes, photo=None):
@@ -111,7 +126,8 @@ def compose(boxes, photo=None):
             layer.paste(pic, (fx, fy))
             canvas.alpha_composite(layer)
             layer = Image.new("RGBA", (W, H))
-        layer.paste(Image.open(OUT / f"{name}.webp").convert("RGBA"), (x, y))
+        im = Image.open(OUT / f"{name}.webp").convert("RGBA")
+        layer.paste(im, (x, y))
         canvas.alpha_composite(layer)
     return canvas
 

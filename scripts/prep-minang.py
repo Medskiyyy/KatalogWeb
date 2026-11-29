@@ -129,9 +129,26 @@ def marawa_banner():
     save(despill(banner), "mng-marawa-kain")
 
 
+def batch4():
+    palms = tio.key(RAW / "d17-kelapa.png", 120, 50)
+    palms = palms.crop((0, 0, palms.width, 640))
+    px = palms.load()
+    for y in range(palms.height):
+        for x in range(palms.width):
+            r, g, b, a = px[x, y]
+            if 0 < a < 250 and r > g and b > g * 0.85:
+                px[x, y] = (round(g * 0.9), g, round(g * 0.6), a)
+    groups = tio.split(palms, 40)
+    save(groups[0], "mng-kelapa-kiri")
+    save(groups[-1], "mng-kelapa-kanan")
+    bushes = tio.split(tio.key(RAW / "d18-semak.png", 120, 50), 10)
+    save(bushes[0], "mng-semak-kembang-sepatu")
+    save(bushes[1], "mng-semak-puring")
+
 if __name__ == "__main__":
     main()
     batch2()
     batch3()
     petals()
     marawa_banner()
+    batch4()

@@ -75,6 +75,12 @@ const ASSETS = {
   halaman: `${SC}/halaman.webp`,
   rumah: `${SC}/rumah.webp`,
   rangkiangKiri: `${SC}/rangkiang-kiri.webp`,
+  kelapaKiri: `${SC}/kelapa-kiri.webp`,
+  kelapaKanan: `${SC}/kelapa-kanan.webp`,
+  semakKiri: `${SC}/semak-kiri.webp`,
+  semakTengahKiri: `${SC}/semak-tengah-kiri.webp`,
+  semakKanan: `${SC}/semak-kanan.webp`,
+  semakTengahKanan: `${SC}/semak-tengah-kanan.webp`,
   rangkiangKanan: `${SC}/rangkiang-kanan.webp`,
   bingkai: `${SC}/bingkai.webp`,
   sawahBelakang: `${SC}/sawah-belakang.webp`,
@@ -104,6 +110,12 @@ const CARANO_RIM = 0.3;
 
 const BOX = {
   halaman: dioBox(0, 1279, 1080, 621),
+  kelapaKiri: dioBox(0, 698, 430, 532),
+  kelapaKanan: dioBox(690, 701, 390, 529),
+  semakKiri: dioBox(0, 1346, 185, 246),
+  semakTengahKiri: dioBox(215, 1409, 170, 193),
+  semakKanan: dioBox(895, 1346, 185, 246),
+  semakTengahKanan: dioBox(705, 1409, 170, 193),
   rumah: dioBox(40, 785, 1000, 545),
   rangkiangKiri: dioBox(58, 1111, 140, 309),
   rangkiangKanan: dioBox(857, 1218, 190, 210),
@@ -387,6 +399,20 @@ function MinangScene({
       {inSky}
 
       <Slide at={at("rumah")} from={{ y: "62%" }} duration={6.4}>
+        {[
+          { src: ASSETS.kelapaKiri, box: BOX.kelapaKiri, origin: "origin-[30%_100%]", angle: 1.1, period: 7 },
+          { src: ASSETS.kelapaKanan, box: BOX.kelapaKanan, origin: "origin-[70%_100%]", angle: -1, period: 8 },
+        ].map((palm) => (
+          <motion.img
+            key={palm.src}
+            src={palm.src}
+            alt=""
+            animate={sway ? { rotate: [0, palm.angle, -palm.angle * 0.5, 0] } : undefined}
+            transition={{ duration: palm.period, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+            className={cn("absolute", palm.origin)}
+            style={palm.box}
+          />
+        ))}
         <Marawa box={BOX.marawaKiri} at={at("marawa")} wave={sway} />
         <Marawa box={BOX.marawaKanan} at={at("marawa", 0.4)} wave={sway} mirror />
         <DioLayer src={ASSETS.halaman} box={BOX.halaman} />
@@ -402,6 +428,10 @@ function MinangScene({
         <DioLayer src={ASSETS.rangkiangKanan} box={BOX.rangkiangKanan} />
         <Marawa box={BOX.marawaKecilKiri} wave={sway} />
         <Marawa box={BOX.marawaKecilKanan} wave={sway} mirror />
+        <DioLayer src={ASSETS.semakKiri} box={BOX.semakKiri} />
+        <DioLayer src={ASSETS.semakTengahKiri} box={BOX.semakTengahKiri} />
+        <DioLayer src={ASSETS.semakKanan} box={BOX.semakKanan} />
+        <DioLayer src={ASSETS.semakTengahKanan} box={BOX.semakTengahKanan} />
         {inFrame}
         <DioLayer src={ASSETS.bingkai} box={BOX.bingkai} />
       </Slide>
