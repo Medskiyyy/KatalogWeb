@@ -69,12 +69,6 @@ def main():
     save(barns[0], "mng-rangkiang-tinggi")
     save(tio.key(RAW / "d5b-rangkiang.png", 120, 50), "mng-rangkiang-lebar")
     save(tio.key(RAW / "d6-halaman.png", 120, 50), "mng-halaman")
-    tiers = tio.split_rows(tio.key_glow(RAW / "d7-sawah.png"), 20)
-    for i, tier in enumerate(tiers):
-        tier = tier.crop(tier.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
-        cut = round(tier.width * 0.2)
-        bottom = tier.height - (round(tier.height * 0.18) if i == len(tiers) - 1 else 0)
-        save(green_tips(despill(tier.crop((cut, 0, tier.width - cut, bottom)))), f"mng-sawah-{i}")
 
 
 def sheet(im, starts, width, top, bottom):
@@ -180,6 +174,11 @@ def batch5():
     save(drop_red(bunting.crop((40, 0, 600, bunting.height)), lambda x: x < 538), "mng-tabia-kiri")
     save(drop_red(bunting.crop((776, 0, 1336, bunting.height)), lambda x: x > 22), "mng-tabia-kanan")
 
+def batch6():
+    field = tio.key(RAW / "d22-sawah-depan.png", 120, 50)
+    save(green_tips(despill(field)), "mng-sawah-bajanjang")
+
+
 if __name__ == "__main__":
     main()
     batch2()
@@ -188,3 +187,4 @@ if __name__ == "__main__":
     marawa_banner()
     batch4()
     batch5()
+    batch6()

@@ -33,7 +33,7 @@ import { MusicPlayer } from "@/components/MusicPlayer";
 import type { NikahSiteConfig } from "@/lib/schema";
 import { playSfx } from "@/lib/sfx";
 import { buildWhatsAppUrl, cn } from "@/lib/utils";
-import { DIO_W, DioLayer, DioStage, ENTER_EASE, Slide, SwayingPlant, dioBox } from "@/templates/nikah/diorama";
+import { DIO_W, DioLayer, DioStage, ENTER_EASE, Slide, dioBox } from "@/templates/nikah/diorama";
 
 interface NikahMinangGadangTemplateProps {
   site: NikahSiteConfig;
@@ -89,8 +89,7 @@ const ASSETS = {
   semakTengahKanan: `${SC}/semak-tengah-kanan.webp`,
   rangkiangKanan: `${SC}/rangkiang-kanan.webp`,
   bingkai: `${SC}/bingkai.webp`,
-  sawahBelakang: `${SC}/sawah-belakang.webp`,
-  sawahDepan: `${SC}/sawah-depan.webp`,
+  sawah: `${SC}/sawah.webp`,
   tanjungKiri: `${SC}/tanjung-kiri.webp`,
   tanjungKanan: `${SC}/tanjung-kanan.webp`,
   penutup: `${SC}/penutup.webp`,
@@ -126,8 +125,7 @@ const BOX = {
   rangkiangKiri: dioBox(58, 1111, 140, 309),
   rangkiangKanan: dioBox(857, 1218, 190, 210),
   bingkai: dioBox(375, 1146, 330, 464),
-  sawahBelakang: dioBox(0, 1547, 1080, 183),
-  sawahDepan: dioBox(0, 1685, 1080, 235),
+  sawah: dioBox(0, 1540, 1080, 380),
   tanjungKiri: dioBox(0, 12, 345, 418),
   tanjungKanan: dioBox(750, 48, 330, 362),
   marawaKiri: dioBox(60, 440, 240, 620),
@@ -138,7 +136,6 @@ const BOX = {
   payungKanan: dioBox(700, 1240, 236, 150),
   payungTiangKiri: dioBox(250, 1385, 11, 315),
   payungTiangKanan: dioBox(818, 1385, 11, 315),
-  sawahLumpur: dioBox(0, 1700, 1080, 220),
   bayanganRumah: dioBox(70, 1296, 940, 70),
   bayanganKiri: dioBox(40, 1398, 180, 40),
   bayanganKanan: dioBox(840, 1408, 220, 40),
@@ -501,12 +498,7 @@ function MinangScene({
         transition={{ duration: timing?.kameraLama ?? 0, delay: at("kamera") ?? 0, ease: CAMERA_EASE }}
         className="absolute inset-0"
       >
-        <SwayingPlant src={ASSETS.sawahBelakang} box={BOX.sawahBelakang} origin="50% 100%" at={null} sway={sway} angle={1.4} period={6.2} />
-        <div
-          className="absolute"
-          style={{ ...BOX.sawahLumpur, background: "linear-gradient(180deg, #7F8E5E 0%, #66744A 40%, #4E5A38 100%)" }}
-        />
-        <SwayingPlant src={ASSETS.sawahDepan} box={BOX.sawahDepan} origin="50% 100%" at={null} sway={sway} angle={-1.8} period={5.4} />
+        <DioLayer src={ASSETS.sawah} box={BOX.sawah} />
       </motion.div>
 
       <Slide at={at("tanjung")} from={{ x: "-60%", y: "-40%", rotate: -6 }} duration={3.6} className="absolute" style={BOX.tanjungKiri}>
@@ -904,7 +896,7 @@ function TerraceRow({
       <div
         aria-hidden="true"
         className="relative z-0 -mt-[22px] h-[64px] w-full"
-        style={{ backgroundImage: `url(${ASSETS.sawahBelakang})`, backgroundSize: "auto 100%", backgroundPosition: "center bottom", backgroundRepeat: "repeat-x" }}
+        style={{ backgroundImage: `url(${ASSETS.sawah})`, backgroundSize: "cover", backgroundPosition: "center bottom", backgroundRepeat: "no-repeat" }}
       />
     </motion.div>
   );

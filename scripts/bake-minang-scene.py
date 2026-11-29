@@ -30,8 +30,7 @@ PLACE = {
     "semak-kanan": (1010, 1592, 230),
     "semak-tengah-kanan": (790, 1602, 170),
     "bingkai": (540, 1610, 330),
-    "sawah-belakang": (540, 1730, 1120),
-    "sawah-depan": (540, 1985, 1300),
+    "sawah": (540, 1960, 1080),
     "tanjung-kiri": (110, 430, 470),
     "tanjung-kanan": (975, 410, 450),
 }
@@ -54,8 +53,7 @@ SOURCE = {
     "rangkiang-kiri": "rangkiang-tinggi",
     "rangkiang-kanan": "rangkiang-lebar",
     "bingkai": "bingkai-jendela",
-    "sawah-belakang": "sawah-0",
-    "sawah-depan": "sawah-2",
+    "sawah": "sawah-bajanjang",
     "tanjung-kiri": "tanjung-kiri",
     "tanjung-kanan": "tanjung-kanan",
 }
@@ -119,7 +117,7 @@ def main():
     poster(boxes)
 
 
-ORDER = ["kelapa-kiri", "kelapa-kanan", "halaman", "rumah", "tabia-kiri", "tabia-kanan", "rangkiang-kiri", "rangkiang-kanan", "payung-tiang-kiri", "payung-kiri", "payung-tiang-kanan", "payung-kanan", "semak-kiri", "semak-tengah-kiri", "semak-kanan", "semak-tengah-kanan", "bingkai", "sawah-belakang", "sawah-depan", "tanjung-kiri", "tanjung-kanan"]
+ORDER = ["kelapa-kiri", "kelapa-kanan", "halaman", "rumah", "tabia-kiri", "tabia-kanan", "rangkiang-kiri", "rangkiang-kanan", "payung-tiang-kiri", "payung-kiri", "payung-tiang-kanan", "payung-kanan", "semak-kiri", "semak-tengah-kiri", "semak-kanan", "semak-tengah-kanan", "bingkai", "sawah", "tanjung-kiri", "tanjung-kanan"]
 
 
 def compose(boxes, photo=None):
