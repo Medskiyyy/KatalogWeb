@@ -145,6 +145,41 @@ def batch4():
     save(bushes[0], "mng-semak-kembang-sepatu")
     save(bushes[1], "mng-semak-puring")
 
+def gold_fringe(im):
+    """Fringe and tassels caught the magenta; pull pinkish pixels back to gold."""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and r > g and b > g * 0.8:
+                px[x, y] = (r, max(g, round(r * 0.78)), round(max(g, r * 0.78) * 0.4), a)
+    return im
+
+
+def drop_red(im, keep):
+    """Erase the neighbouring swag's red velvet outside the kept column range; gold knots and tassels stay."""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and not keep(x) and r > g * 1.6 and r > b * 1.4:
+                px[x, y] = (r, g, b, 0)
+    return im
+
+
+def batch5():
+    umbrella = tio.key(RAW / "d20-payung.png", 120, 50)
+    box = umbrella.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    umbrella = umbrella.crop(box)
+    pole_x = (372 - box[0], 397 - box[0])
+    canopy_bottom = 512 - box[1]
+    save(gold_fringe(umbrella.crop((0, 0, umbrella.width, canopy_bottom))), "mng-payung-atas")
+    save(umbrella.crop((pole_x[0] - 4, canopy_bottom - 120, pole_x[1] + 4, umbrella.height)), "mng-payung-tiang")
+    print("  payung", umbrella.size, "canopy h", canopy_bottom, "pole x", pole_x)
+    bunting = tio.key(RAW / "d21-tabia.png", 120, 50)
+    save(drop_red(bunting.crop((40, 0, 600, bunting.height)), lambda x: x < 538), "mng-tabia-kiri")
+    save(drop_red(bunting.crop((776, 0, 1336, bunting.height)), lambda x: x > 22), "mng-tabia-kanan")
+
 if __name__ == "__main__":
     main()
     batch2()
@@ -152,3 +187,4 @@ if __name__ == "__main__":
     petals()
     marawa_banner()
     batch4()
+    batch5()

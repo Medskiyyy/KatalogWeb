@@ -19,6 +19,12 @@ PLACE = {
     "rumah": (540, 1330, 1000),
     "rangkiang-kiri": (128, 1420, 140),
     "rangkiang-kanan": (952, 1428, 190),
+    "tabia-kiri": (285, 1290, 330),
+    "tabia-kanan": (795, 1290, 330),
+    "payung-kiri": (262, 1390, 236),
+    "payung-tiang-kiri": (256, 1700, 11.2),
+    "payung-kanan": (818, 1390, 236),
+    "payung-tiang-kanan": (824, 1700, 11.2),
     "semak-kiri": (70, 1592, 230),
     "semak-tengah-kiri": (300, 1602, 170),
     "semak-kanan": (1010, 1592, 230),
@@ -33,6 +39,12 @@ PLACE = {
 SOURCE = {
     "kelapa-kiri": "kelapa-kiri",
     "kelapa-kanan": "kelapa-kanan",
+    "tabia-kiri": "tabia-kiri",
+    "tabia-kanan": "tabia-kanan",
+    "payung-kiri": "payung-atas",
+    "payung-tiang-kiri": "payung-tiang",
+    "payung-kanan": "payung-atas",
+    "payung-tiang-kanan": "payung-tiang",
     "semak-kiri": "semak-kembang-sepatu",
     "semak-tengah-kiri": "semak-puring",
     "semak-kanan": "semak-kembang-sepatu",
@@ -49,7 +61,7 @@ SOURCE = {
 }
 
 FRAME_OPENING = (176, 177, 436, 748)
-FLIP = {"semak-kanan", "semak-tengah-kanan"}
+FLIP = {"semak-kanan", "semak-tengah-kanan", "payung-kanan", "payung-tiang-kanan"}
 
 
 def grade(im):
@@ -107,7 +119,7 @@ def main():
     poster(boxes)
 
 
-ORDER = ["kelapa-kiri", "kelapa-kanan", "halaman", "rumah", "rangkiang-kiri", "rangkiang-kanan", "semak-kiri", "semak-tengah-kiri", "semak-kanan", "semak-tengah-kanan", "bingkai", "sawah-belakang", "sawah-depan", "tanjung-kiri", "tanjung-kanan"]
+ORDER = ["kelapa-kiri", "kelapa-kanan", "halaman", "rumah", "tabia-kiri", "tabia-kanan", "rangkiang-kiri", "rangkiang-kanan", "payung-tiang-kiri", "payung-kiri", "payung-tiang-kanan", "payung-kanan", "semak-kiri", "semak-tengah-kiri", "semak-kanan", "semak-tengah-kanan", "bingkai", "sawah-belakang", "sawah-depan", "tanjung-kiri", "tanjung-kanan"]
 
 
 def compose(boxes, photo=None):

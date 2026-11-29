@@ -78,6 +78,12 @@ const ASSETS = {
   kelapaKiri: `${SC}/kelapa-kiri.webp`,
   kelapaKanan: `${SC}/kelapa-kanan.webp`,
   semakKiri: `${SC}/semak-kiri.webp`,
+  tabiaKiri: `${SC}/tabia-kiri.webp`,
+  tabiaKanan: `${SC}/tabia-kanan.webp`,
+  payungKiri: `${SC}/payung-kiri.webp`,
+  payungKanan: `${SC}/payung-kanan.webp`,
+  payungTiangKiri: `${SC}/payung-tiang-kiri.webp`,
+  payungTiangKanan: `${SC}/payung-tiang-kanan.webp`,
   semakTengahKiri: `${SC}/semak-tengah-kiri.webp`,
   semakKanan: `${SC}/semak-kanan.webp`,
   semakTengahKanan: `${SC}/semak-tengah-kanan.webp`,
@@ -126,8 +132,12 @@ const BOX = {
   tanjungKanan: dioBox(750, 48, 330, 362),
   marawaKiri: dioBox(60, 440, 240, 620),
   marawaKanan: dioBox(780, 440, 240, 620),
-  marawaKecilKiri: dioBox(255, 1150, 132, 341),
-  marawaKecilKanan: dioBox(693, 1150, 132, 341),
+  tabiaKiri: dioBox(120, 1102, 330, 188),
+  tabiaKanan: dioBox(630, 1102, 330, 188),
+  payungKiri: dioBox(144, 1240, 236, 150),
+  payungKanan: dioBox(700, 1240, 236, 150),
+  payungTiangKiri: dioBox(250, 1385, 11, 315),
+  payungTiangKanan: dioBox(818, 1385, 11, 315),
   sawahLumpur: dioBox(0, 1700, 1080, 220),
   bayanganRumah: dioBox(70, 1296, 940, 70),
   bayanganKiri: dioBox(40, 1398, 180, 40),
@@ -139,6 +149,8 @@ const MARAWA_SLICES = 12;
 interface SceneTiming {
   kamera: number;
   kameraLama: number;
+  tabia: number;
+  payung: number;
   pipit: number;
   tanjung: number;
   marawa: number;
@@ -148,6 +160,8 @@ interface SceneTiming {
 const PROLOGUE_TIMING: SceneTiming = {
   kamera: 0.3,
   kameraLama: 9.5,
+  tabia: 4.4,
+  payung: 6.2,
   pipit: 3.6,
   tanjung: 5.4,
   marawa: 7,
@@ -157,6 +171,8 @@ const PROLOGUE_TIMING: SceneTiming = {
 const PANEL_TIMING: SceneTiming = {
   kamera: 0.2,
   kameraLama: 4,
+  tabia: 1.8,
+  payung: 2.8,
   pipit: 1.5,
   tanjung: 2.4,
   marawa: 3.2,
@@ -420,10 +436,57 @@ function MinangScene({
           />
         ))}
         <DioLayer src={ASSETS.rumah} box={BOX.rumah} />
+        <motion.div
+          aria-hidden="true"
+          initial={timing ? { backgroundPosition: "130% 0%" } : false}
+          animate={{ backgroundPosition: "-30% 0%" }}
+          transition={{ duration: 2.4, delay: at("sinar", 0.4) ?? 0, ease: "easeInOut" }}
+          className="pointer-events-none absolute mix-blend-screen"
+          style={{
+            ...BOX.rumah,
+            backgroundImage: "linear-gradient(104deg, rgba(255,226,150,0) 40%, rgba(255,226,150,0.75) 50%, rgba(255,226,150,0) 60%)",
+            backgroundSize: "300% 100%",
+            backgroundPosition: "-30% 0%",
+            maskImage: `url(${ASSETS.rumah})`,
+            maskSize: "100% 100%",
+            WebkitMaskImage: `url(${ASSETS.rumah})`,
+            WebkitMaskSize: "100% 100%",
+          }}
+        />
+        {[
+          { src: ASSETS.tabiaKiri, box: BOX.tabiaKiri, delay: 0 },
+          { src: ASSETS.tabiaKanan, box: BOX.tabiaKanan, delay: 0.3 },
+        ].map((cloth) => (
+          <motion.img
+            key={cloth.src}
+            src={cloth.src}
+            alt=""
+            initial={timing ? { scaleY: 0 } : false}
+            animate={{ scaleY: 1 }}
+            transition={{ duration: 1.6, delay: at("tabia", cloth.delay) ?? 0, ease: [0.3, 0, 0.2, 1] }}
+            className="absolute origin-top"
+            style={cloth.box}
+          />
+        ))}
         <DioLayer src={ASSETS.rangkiangKiri} box={BOX.rangkiangKiri} />
         <DioLayer src={ASSETS.rangkiangKanan} box={BOX.rangkiangKanan} />
-        <Marawa box={BOX.marawaKecilKiri} at={at("marawa", 0.9)} wave={sway} />
-        <Marawa box={BOX.marawaKecilKanan} at={at("marawa", 1.2)} wave={sway} mirror />
+        {[
+          { canopy: ASSETS.payungKiri, pole: ASSETS.payungTiangKiri, box: BOX.payungKiri, poleBox: BOX.payungTiangKiri, delay: 0 },
+          { canopy: ASSETS.payungKanan, pole: ASSETS.payungTiangKanan, box: BOX.payungKanan, poleBox: BOX.payungTiangKanan, delay: 0.35 },
+        ].map((umbrella) => (
+          <div key={umbrella.canopy}>
+            <DioLayer src={umbrella.pole} box={umbrella.poleBox} />
+            <motion.img
+              src={umbrella.canopy}
+              alt=""
+              initial={timing ? { scaleX: 0.16, scaleY: 0.82 } : false}
+              animate={{ scaleX: 1, scaleY: 1 }}
+              transition={{ duration: 1.5, delay: at("payung", umbrella.delay) ?? 0, ease: [0.25, 0.1, 0.2, 1.15] }}
+              className="absolute origin-[50%_6%]"
+              style={umbrella.box}
+            />
+          </div>
+        ))}
         <DioLayer src={ASSETS.semakKiri} box={BOX.semakKiri} />
         <DioLayer src={ASSETS.semakTengahKiri} box={BOX.semakTengahKiri} />
         <DioLayer src={ASSETS.semakKanan} box={BOX.semakKanan} />
