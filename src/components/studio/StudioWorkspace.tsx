@@ -132,6 +132,10 @@ const TEMPLATE_META: Record<
     label: "Nikah Minang Sinematik",
     badgeClass: "border-amber-300 bg-amber-50 text-amber-950",
   },
+  "nikah-grand-ballroom": {
+    label: "Nikah Ballroom Sinematik",
+    badgeClass: "border-stone-300 bg-stone-50 text-stone-900",
+  },
   "nikah-sunda": {
     label: "Nikah Adat Sunda",
     badgeClass: "border-teal-200 bg-teal-50 text-teal-800",

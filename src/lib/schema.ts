@@ -440,6 +440,11 @@ export const SiteConfigSchema = z.discriminatedUnion("templateId", [
   }),
   z.object({
     ...BaseSiteFields,
+    templateId: z.literal("nikah-grand-ballroom"),
+    data: NikahDataSchema,
+  }),
+  z.object({
+    ...BaseSiteFields,
     templateId: z.literal("nikah-pink-castle"),
     data: NikahDataSchema,
   }),
@@ -567,6 +572,7 @@ export type NikahSiteConfig = Extract<
       | "nikah-wayang-kelir"
       | "nikah-batak-bolon"
       | "nikah-minang-gadang"
+      | "nikah-grand-ballroom"
       | "nikah-sunda"
       | "nikah-motion"
       | ExtendedNikahTemplateId;
@@ -1745,6 +1751,128 @@ export function createDefaultSiteConfig(
             {
               "label": "Manjapuik Marapulai",
               "detail": "Keluarga anak daro menjemput marapulai, Sabtu, 14 Agustus 2027 pukul 07.00 WIB dari rumah keluarga Chaniago."
+            }
+          ]
+        },
+      };
+
+    case "nikah-grand-ballroom":
+      return {
+        slug: cleanedSlug,
+        templateId,
+        title: "Pernikahan Arya & Kirana",
+        seoDescription: "Undangan pernikahan Arya Pradipta Wibowo dan Kirana Ayu Lestari di Grand Ballroom Hotel Arunika.",
+        createdAt: today,
+        orderNote: "Order baru Shopee",
+        musicTrack: "builtin:classic-valse",
+        data: {
+          "bride": {
+            "nickname": "Kirana",
+            "fullName": "Kirana Ayu Lestari",
+            "parents": "Putri dari Bapak Hendra Lesmana & Ibu Ratna Dewi",
+            "photoUrl": "/demo/nikah-bride.webp"
+          },
+          "groom": {
+            "nickname": "Arya",
+            "fullName": "Arya Pradipta Wibowo",
+            "parents": "Putra dari Bapak Bambang Wibowo & Ibu Sri Rahayu",
+            "photoUrl": "/demo/nikah-groom.webp"
+          },
+          "weddingDateIso": "2027-06-12T10:00:00+07:00",
+          "blessingQuote": {
+            "text": "Cinta bukan saling memandang,\nmelainkan memandang bersama\nke arah yang sama.",
+            "source": "Antoine de Saint-Exupery"
+          },
+          "akad": {
+            "dateLabel": "Sabtu, 12 Juni 2027",
+            "timeLabel": "10.00 - 11.30 WIB",
+            "venueName": "Grand Ballroom Hotel Arunika",
+            "address": "Jl. Senopati Raya No. 21, Kebayoran Baru, Jakarta Selatan",
+            "mapsUrl": "https://maps.google.com/?q=-6.2297,106.8075"
+          },
+          "resepsi": {
+            "dateLabel": "Sabtu, 12 Juni 2027",
+            "timeLabel": "18.30 - 21.00 WIB",
+            "venueName": "Grand Ballroom Hotel Arunika",
+            "address": "Jl. Senopati Raya No. 21, Kebayoran Baru, Jakarta Selatan",
+            "mapsUrl": "https://maps.google.com/?q=-6.2297,106.8075"
+          },
+          "storyTimeline": [
+            {
+              "year": "2021",
+              "title": "Kenalan di Ruang Rapat",
+              "description": "Satu proyek kantor mempertemukan kami. Rapatnya panjang, obrolan sesudahnya lebih panjang lagi."
+            },
+            {
+              "year": "2025",
+              "title": "Lamaran Sederhana",
+              "description": "Di depan kedua keluarga, Arya meminta Kirana menjadi teman hidupnya, dan Kirana menjawab iya."
+            },
+            {
+              "year": "2027",
+              "title": "Hari yang Kami Nanti",
+              "description": "Kami mengikat janji dan merayakannya bersama orang-orang yang paling kami sayangi."
+            }
+          ],
+          "gallery": [
+            "/demo/nikah-couple.webp",
+            "/demo/nikah-gallery-1.webp",
+            "/demo/nikah-gallery-2.webp",
+            "/demo/nikah-gallery-3.webp",
+            "/demo/nikah-gallery-4.webp",
+            "/demo/nikah-gallery-5.webp"
+          ],
+          "digitalEnvelopes": [
+            {
+              "bankName": "BCA",
+              "accountNumber": "5270184392",
+              "accountHolder": "Kirana Ayu Lestari"
+            },
+            {
+              "bankName": "Mandiri",
+              "accountNumber": "1240009183746",
+              "accountHolder": "Arya Pradipta Wibowo"
+            }
+          ],
+          "rsvpWhatsapp": "6281234567890",
+          "dresscode": {
+            "note": "Busana formal: jas atau gaun malam, dengan nuansa sampanye, hijau sage, dan gading.",
+            "colors": [
+              {
+                "label": "Sampanye",
+                "hex": "#B8975A"
+              },
+              {
+                "label": "Hijau Sage",
+                "hex": "#7F927A"
+              },
+              {
+                "label": "Gading",
+                "hex": "#F7F3EC"
+              }
+            ]
+          },
+          "giftAddress": {
+            "recipient": "Arya & Kirana (0812-3456-7890)",
+            "address": "Jl. Senopati Raya No. 21, Kebayoran Baru, Jakarta Selatan"
+          },
+          "initialPrayers": [
+            {
+              "name": "Keluarga Besar Wibowo",
+              "relation": "Hadir",
+              "message": "Selamat menempuh hidup baru, semoga selalu rukun, sehat, dan bahagia sampai tua."
+            },
+            {
+              "name": "Tim Proyek Kantor",
+              "relation": "Hadir",
+              "message": "Dari satu rapat jadi satu rumah tangga. Ikut bahagia, kami pasti datang!"
+            }
+          ],
+          "culturalNote": "Dengan penuh rasa syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan merayakan hari pernikahan kami.",
+          "ceremonyExtras": [
+            {
+              "label": "Foto Bersama",
+              "detail": "Sesi foto bersama keluarga dan sahabat dimulai pukul 20.00 WIB di depan pelaminan."
             }
           ]
         },

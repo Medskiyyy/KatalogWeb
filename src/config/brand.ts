@@ -18,6 +18,7 @@ export type TemplateId =
   | "nikah-wayang-kelir"
   | "nikah-batak-bolon"
   | "nikah-minang-gadang"
+  | "nikah-grand-ballroom"
   | "nikah-sunda"
   | "nikah-motion"
   | ExtendedNikahTemplateId
@@ -501,6 +502,32 @@ export const BRAND = {
         "Jadwal Akad Nikah & Baralek (hari, tanggal, jam, tempat, link Maps):",
         "Manjapuik Marapulai / acara adat lain (opsional) & Pantun pilihan:",
         "Kisah Singkat, Rekening Tanda Kasih & Alamat Kirim Kado:",
+        "Nomor WhatsApp Konfirmasi Hadir & Foto Prewedding (5-6 foto):",
+      ].join("\n"),
+    },
+    {
+      id: "nikah-grand-ballroom",
+      name: "Undangan Grand Ballroom Sinematik",
+      category: "Pernikahan",
+      demoSlug: "arya-kirana",
+      price: 79000,
+      priceLabel: "Rp79.000",
+      thumbnail: "/demo/ballroom-cinematic/scene/poster.webp",
+      tagline:
+        "Tirai untaian kristal tersibak ke ballroom yang bermandi cahaya pagi: lampu kristal menyala satu per satu, tirai beludru terbuka, foto mempelai bersinar di lengkung pelaminan bunga.",
+      highlights: [
+        "Pembuka tirai kristal diiringi denting lonceng angin, lalu kamera mundur dari plafon ke pelaminan dengan rangkaian bunga di depan",
+        "Kutipan bertinta emas, foto mempelai di bingkai cermin bersepuh, kartu meja bernama tamu yang dibalik untuk melihat jadwal",
+        "Galeri dinding cermin, kisah cinta dalam kartu menu tiga hidangan, kado yang dibuka untuk rekening, serta RSVP & ucapan tamu",
+      ],
+      buyerFormTemplate: [
+        "FORMAT ORDER - UNDANGAN GRAND BALLROOM SINEMATIK",
+        "Pilihan Nama Link Web: (contoh: arya-kirana)",
+        "Mempelai Pria (panggilan, nama lengkap, putra dari Bapak/Ibu):",
+        "Mempelai Wanita (panggilan, nama lengkap, putri dari Bapak/Ibu):",
+        "Jadwal Upacara Pernikahan & Resepsi (hari, tanggal, jam, tempat, link Maps):",
+        "Kutipan pilihan & acara tambahan (opsional):",
+        "Kisah Singkat (3 momen), Rekening Tanda Kasih & Alamat Kirim Kado:",
         "Nomor WhatsApp Konfirmasi Hadir & Foto Prewedding (5-6 foto):",
       ].join("\n"),
     },

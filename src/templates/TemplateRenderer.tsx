@@ -16,6 +16,7 @@ import { NikahWayangTemplate } from "@/templates/nikah/NikahWayangTemplate";
 import { NikahTionghoaTemplate } from "@/templates/nikah/NikahTionghoaTemplate";
 import { NikahBatakTemplate } from "@/templates/nikah/NikahBatakTemplate";
 import { NikahMinangGadangTemplate } from "@/templates/nikah/NikahMinangGadangTemplate";
+import { NikahBallroomTemplate } from "@/templates/nikah/NikahBallroomTemplate";
 import { NikahSundaTemplate } from "@/templates/nikah/NikahSundaTemplate";
 import { NikahMotionTemplate } from "@/templates/nikah/NikahMotionTemplate";
 import { NikahThemedTemplate } from "@/templates/nikah/NikahThemedTemplate";
@@ -67,6 +68,8 @@ export function TemplateRenderer({ site, embedded = false }: TemplateRendererPro
       return <NikahBatakTemplate site={site} embedded={embedded} />;
     case "nikah-minang-gadang":
       return <NikahMinangGadangTemplate site={site} embedded={embedded} />;
+    case "nikah-grand-ballroom":
+      return <NikahBallroomTemplate site={site} embedded={embedded} />;
     case "nikah-sunda":
       return <NikahSundaTemplate site={site} embedded={embedded} />;
     case "nikah-motion":

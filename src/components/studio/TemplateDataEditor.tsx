@@ -1855,6 +1855,7 @@ export function TemplateDataEditor({
     case "nikah-wayang-kelir":
     case "nikah-batak-bolon":
     case "nikah-minang-gadang":
+    case "nikah-grand-ballroom":
     case "nikah-sunda":
     case "nikah-motion":
       return (
