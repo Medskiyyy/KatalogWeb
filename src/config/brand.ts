@@ -461,9 +461,9 @@ export const BRAND = {
       priceLabel: "Rp79.000",
       thumbnail: "/demo/batak-cinematic/scene/poster.webp",
       tagline:
-        "Tirai ulos tersibak ke huta Batak di tepi Danau Toba saat fajar: Rumah Bolon naik bersama halamannya, obor bambu menyala, foto mempelai di jendela bergorga.",
+        "Tirai ulos tersibak ke huta Batak di tepi Danau Toba di pagi yang cerah: Rumah Bolon naik bersama halamannya, ulos tersampir di puncak atap, foto mempelai di jendela bergorga.",
       highlights: [
-        "Pembuka tirai ulos Ragidup diiringi bunyi gong, lalu Rumah Bolon, sopo, dan dahan hariara tersusun pelan",
+        "Pembuka tirai ulos Ragidup diiringi bunyi gong, lalu Rumah Bolon, sopo, dan pepohonan rindang tersusun pelan",
         "Umpasa terukir di papan gorga, ulos melilit foto mempelai, ogung dipalu di tiap acara, kisah ditenun helai demi helai",
         "Galeri foto di atas solu yang berlayar, tumpak digital di tandok anyaman, rekening salin 1 klik, serta RSVP & doa tamu",
       ],

@@ -63,7 +63,7 @@ const MERAH = "#A3232A";
 const MERAH_TUA = "#6E1620";
 const PUTIH = "#EFE7DA";
 const KREM = "#F4EBDD";
-const INDIGO = "#1F2B45";
+const LANGIT = "#4C8CCB";
 
 const BTK = "/demo/batak-cinematic";
 const SC = `${BTK}/scene`;
@@ -74,13 +74,9 @@ const ASSETS = {
   sopoKanan: `${SC}/sopo-kanan.webp`,
   halaman: `${SC}/halaman.webp`,
   rumah: `${SC}/rumah.webp`,
-  ulupaung: `${SC}/ulupaung.webp`,
-  hariaraKiri: `${SC}/hariara-kiri.webp`,
-  hariaraKanan: `${SC}/hariara-kanan.webp`,
-  obor: `${SC}/obor.webp`,
-  oborNyala: `${SC}/obor-nyala.webp`,
-  oborB: `${SC}/obor-b.webp`,
-  oborBNyala: `${SC}/obor-b-nyala.webp`,
+  ulosAtap: `${SC}/ulos-atap.webp`,
+  pohonKiri: `${SC}/pohon-kiri.webp`,
+  pohonKanan: `${SC}/pohon-kanan.webp`,
   bungaBelakang: `${SC}/bunga-belakang.webp`,
   bungaDepan: `${SC}/bunga-depan.webp`,
   penutup: `${SC}/penutup.webp`,
@@ -105,47 +101,42 @@ const OCTAGON = "polygon(11.4% 0%, 88.6% 0%, 100% 14.1%, 100% 85.9%, 88.6% 100%,
 
 const BOX = {
   halaman: dioBox(0, 1379, 1080, 541),
-  rumah: dioBox(146, 596, 788, 1008),
+  rumah: dioBox(146, 596, 788, 1013),
   sopoKiri: dioBox(-60.1, 815.8, 521.1, 644.2),
   sopoKanan: dioBox(641.6, 836.2, 477.3, 624.1),
-  hariaraKiri: dioBox(-240, -40, 564, 704),
-  hariaraKanan: dioBox(706, -60, 694, 758),
+  pohonKiri: dioBox(-170, -110, 451.5, 423.5),
+  pohonKanan: dioBox(815, -140, 375.5, 512),
   bungaBelakang: dioBox(0, 1300, 1080, 620),
   bungaDepan: dioBox(0, 1360, 1080, 560),
-  ulupaung: dioBox(424.5, 502.4, 231, 177.7),
-  obor: dioBox(159.5, 1180, 41.5, 380),
-  oborB: dioBox(874.5, 1190, 51, 380),
+  ulosAtap: dioBox(354, 618, 378, 314),
   bayangan: dioBox(150, 1530, 780, 100),
 };
 
 interface SceneTiming {
   rumah: number;
   bunga: number;
-  hariara: number;
-  obor: number;
-  ulupaung: number;
-  nyala: number;
+  pohon: number;
+  ulos: number;
+  akhir: number;
 }
 
 const PROLOGUE_TIMING: SceneTiming = {
   rumah: 0.6,
   bunga: 4.6,
-  hariara: 6.4,
-  obor: 8.2,
-  ulupaung: 10.2,
-  nyala: 12.4,
+  pohon: 6.4,
+  ulos: 9,
+  akhir: 11.4,
 };
 
 const PANEL_TIMING: SceneTiming = {
   rumah: 0.3,
   bunga: 2.2,
-  hariara: 3.1,
-  obor: 4,
-  ulupaung: 5,
-  nyala: 6.2,
+  pohon: 3.1,
+  ulos: 4.3,
+  akhir: 5.6,
 };
 
-const PROLOGUE_MS = 14000;
+const PROLOGUE_MS = 12600;
 const CURTAIN_MS = 2400;
 
 const EGRETS = [
@@ -317,69 +308,14 @@ function Papan({ className, children }: { className?: string; children: React.Re
   );
 }
 
-function Torch({
-  src,
-  litSrc,
-  box,
-  at,
-  litAt,
-  lit,
-  flicker,
-}: {
-  src: string;
-  litSrc: string;
-  box: React.CSSProperties;
-  at: number | null;
-  litAt: number | null;
-  lit: boolean;
-  flicker: boolean;
-}) {
-  const glow = lit ? { opacity: 1 } : { opacity: 0 };
-  const glowTransition = { duration: 1.1, delay: litAt ?? 0, ease: "easeOut" as const };
-  return (
-    <Slide at={at} from={{ y: "105%" }} duration={2.8} hideUntilStart className="absolute" style={box}>
-      <motion.div
-        initial={litAt === null ? false : { opacity: 0 }}
-        animate={glow}
-        transition={glowTransition}
-        className="absolute top-[6%] left-1/2 aspect-square w-[520%] -translate-x-1/2 -translate-y-1/2"
-        style={{
-          background:
-            "radial-gradient(closest-side, rgba(255,205,130,0.6) 0%, rgba(255,140,60,0.22) 45%, rgba(255,140,60,0) 100%)",
-        }}
-      >
-        {flicker && (
-          <motion.div
-            animate={{ scale: [1, 1.06, 0.97, 1.04, 1] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut", type: "tween" }}
-            className="h-full w-full rounded-full"
-            style={{ background: "radial-gradient(closest-side, rgba(255,214,150,0.25), rgba(255,214,150,0))" }}
-          />
-        )}
-      </motion.div>
-      <img src={src} alt="" className="absolute inset-0 h-full w-full" />
-      <motion.img
-        src={litSrc}
-        alt=""
-        initial={litAt === null ? false : { opacity: 0 }}
-        animate={glow}
-        transition={glowTransition}
-        className="absolute inset-0 h-full w-full"
-      />
-    </Slide>
-  );
-}
-
 function BatakScene({
   timing,
   sway,
-  lit,
   inWindow,
   inSky,
 }: {
   timing: SceneTiming | null;
   sway: boolean;
-  lit: boolean;
   inWindow?: React.ReactNode;
   inSky?: React.ReactNode;
 }) {
@@ -415,30 +351,31 @@ function BatakScene({
             background: "radial-gradient(50% 50% at 50% 50%, rgba(20,14,18,0.6) 0%, rgba(20,14,18,0) 100%)",
           }}
         />
-        <div className="absolute overflow-hidden" style={BOX.ulupaung}>
-          <Slide at={at("ulupaung")} from={{ y: "100%" }} duration={3} hideUntilStart>
-            <img src={ASSETS.ulupaung} alt="" className="h-full w-full" />
-          </Slide>
-        </div>
         <DioLayer src={ASSETS.rumah} box={BOX.rumah} />
         {inWindow}
+        <motion.img
+          src={ASSETS.ulosAtap}
+          alt=""
+          initial={timing ? { clipPath: "inset(0% 0% 100% 0%)" } : false}
+          animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+          transition={{ duration: 2.4, delay: at("ulos") ?? 0, ease: [0.45, 0, 0.25, 1] }}
+          className="absolute"
+          style={BOX.ulosAtap}
+        />
       </Slide>
 
-      <Torch src={ASSETS.obor} litSrc={ASSETS.oborNyala} box={BOX.obor} at={at("obor")} litAt={at("nyala")} lit={lit} flicker={sway} />
-      <Torch src={ASSETS.oborB} litSrc={ASSETS.oborBNyala} box={BOX.oborB} at={at("obor", 0.4)} litAt={at("nyala", 0.2)} lit={lit} flicker={sway} />
-
-      <Slide at={at("hariara")} from={{ x: "-55%", y: "-35%", rotate: -6 }} duration={3.8} className="absolute" style={BOX.hariaraKiri}>
+      <Slide at={at("pohon")} from={{ x: "-55%", y: "-35%", rotate: -6 }} duration={3.8} className="absolute" style={BOX.pohonKiri}>
         <motion.img
-          src={ASSETS.hariaraKiri}
+          src={ASSETS.pohonKiri}
           alt=""
           animate={sway ? { rotate: [0, 0.8, -0.5, 0] } : undefined}
           transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", type: "tween" }}
           className="h-full w-full origin-[0%_10%]"
         />
       </Slide>
-      <Slide at={at("hariara", 0.5)} from={{ x: "55%", y: "-35%", rotate: 6 }} duration={3.8} className="absolute" style={BOX.hariaraKanan}>
+      <Slide at={at("pohon", 0.5)} from={{ x: "55%", y: "-35%", rotate: 6 }} duration={3.8} className="absolute" style={BOX.pohonKanan}>
         <motion.img
-          src={ASSETS.hariaraKanan}
+          src={ASSETS.pohonKanan}
           alt=""
           animate={sway ? { rotate: [0, -0.7, 0.5, 0] } : undefined}
           transition={{ duration: 9, delay: 0.6, repeat: Infinity, ease: "easeInOut", type: "tween" }}
@@ -469,7 +406,7 @@ function BatakScene({
 
       <div
         className="pointer-events-none absolute inset-0"
-        style={{ background: "radial-gradient(95% 70% at 50% 46%, rgba(21,17,18,0) 55%, rgba(21,17,18,0.42) 100%)" }}
+        style={{ background: "radial-gradient(95% 70% at 50% 46%, rgba(21,17,18,0) 60%, rgba(21,17,18,0.16) 100%)" }}
       />
     </>
   );
@@ -491,6 +428,7 @@ function FallingPetals({ enabled }: { enabled: boolean }) {
               backgroundImage: `url(${ASSETS.kelopak})`,
               backgroundSize: "400% 100%",
               backgroundPosition: `${(petal.cell / 3) * 100}% 0`,
+              filter: i % 2 === 1 ? "saturate(0.2) brightness(1.9)" : undefined,
               animationDuration: petal.dur,
               animationDelay: petal.delay,
               "--drift": petal.drift,
@@ -513,7 +451,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 1.2, ease: [0.4, 0, 0.2, 1] } }}
       className="fixed inset-0 z-[45] overflow-hidden lg:left-auto lg:right-0 lg:w-[500px]"
-      style={{ backgroundColor: INDIGO }}
+      style={{ backgroundColor: LANGIT }}
     >
       <DioStage className="bottom-0">
         <motion.div
@@ -525,7 +463,16 @@ function Prologue({ onDone }: { onDone: () => void }) {
           <BatakScene
             timing={PROLOGUE_TIMING}
             sway
-            lit
+            inWindow={
+              <div
+                className="absolute"
+                style={{
+                  ...dioBox(WINDOW_PHOTO.x, WINDOW_PHOTO.y, WINDOW_PHOTO.w, WINDOW_PHOTO.h),
+                  clipPath: OCTAGON,
+                  background: "radial-gradient(70% 70% at 50% 50%, #FFE2B0 0%, #F2B872 55%, #C97A3E 100%)",
+                }}
+              />
+            }
             inSky={EGRETS.map((bird, i) => (
               <motion.div
                 key={i}
@@ -553,7 +500,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 1.5, delay: PROLOGUE_TIMING.nyala }}
+        transition={{ duration: 1.5, delay: PROLOGUE_TIMING.akhir }}
         className="absolute inset-0"
       >
         <FallingPetals enabled />
@@ -1098,7 +1045,7 @@ export function NikahBatakTemplate({ site, embedded = false }: NikahBatakTemplat
         <aside
           aria-hidden="true"
           className="pointer-events-none hidden overflow-hidden lg:fixed lg:inset-y-0 lg:left-0 lg:right-[500px] lg:z-10 lg:block"
-          style={{ backgroundColor: INDIGO }}
+          style={{ backgroundColor: LANGIT }}
         >
           <div
             className="absolute left-1/2 aspect-[9/16] w-[max(100%,56.25vh)] -translate-x-1/2"
@@ -1110,7 +1057,6 @@ export function NikahBatakTemplate({ site, embedded = false }: NikahBatakTemplat
             <BatakScene
               timing={motionOn ? PANEL_TIMING : null}
               sway={motionOn}
-              lit
               inWindow={
                 <img
                   src={coverPortrait}
@@ -1125,7 +1071,7 @@ export function NikahBatakTemplate({ site, embedded = false }: NikahBatakTemplat
           <motion.div
             initial={motionOn ? { opacity: 0, y: 16 } : false}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.4, delay: PANEL_TIMING.nyala + 0.6, ease: CINEMATIC_EASE }}
+            transition={{ duration: 1.4, delay: PANEL_TIMING.akhir + 0.6, ease: CINEMATIC_EASE }}
             className="absolute inset-x-0 bottom-6 z-20 px-8 text-center"
           >
             <p className="text-[11px] font-medium tracking-[0.28em] uppercase" style={{ color: "#E59A9E" }}>
@@ -1235,13 +1181,12 @@ export function NikahBatakTemplate({ site, embedded = false }: NikahBatakTemplat
         )}
         style={{ backgroundColor: PUTIH }}
       >
-        <section id="hero" className="relative h-[100svh] overflow-hidden" style={{ backgroundColor: INDIGO }}>
+        <section id="hero" className="relative h-[100svh] overflow-hidden" style={{ backgroundColor: LANGIT }}>
           {!showPrologue && (
             <DioStage className="bottom-0">
               <BatakScene
                 timing={null}
                 sway={motionOn}
-                lit
                 inWindow={
                   <motion.div
                     initial={motionOn ? { clipPath: "inset(50% 50% 50% 50%)" } : false}

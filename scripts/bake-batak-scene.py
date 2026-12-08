@@ -1,6 +1,7 @@
-"""Bake the Batak diorama layers: merge the static sky and lake, crop the moving ones to canvas boxes.
+"""Bake the Batak diorama layers: crop the moving ones to canvas boxes and render the poster.
 
-Run: python3 scripts/bake-batak-scene.py  (prints the dioBox values used in NikahBatakTemplate.tsx)
+Run: python3 scripts/prep-batak-pagi.py first, then python3 scripts/bake-batak-scene.py
+(prints the dioBox values used in NikahBatakTemplate.tsx)
 """
 from pathlib import Path
 
@@ -11,19 +12,16 @@ OUT = SRC / "scene"
 W, H = 1080, 1920
 
 PLACE = {
-    "halaman": (0, 0, 1),
-    "rumah": (0, 0, 1),
-    "sopo-kiri": (-68.4, 529.4, 1.034),
-    "sopo-kanan": (634, 608, 0.947),
-    "hariara-kiri": (-240, -40, 1),
-    "hariara-kanan": (700, -60, 1),
-    "bunga-belakang": (0, 1300, 1),
-    "bunga-depan": (0, 1360, 1),
-    "ulupaung": (424.5, 493, 0.55),
+    "halaman": ("halaman-pagi", 0, 0, 1),
+    "rumah": ("rumah-pagi", 0, 0, 1),
+    "ulos-atap": ("ulos-atap", 0, 0, 1),
+    "sopo-kiri": ("sopo-kiri-pagi", -68.4, 529.4, 1.034),
+    "sopo-kanan": ("sopo-kanan-pagi", 634, 608, 0.947),
+    "pohon-kiri": ("pohon-kiri", -170, -110, 0.5),
+    "pohon-kanan": ("pohon-kanan", 815, -140, 0.5),
+    "bunga-belakang": ("bunga-belakang", 0, 1300, 1),
+    "bunga-depan": ("bunga-depan", 0, 1360, 1),
 }
-
-OBOR = {"obor": (130, 1180), "obor-b": (850, 1190)}
-OBOR_H = 380
 
 
 def load(name):
@@ -48,23 +46,12 @@ def place(name, im, x, y, s):
 def main():
     OUT.mkdir(exist_ok=True)
 
-    langit = load("langit")
-    langit.alpha_composite(load("danau"))
-    langit.convert("RGB").save(OUT / "langit.webp", "WEBP", quality=84, method=6)
-    save(load("awan-jalan"), "awan")
+    load("langit-pagi").convert("RGB").save(OUT / "langit.webp", "WEBP", quality=84, method=6)
+    save(load("awan-pagi"), "awan")
     strip = load("ulos-strip")
     strip.crop(bbox(strip, pad=0)).rotate(90, expand=True).save(OUT / "ulos-v.webp", "WEBP", quality=84, method=6)
 
-    boxes = {name: place(name, load(name), *spec) for name, spec in PLACE.items()}
-
-    for name, (x, y) in OBOR.items():
-        off, on = load(name), load(f"{name}-nyala")
-        box = bbox(Image.alpha_composite(off, on))
-        save(off.crop(box), name)
-        save(on.crop(box), f"{name}-nyala")
-        s = OBOR_H / off.height
-        cx = x + 50
-        boxes[name] = (round(cx - (off.width / 2 - box[0]) * s, 1), round(y + box[1] * s, 1), round((box[2] - box[0]) * s, 1), round((box[3] - box[1]) * s, 1))
+    boxes = {name: place(name, load(src), x, y, s) for name, (src, x, y, s) in PLACE.items()}
 
     for name, b in boxes.items():
         print(f"{name}: dioBox{b}")
@@ -72,7 +59,7 @@ def main():
     poster(boxes)
 
 
-ORDER = ["sopo-kiri", "sopo-kanan", "halaman", "ulupaung", "rumah", "obor", "obor-b", "hariara-kiri", "hariara-kanan", "bunga-belakang", "bunga-depan"]
+ORDER = ["sopo-kiri", "sopo-kanan", "halaman", "rumah", "ulos-atap", "pohon-kiri", "pohon-kanan", "bunga-belakang", "bunga-depan"]
 
 
 def poster(boxes):
@@ -81,10 +68,9 @@ def poster(boxes):
     canvas.alpha_composite(awan, (0, 400))
     for name in ORDER:
         x, y, w, h = boxes[name]
-        file = f"{name}-nyala" if name.startswith("obor") else name
-        im = Image.open(OUT / f"{file}.webp").convert("RGBA").resize((round(w), round(h)), Image.LANCZOS)
+        im = Image.open(OUT / f"{name}.webp").convert("RGBA").resize((round(w), round(h)), Image.LANCZOS)
         layer = Image.new("RGBA", (W, H))
-        layer.paste(im, (round(x), round(y)), im)
+        layer.paste(im, (round(x), round(y)))
         canvas.alpha_composite(layer)
     canvas.convert("RGB").resize((540, 960), Image.LANCZOS).save(OUT / "poster.webp", "WEBP", quality=82, method=6)
 
