@@ -66,11 +66,12 @@ const ASSETS = {
   tirai: `${SC}/tirai.webp`,
   bungaTinggi: `${SC}/bunga-tinggi.webp`,
   bungaRendah: `${SC}/bunga-rendah.webp`,
-  untaian: `${SC}/untaian.webp`,
+  lampuTengah: `${SC}/lampu-tengah.webp`,
+  tiraiTutupKiri: `${BLR}/blr-tirai-tutup-kiri.webp`,
+  tiraiTutupKanan: `${BLR}/blr-tirai-tutup-kanan.webp`,
   kelopak: `${SC}/kelopak.webp`,
   kadoTutup: `${SC}/kado-tutup.webp`,
   kadoBadan: `${SC}/kado-badan.webp`,
-  poster: `${SC}/poster.webp`,
   penutup: `${SC}/penutup.webp`,
 };
 
@@ -81,6 +82,7 @@ const MIRROR_ARCH = "50% 50% 0 0 / 34% 34% 0 0";
 const BOX = {
   lampuKiri: dioBox(120, -110, 260, 359.5),
   lampuKanan: dioBox(700, -110, 260, 359.5),
+  lampuTengah: dioBox(310, -190, 460, 636),
   tiraiKiri: dioBox(-270, -20, 518, 1341),
   tiraiKanan: dioBox(832, -20, 518, 1341),
   bungaTinggi: dioBox(-120, 980, 591, 996.6),
@@ -94,22 +96,28 @@ const WINDOW_BEAMS = [
 ];
 
 interface SceneTiming {
+  lampuTengah: number;
+  terang: number | null;
   lampu: number;
-  tirai: number;
+  tirai: number | null;
   bunga: number;
   panel: number;
   akhir: number;
 }
 
 const PROLOGUE_TIMING: SceneTiming = {
-  lampu: 0.8,
-  tirai: 3,
-  bunga: 5,
-  panel: 8.2,
+  lampuTengah: 1.2,
+  terang: 4.2,
+  lampu: 4.8,
+  tirai: null,
+  bunga: 5.6,
+  panel: 8.4,
   akhir: 10.2,
 };
 
 const PANEL_TIMING: SceneTiming = {
+  lampuTengah: 0,
+  terang: null,
   lampu: 0.3,
   tirai: 1.4,
   bunga: 2.4,
@@ -118,8 +126,10 @@ const PANEL_TIMING: SceneTiming = {
 };
 
 const PROLOGUE_MS = 11400;
-const CURTAIN_MS = 2200;
-const STRANDS = 14;
+const CURTAIN_MS = 4800;
+const CURTAIN_STRIPS = 9;
+const STRIP_OVERLAP = 1.15;
+const FOLD_DEG = 68;
 
 const PETALS = Array.from({ length: 10 }, (_, i) => ({
   left: `${(i * 37 + 11) % 100}%`,
@@ -282,6 +292,50 @@ function Chandelier({
   );
 }
 
+/** Candle tips on the chandelier art (766 x 1059 source px). */
+const CANDLES = [
+  [213, 470], [380, 488], [548, 472], [45, 608], [76, 598], [100, 615],
+  [245, 585], [510, 588], [655, 618], [688, 598], [715, 610],
+].map(([x, y], i) => ({ left: `${(x / 766) * 100}%`, top: `${(y / 1059) * 100}%`, delay: `${-(i * 0.37).toFixed(2)}s` }));
+
+/** The centre chandelier: lowers from the ceiling with its candles already burning, then blooms to full light. */
+function CentreChandelier({ at, sway }: { at: number | null; sway: boolean }) {
+  const litAt = at === null ? null : at + 3;
+  return (
+    <Slide at={at} from={{ y: "-100%" }} duration={3.4} className="absolute" style={BOX.lampuTengah}>
+      <ChandelierGlow litAt={litAt} />
+      <motion.div
+        animate={sway ? { rotate: [0, 0.7, -0.5, 0] } : undefined}
+        transition={{ duration: 7.6, delay: 0.6, repeat: Infinity, ease: "easeInOut", type: "tween" }}
+        className="absolute inset-0 origin-[50%_0%]"
+      >
+        <img
+          src={ASSETS.lampuTengah}
+          alt=""
+          className="absolute inset-0 h-full w-full"
+          style={{ filter: "drop-shadow(0 8px 14px rgba(70,45,15,0.4))" }}
+        />
+        <motion.img
+          src={ASSETS.lampuTengah}
+          alt=""
+          initial={litAt === null ? false : { opacity: 0 }}
+          animate={{ opacity: 0.5 }}
+          transition={{ duration: 1.2, delay: litAt ?? 0, ease: "easeOut" }}
+          className="absolute inset-0 h-full w-full mix-blend-screen"
+          style={{ filter: "blur(4px) brightness(1.3) saturate(1.5)" }}
+        />
+        {CANDLES.map((c, i) => (
+          <span
+            key={i}
+            className="blr-flame absolute h-[7%] w-[5%] -translate-x-1/2 -translate-y-[85%]"
+            style={{ left: c.left, top: c.top, animationDelay: c.delay }}
+          />
+        ))}
+      </motion.div>
+    </Slide>
+  );
+}
+
 function Drape({ box, left, at, sway }: { box: React.CSSProperties; left: boolean; at: number | null; sway: boolean }) {
   return (
     <Slide at={at} from={{ x: left ? "44%" : "-44%" }} duration={3.2} className="absolute" style={box}>
@@ -306,7 +360,12 @@ function BallroomScene({
   sway: boolean;
   inPanel?: React.ReactNode;
 }) {
-  const at = (key: keyof SceneTiming, offset = 0) => (timing ? timing[key] + offset : null);
+  const at = (key: keyof SceneTiming, offset = 0) => {
+    const start = timing?.[key];
+    return start == null ? null : start + offset;
+  };
+  const tengahAt = at("lampuTengah");
+  const terangAt = at("terang");
 
   return (
     <>
@@ -362,6 +421,18 @@ function BallroomScene({
       <Slide at={at("bunga", 1.6)} from={{ y: "90%" }} duration={3} className="absolute" style={BOX.bungaRendah}>
         <DioLayer src={ASSETS.bungaRendah} />
       </Slide>
+
+      {terangAt !== null && (
+        <motion.div
+          aria-hidden="true"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 0 }}
+          transition={{ duration: 1.8, delay: terangAt, ease: "easeInOut" }}
+          className="pointer-events-none absolute inset-0"
+          style={{ backgroundColor: "rgba(34,24,14,0.6)" }}
+        />
+      )}
+      <CentreChandelier at={tengahAt} sway={sway} />
     </>
   );
 }
@@ -437,35 +508,67 @@ function Prologue({ onDone }: { onDone: () => void }) {
   );
 }
 
-function CrystalStrand({ index, opening, motionOn }: { index: number; opening: boolean; motionOn: boolean }) {
-  const t = index / (STRANDS - 1);
-  const fromCenter = Math.abs(t - 0.5) * 2;
-  const leftSide = t < 0.5;
+/**
+ * One curtain panel cut into vertical pleat strips (k = 0 at the outer edge). Opening folds the
+ * strips into an accordion: each turns on its own axis, alternately facing left and right, so the
+ * pleats deepen and catch light and shade instead of the cloth being squashed flat.
+ */
+function CurtainStrip({ k, left, opening }: { k: number; left: boolean; opening: boolean }) {
+  const dir = left ? -1 : 1;
+  const facing = k % 2 === 0 ? 1 : -1;
+  const shift = (k / STRIP_OVERLAP + 0.5) * (1 - Math.cos((FOLD_DEG * Math.PI) / 180)) * 100;
+  const side = left ? "left" : "right";
+  return (
+    <motion.div
+      initial={false}
+      animate={opening ? { x: `${dir * shift}%`, rotateY: facing * FOLD_DEG } : { x: "0%", rotateY: 0 }}
+      transition={{ duration: 2.4, delay: 0.3, ease: [0.45, 0, 0.2, 1] }}
+      className="absolute inset-y-0 overflow-hidden"
+      style={{
+        [side]: `${(k * 100) / CURTAIN_STRIPS}%`,
+        width: `${(100 / CURTAIN_STRIPS) * STRIP_OVERLAP}%`,
+      }}
+    >
+      <img
+        src={left ? ASSETS.tiraiTutupKiri : ASSETS.tiraiTutupKanan}
+        alt=""
+        className="absolute inset-y-0 h-full max-w-none object-cover"
+        style={{ [side]: `${(-k * 100) / STRIP_OVERLAP}%`, width: `${(CURTAIN_STRIPS * 100) / STRIP_OVERLAP}%` }}
+      />
+      <motion.div
+        initial={false}
+        animate={{ opacity: opening ? 1 : 0 }}
+        transition={{ duration: 2.2, delay: 0.4 }}
+        className="absolute inset-0"
+        style={{
+          background:
+            facing * dir > 0
+              ? "linear-gradient(90deg, rgba(255,240,205,0.22) 0%, rgba(255,240,205,0) 70%)"
+              : "linear-gradient(90deg, rgba(52,32,10,0.25) 0%, rgba(52,32,10,0.55) 100%)",
+        }}
+      />
+    </motion.div>
+  );
+}
+
+/** The pleats fold up at the outer edge (the hem trailing the rod), then the bundle leaves the frame as the camera pulls back. */
+function ClosedCurtain({ left, opening }: { left: boolean; opening: boolean }) {
+  const dir = left ? -1 : 1;
   return (
     <motion.div
       aria-hidden="true"
       initial={false}
-      animate={opening ? { x: leftSide ? `-${(t + 0.1) * 100}vw` : `${(1.1 - t) * 100}vw` } : { x: "0vw" }}
-      transition={{ duration: 1.5, delay: 0.25 + (1 - fromCenter) * 0.35, ease: [0.55, 0, 0.25, 1] }}
-      className="absolute top-0 -bottom-6 w-[13px]"
-      style={{ left: `calc(${4 + t * 92}% - 6.5px)` }}
+      animate={opening ? { x: `${dir * 40}%`, skewX: [0, 3 * dir, -1 * dir, 0] } : { x: "0%", skewX: 0 }}
+      transition={{
+        x: { duration: 1.8, delay: 2.9, ease: [0.5, 0, 0.3, 1] },
+        skewX: { duration: 2.8, delay: 0.3, times: [0, 0.45, 0.8, 1], ease: "easeInOut", type: "tween" },
+      }}
+      className={cn("pointer-events-none absolute inset-y-0 w-[50.5%]", left ? "left-0" : "right-0")}
+      style={{ perspective: 900, transformOrigin: "50% 0%" }}
     >
-      <motion.div
-        animate={motionOn ? { rotate: opening ? [0, leftSide ? -6 : 6, 0] : [0, 0.9, -0.7, 0] } : undefined}
-        transition={
-          opening
-            ? { duration: 1.4, delay: 0.25, ease: "easeOut", type: "tween" }
-            : { duration: 4.5 + (index % 5) * 0.6, delay: (index % 7) * 0.4, repeat: Infinity, ease: "easeInOut", type: "tween" }
-        }
-        className="h-full w-full origin-[50%_0%]"
-        style={{
-          backgroundImage: `url(${ASSETS.untaian})`,
-          backgroundRepeat: "repeat-y",
-          backgroundSize: "100% auto",
-          backgroundPositionY: `${(index * 37) % 100}px`,
-          filter: "drop-shadow(0 2px 3px rgba(37,39,42,0.25))",
-        }}
-      />
+      {Array.from({ length: CURTAIN_STRIPS }, (_, k) => (
+        <CurtainStrip key={k} k={k} left={left} opening={opening} />
+      ))}
     </motion.div>
   );
 }
@@ -986,8 +1089,18 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
           100% { transform: translate(calc(var(--drift) * -0.4), 104vh) rotate(380deg); opacity: 0; }
         }
         .blr-petal { animation: blrPetalFall 13s linear infinite; }
+        @keyframes blrFlicker {
+          0%, 100% { opacity: 0.95; transform: translate(-50%, -85%) scale(1); }
+          35% { opacity: 0.8; transform: translate(-50%, -85%) scale(0.92, 1.06); }
+          70% { opacity: 1; transform: translate(-50%, -85%) scale(1.05, 0.96); }
+        }
+        .blr-flame {
+          background: radial-gradient(closest-side, #FFFDF4 0%, #FFE6A8 35%, rgba(255,190,90,0.55) 60%, rgba(255,170,70,0) 100%);
+          border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+          animation: blrFlicker 1.6s ease-in-out infinite;
+        }
         @media (prefers-reduced-motion: reduce) {
-          .blr-petal { animation: none !important; }
+          .blr-petal, .blr-flame { animation: none !important; }
         }
       `}</style>
 
@@ -1029,23 +1142,13 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
       <AnimatePresence>
         {!isOpen && !embedded && (
           <motion.section
-            key="ballroom-crystal-gate"
+            key="ballroom-curtain-gate"
             initial={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.4, ease: "easeOut" } }}
-            className="fixed inset-0 z-50 overflow-hidden lg:left-auto lg:right-0 lg:w-[500px]"
+            className={cn("fixed inset-0 z-50 overflow-hidden lg:left-auto lg:right-0 lg:w-[500px]", isOpening && "pointer-events-none")}
           >
-            <motion.div
-              animate={isOpening ? { opacity: 0 } : { opacity: 1 }}
-              transition={{ duration: 1.2, delay: 0.5 }}
-              className="absolute inset-0"
-            >
-              <img src={ASSETS.poster} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover blur-[10px]" />
-              <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(247,243,236,0.9) 0%, rgba(247,243,236,0.72) 45%, rgba(247,243,236,0.92) 100%)" }} />
-            </motion.div>
-
-            {Array.from({ length: STRANDS }, (_, i) => (
-              <CrystalStrand key={i} index={i} opening={isOpening} motionOn={motionOn} />
-            ))}
+            <ClosedCurtain left opening={isOpening} />
+            <ClosedCurtain left={false} opening={isOpening} />
 
             <motion.div
               initial={motionOn ? { opacity: 0, y: 10 } : false}
@@ -1130,7 +1233,7 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
             style={{ background: "radial-gradient(70% 90% at 50% 100%, rgba(255,253,249,0.92) 0%, rgba(255,253,249,0.55) 55%, rgba(255,253,249,0) 100%)" }}
           />
 
-          <div className="relative flex h-full flex-col items-center px-6 pt-[13svh] pb-[76px] text-center">
+          <div className="relative flex h-full flex-col items-center px-6 pt-[27svh] pb-[76px] text-center">
             <motion.p
               initial={motionOn ? { opacity: 0, letterSpacing: "0.8em" } : false}
               animate={!motionOn || heroReady ? { opacity: 1, letterSpacing: "0.34em" } : undefined}

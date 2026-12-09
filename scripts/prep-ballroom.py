@@ -71,11 +71,21 @@ def kelopak():
     save(sheet, "kelopak-sheet")
 
 
+def tirai_tutup():
+    """Split the closed velvet curtain at its centre seam into two cover panels; the right
+    panel starts a few pixels left of the seam so it overlaps the left one when drawn on top."""
+    im = Image.open(RAW / "tirai-tutup.png").convert("RGB")
+    seam = im.width // 2
+    im.crop((0, 0, seam + 3, im.height)).save(OUT / "blr-tirai-tutup-kiri.webp", "WEBP", quality=84, method=6)
+    im.crop((seam - 3, 0, im.width, im.height)).save(OUT / "blr-tirai-tutup-kanan.webp", "WEBP", quality=84, method=6)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     ruang()
     for name in ("lampu-kristal", "tirai"):
         save(key(name, solid=8, clear=30, warm_only=True), name)
-    for name in ("bunga-tinggi", "bunga-rendah", "untaian-kristal", "kado"):
+    for name in ("bunga-tinggi", "bunga-rendah", "kado"):
         save(key(name), name)
     kelopak()
+    tirai_tutup()

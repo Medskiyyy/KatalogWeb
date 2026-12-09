@@ -15,6 +15,7 @@ W, H = 1080, 1920
 # name: (source, x, y, display width); height follows the source aspect
 PLACE = {
     "lampu": ("lampu-kristal", 120, -110, 260),
+    "lampu-tengah": ("lampu-kristal", 310, -190, 460),
     "tirai": ("tirai", -270, -20, 518),
     "bunga-tinggi": ("bunga-tinggi", -120, 980, 591),
     "bunga-rendah": ("bunga-rendah", 640, 1448, 560),
@@ -45,8 +46,6 @@ def main():
         _, y, w, h = boxes[base]
         boxes[name] = (x, y, w, h)
 
-    strand = load("untaian-kristal")
-    save(strand.resize((24, round(24 * strand.height / strand.width)), Image.LANCZOS), "untaian", quality=88)
     save(load("kelopak-sheet"), "kelopak", quality=88)
 
     kado = load("kado")
@@ -61,7 +60,7 @@ def main():
     poster(boxes)
 
 
-ORDER = ["lampu", "lampu-kanan", "tirai", "tirai-kanan", "bunga-tinggi", "bunga-rendah"]
+ORDER = ["lampu", "lampu-kanan", "lampu-tengah", "tirai", "tirai-kanan", "bunga-tinggi", "bunga-rendah"]
 
 
 def poster(boxes):

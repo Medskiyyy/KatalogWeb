@@ -514,7 +514,7 @@ export const BRAND = {
       priceLabel: "Rp79.000",
       thumbnail: "/demo/ballroom-cinematic/scene/poster.webp",
       tagline:
-        "Tirai untaian kristal tersibak ke ballroom yang bermandi cahaya pagi: lampu kristal menyala satu per satu, tirai beludru terbuka, foto mempelai bersinar di lengkung pelaminan bunga.",
+        "Tirai beludru emas tersibak ke ballroom yang bermandi cahaya pagi: lampu kristal turun dari plafon lalu menyala, foto mempelai bersinar di lengkung pelaminan bunga.",
       highlights: [
         "Pembuka tirai kristal diiringi denting lonceng angin, lalu kamera mundur dari plafon ke pelaminan dengan rangkaian bunga di depan",
         "Kutipan bertinta emas, foto mempelai di bingkai cermin bersepuh, kartu meja bernama tamu yang dibalik untuk melihat jadwal",
