@@ -450,6 +450,11 @@ export const SiteConfigSchema = z.discriminatedUnion("templateId", [
   }),
   z.object({
     ...BaseSiteFields,
+    templateId: z.literal("nikah-rooftop-kota"),
+    data: NikahDataSchema,
+  }),
+  z.object({
+    ...BaseSiteFields,
     templateId: z.literal("nikah-pink-castle"),
     data: NikahDataSchema,
   }),
@@ -579,6 +584,7 @@ export type NikahSiteConfig = Extract<
       | "nikah-minang-gadang"
       | "nikah-grand-ballroom"
       | "nikah-pantai-senja"
+      | "nikah-rooftop-kota"
       | "nikah-sunda"
       | "nikah-motion"
       | ExtendedNikahTemplateId;
@@ -2001,6 +2007,128 @@ export function createDefaultSiteConfig(
               {
                 "label": "Makan Malam Tepi Pantai",
                 "detail": "Setelah resepsi, makan malam hidangan laut bersama di bawah lampu gantung, pukul 19.00 WITA."
+              }
+            ]
+          },
+      };
+
+    case "nikah-rooftop-kota":
+      return {
+        slug: cleanedSlug,
+        templateId,
+        title: "Pernikahan Raka & Nadia",
+        seoDescription: "Undangan pernikahan Raka Aditya Pratama dan Nadia Kusuma Wardhani di Rooftop Langit Senayan, Jakarta.",
+        createdAt: today,
+        orderNote: "Order baru Shopee",
+        musicTrack: "builtin:nikah-rooftop",
+        data: {
+            "bride": {
+              "nickname": "Nadia",
+              "fullName": "Nadia Kusuma Wardhani",
+              "parents": "Putri dari Bapak Hari Kusuma & Ibu Endang Wardhani",
+              "photoUrl": "/demo/nikah-bride.webp"
+            },
+            "groom": {
+              "nickname": "Raka",
+              "fullName": "Raka Aditya Pratama",
+              "parents": "Putra dari Bapak Dedi Pratama & Ibu Yuliana",
+              "photoUrl": "/demo/nikah-groom.webp"
+            },
+            "weddingDateIso": "2027-09-25T17:00:00+07:00",
+            "blessingQuote": {
+              "text": "Di antara ribuan lampu kota,\nkamu yang paling terang\nmenuntunku pulang.",
+              "source": "Raka & Nadia"
+            },
+            "akad": {
+              "dateLabel": "Sabtu, 25 September 2027",
+              "timeLabel": "17.00 - 18.00 WIB",
+              "venueName": "Rooftop Langit Senayan",
+              "address": "Lantai 38, Jl. Asia Afrika No. 8, Senayan, Jakarta Pusat",
+              "mapsUrl": "https://maps.google.com/?q=-6.2215,106.8019"
+            },
+            "resepsi": {
+              "dateLabel": "Sabtu, 25 September 2027",
+              "timeLabel": "19.00 - 22.00 WIB",
+              "venueName": "Rooftop Langit Senayan",
+              "address": "Lantai 38, Jl. Asia Afrika No. 8, Senayan, Jakarta Pusat",
+              "mapsUrl": "https://maps.google.com/?q=-6.2215,106.8019"
+            },
+            "storyTimeline": [
+              {
+                "year": "2021",
+                "title": "Lift yang Sama Setiap Pagi",
+                "description": "Kantor kami di gedung yang sama. Setiap pagi satu lift, sampai suatu hari Raka berani menyapa sebelum pintunya tertutup."
+              },
+              {
+                "year": "2025",
+                "title": "Lamaran di Atas Kota",
+                "description": "Di rooftop tempat kami biasa melihat senja, Raka melamar, dan Nadia menjawab iya di bawah lampu kota."
+              },
+              {
+                "year": "2027",
+                "title": "Malam yang Kami Nanti",
+                "description": "Kami mengikat janji dan merayakannya di atas kota, bersama orang-orang yang paling kami sayangi."
+              }
+            ],
+            "gallery": [
+              "/demo/nikah-couple.webp",
+              "/demo/nikah-gallery-1.webp",
+              "/demo/nikah-gallery-2.webp",
+              "/demo/nikah-gallery-3.webp",
+              "/demo/nikah-gallery-4.webp",
+              "/demo/nikah-gallery-5.webp"
+            ],
+            "digitalEnvelopes": [
+              {
+                "bankName": "BCA",
+                "accountNumber": "8840192736",
+                "accountHolder": "Nadia Kusuma Wardhani"
+              },
+              {
+                "bankName": "Mandiri",
+                "accountNumber": "1570004928361",
+                "accountHolder": "Raka Aditya Pratama"
+              }
+            ],
+            "rsvpWhatsapp": "6281234567890",
+            "dresscode": {
+              "note": "Busana semi formal malam hari: jas atau gaun dengan nuansa navy malam, emas lampu, dan krem.",
+              "colors": [
+                {
+                  "label": "Navy Malam",
+                  "hex": "#1A1D3A"
+                },
+                {
+                  "label": "Emas Lampu",
+                  "hex": "#D9A548"
+                },
+                {
+                  "label": "Krem",
+                  "hex": "#F7F2EA"
+                }
+              ]
+            },
+            "giftAddress": {
+              "recipient": "Raka & Nadia (0812-3456-7890)",
+              "address": "Jl. Asia Afrika No. 8, Senayan, Jakarta Pusat"
+            },
+            "initialPrayers": [
+              {
+                "name": "Keluarga Besar Pratama",
+                "relation": "Hadir",
+                "message": "Selamat menempuh hidup baru, semoga rumah tangga kalian selalu terang seperti lampu kota malam itu."
+              },
+              {
+                "name": "Teman Satu Gedung",
+                "relation": "Hadir",
+                "message": "Dari satu lift jadi satu rumah. Kami pasti naik ke rooftop!"
+              }
+            ],
+            "culturalNote": "Dengan penuh rasa syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan merayakan malam pernikahan kami di atas kota.",
+            "ceremonyExtras": [
+              {
+                "label": "Dansa Pertama",
+                "detail": "Dansa pertama kedua mempelai di bawah lampu untai, dilanjutkan dansa bersama tamu pukul 21.00 WIB."
               }
             ]
           },

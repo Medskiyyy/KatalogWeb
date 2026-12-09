@@ -20,6 +20,7 @@ export type TemplateId =
   | "nikah-minang-gadang"
   | "nikah-grand-ballroom"
   | "nikah-pantai-senja"
+  | "nikah-rooftop-kota"
   | "nikah-sunda"
   | "nikah-motion"
   | ExtendedNikahTemplateId
@@ -550,6 +551,32 @@ export const BRAND = {
       buyerFormTemplate: [
         "FORMAT ORDER - UNDANGAN PANTAI SENJA SINEMATIK",
         "Pilihan Nama Link Web: (contoh: bima-laras)",
+        "Mempelai Pria (panggilan, nama lengkap, putra dari Bapak/Ibu):",
+        "Mempelai Wanita (panggilan, nama lengkap, putri dari Bapak/Ibu):",
+        "Jadwal Upacara Pernikahan & Resepsi (hari, tanggal, jam, tempat, link Maps):",
+        "Kutipan pilihan & acara tambahan (opsional):",
+        "Kisah Singkat (3 momen), Rekening Tanda Kasih & Alamat Kirim Kado:",
+        "Nomor WhatsApp Konfirmasi Hadir & Foto Prewedding (5-6 foto):",
+      ].join("\n"),
+    },
+    {
+      id: "nikah-rooftop-kota",
+      name: "Undangan Rooftop Kota Malam Sinematik",
+      category: "Pernikahan",
+      demoSlug: "raka-nadia",
+      price: 79000,
+      priceLabel: "Rp79.000",
+      thumbnail: "/demo/rooftop-cinematic/scene/poster.webp",
+      tagline:
+        "Pintu lift kuningan terbuka dengan bunyi ding ke rooftop senja: lampu untai menyala satu per satu di atas gemerlap kota, kembang api kecil di cakrawala.",
+      highlights: [
+        "Pembuka pintu lift art deco, lalu kamera mundur dari kerlip kota ke gapura bunga bulat di atas dek rooftop",
+        "Kutipan yang menyala seperti lampu neon, hitung mundur papan keberangkatan, jadwal acara lewat tombol lantai lift",
+        "Galeri jendela gedung yang menyala satu per satu, kisah cinta dalam untaian lampu, amplop bersegel lilin untuk rekening, serta RSVP & ucapan tamu",
+      ],
+      buyerFormTemplate: [
+        "FORMAT ORDER - UNDANGAN ROOFTOP KOTA MALAM SINEMATIK",
+        "Pilihan Nama Link Web: (contoh: raka-nadia)",
         "Mempelai Pria (panggilan, nama lengkap, putra dari Bapak/Ibu):",
         "Mempelai Wanita (panggilan, nama lengkap, putri dari Bapak/Ibu):",
         "Jadwal Upacara Pernikahan & Resepsi (hari, tanggal, jam, tempat, link Maps):",
