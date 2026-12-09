@@ -90,6 +90,9 @@ def main():
     x0, y0, x1, y1 = HOLE
     boxes["panel"] = (round(gx + x0 * k), round(gy + y0 * k), round((x1 - x0) * k), round((y1 - y0) * k))
 
+    # the skyline band (towers down to the glass rail) for the night backdrop behind the timeline
+    Image.open(OUT / "kota.webp").crop((0, 860, W, 1330)).save(OUT / "skyline.webp", "WEBP", quality=82, method=6)
+
     for name, b in boxes.items():
         print(f"{name}: dioBox{b}")
     poster(boxes)

@@ -9,7 +9,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
 import {
   ArrowUpRight,
   CalendarPlus,
@@ -68,6 +77,7 @@ const ASSETS = {
   bunga: `${SC}/bunga.webp`,
   poster: `${SC}/poster.webp`,
   penutup: `${SC}/penutup.webp`,
+  skyline: `${SC}/skyline.webp`,
   liftKiri: `${RFT}/rft-lift-kiri.webp`,
   liftKanan: `${RFT}/rft-lift-kanan.webp`,
 };
@@ -153,6 +163,13 @@ function formatNumericWeddingDate(iso: string): string {
 function getStartTime(timeLabel: string): string {
   const match = timeLabel.match(/(\d{1,2})[.:](\d{2})/);
   return match ? `${padTwo(Number(match[1]))}.${match[2]}` : timeLabel;
+}
+
+/** Minutes after midnight of a "HH.MM - HH.MM" label's start (or end); null when it has none. */
+function labelMinutes(timeLabel: string, which: "start" | "end"): number | null {
+  const all = [...timeLabel.matchAll(/(\d{1,2})[.:](\d{2})/g)];
+  const m = which === "start" ? all[0] : all[all.length - 1];
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
 function buildGoogleCalendarUrl(params: {
@@ -245,7 +262,8 @@ function Plaque({ children, className }: { children: React.ReactNode; className?
   );
 }
 
-/** A time stamp on the night's rail: the big time on the left, the scene to its right. */
+/** A time stamp on the night's rail: as it scrolls in, the time flips in like a departure board,
+ * the rail dot ignites and the scene slides off the rail. */
 function Stamp({
   time,
   label,
@@ -257,23 +275,160 @@ function Stamp({
   children: React.ReactNode;
   enabled: boolean;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.25 });
+  const shown = !enabled || inView;
+  const shownTime = shown ? time : time.replace(/\d/g, "-");
   return (
-    <div className="relative grid grid-cols-[76px_1fr] gap-4 pb-16">
+    <div ref={ref} className="relative grid grid-cols-[76px_1fr] gap-4 pb-16">
       <div className="relative pt-1 text-right">
-        <Reveal disabled={!enabled}>
-          {time && (
-            <p className="font-mono text-[22px] leading-none font-bold tabular-nums" style={{ color: LAMPU, textShadow: "0 0 10px rgba(255,199,119,0.45)" }}>
-              {time}
-            </p>
-          )}
-          <p className={cn("text-[9px] font-semibold tracking-[0.22em] uppercase", time ? "mt-1.5" : "mt-0.5")} style={{ color: "#9A9CC0" }}>
-            {label}
+        {time && (
+          <p className="flex justify-end gap-[2px] font-mono text-[20px] leading-none font-bold tabular-nums" style={{ color: LAMPU }}>
+            {shownTime.split("").map((ch, i) => (
+              <FlapDigit key={i} value={ch} enabled={enabled} />
+            ))}
           </p>
-        </Reveal>
-        <span aria-hidden="true" className="absolute top-2 -right-[11px] h-2.5 w-2.5 rounded-full" style={{ backgroundColor: LAMPU, boxShadow: `0 0 10px ${LAMPU}` }} />
+        )}
+        <motion.p
+          initial={enabled ? { opacity: 0 } : false}
+          animate={shown ? { opacity: 1 } : undefined}
+          transition={{ duration: 0.6, delay: 0.5 }}
+          className={cn("text-[9px] font-semibold tracking-[0.22em] uppercase", time ? "mt-2" : "mt-0.5")}
+          style={{ color: "#9A9CC0" }}
+        >
+          {label}
+        </motion.p>
+        <motion.span
+          aria-hidden="true"
+          initial={enabled ? { scale: 0.4, backgroundColor: "#5E5544", boxShadow: "0 0 0 rgba(0,0,0,0)" } : false}
+          animate={shown ? { scale: [0.4, 1.6, 1], backgroundColor: LAMPU, boxShadow: `0 0 12px ${LAMPU}` } : undefined}
+          transition={{ duration: 0.6, delay: 0.2, type: "tween" }}
+          className="absolute top-2 -right-[11px] h-2.5 w-2.5 rounded-full"
+          style={enabled ? undefined : { backgroundColor: LAMPU, boxShadow: `0 0 10px ${LAMPU}` }}
+        />
       </div>
-      <div className="min-w-0 border-l pl-5" style={{ borderColor: "rgba(255,199,119,0.25)" }}>
+      <motion.div
+        initial={enabled ? { opacity: 0, x: -18 } : false}
+        animate={shown ? { opacity: 1, x: 0 } : undefined}
+        transition={{ duration: 0.9, delay: 0.3, ease: CINEMATIC_EASE }}
+        className="min-w-0 border-l pl-5"
+        style={{ borderColor: "rgba(255,199,119,0.22)" }}
+      >
         {children}
+      </motion.div>
+    </div>
+  );
+}
+
+/** Where the night stands, read off the scroll: from the akad start to the reception end, in 5-minute steps. */
+function NightClock({ progress, startMin, endMin }: { progress: MotionValue<number>; startMin: number; endMin: number }) {
+  const [minute, setMinute] = useState(startMin);
+  useMotionValueEvent(progress, "change", (v) => {
+    const next = Math.round((startMin + (endMin - startMin) * Math.min(1, Math.max(0, v))) / 5) * 5;
+    setMinute((cur) => (cur === next ? cur : next));
+  });
+  return (
+    <span className="font-mono text-sm font-bold tabular-nums">
+      {padTwo(Math.floor(minute / 60) % 24)}.{padTwo(minute % 60)}
+    </span>
+  );
+}
+
+const STARS = Array.from({ length: 34 }, (_, i) => ({
+  left: `${(i * 53 + 7) % 100}%`,
+  top: `${(i * 29 + 11) % 58}%`,
+  size: 1 + (i % 3),
+  delay: `${(i % 7) * 0.6}s`,
+}));
+
+const FINALE = [
+  { left: "22%", top: "30%", color: "#FFD27A", delay: 0 },
+  { left: "70%", top: "22%", color: "#FFB3C7", delay: 0.7 },
+  { left: "48%", top: "40%", color: "#FFE9B0", delay: 1.5 },
+];
+
+/** The night behind the timeline: pinned while the page scrolls, the moon climbs, stars come out,
+ * the city below brightens, a clock keeps time, and fireworks open once the last scene is reached. */
+function NightBackdrop({
+  progress,
+  startMin,
+  endMin,
+}: {
+  progress: MotionValue<number>;
+  startMin: number;
+  endMin: number;
+}) {
+  const moonY = useTransform(progress, [0, 1], ["58vh", "6vh"]);
+  const moonX = useTransform(progress, [0, 1], ["-10vw", "8vw"]);
+  const starsOpacity = useTransform(progress, [0.05, 0.7], [0, 1]);
+  const cityGlow = useTransform(progress, [0, 1], [0.15, 0.75]);
+  const [finale, setFinale] = useState(false);
+  useMotionValueEvent(progress, "change", (v) => {
+    if (v > 0.82 && !finale) setFinale(true);
+  });
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none sticky top-0 -mx-5 -mb-[100svh] h-[100svh] overflow-hidden">
+      <motion.div style={{ opacity: starsOpacity }} className="absolute inset-0">
+        {STARS.map((st, i) => (
+          <span
+            key={i}
+            className="rft-twinkle absolute rounded-full bg-white"
+            style={{ left: st.left, top: st.top, width: st.size, height: st.size, animationDelay: st.delay }}
+          />
+        ))}
+      </motion.div>
+      <motion.div
+        style={{ y: moonY, x: moonX }}
+        className="absolute right-[8%] h-10 w-10 rounded-full"
+      >
+        <span
+          className="absolute inset-0 rounded-full"
+          style={{ background: "radial-gradient(circle at 38% 36%, #FFFBEF 0%, #F4E6C4 55%, #D9C79C 100%)", boxShadow: "0 0 30px rgba(255,240,200,0.55), 0 0 80px rgba(255,230,180,0.25)" }}
+        />
+      </motion.div>
+      {finale &&
+        FINALE.map((b, bi) => (
+          <div key={bi} className="absolute aspect-square w-[26%]" style={{ left: b.left, top: b.top }}>
+            {Array.from({ length: SPARKS }, (_, i) => {
+              const ang = (i / SPARKS) * Math.PI * 2;
+              return (
+                <span
+                  key={i}
+                  className="rft-finale absolute top-0 left-0 h-[4%] w-[4%] rounded-full"
+                  style={
+                    {
+                      backgroundColor: b.color,
+                      boxShadow: `0 0 6px ${b.color}`,
+                      animationDelay: `${b.delay}s`,
+                      "--dx": `${(Math.cos(ang) * 1000).toFixed(1)}%`,
+                      "--dy": `${(Math.sin(ang) * 1000).toFixed(1)}%`,
+                    } as React.CSSProperties
+                  }
+                />
+              );
+            })}
+          </div>
+        ))}
+      <div className="absolute inset-x-0 bottom-0 h-[34%]">
+        <img
+          src={ASSETS.skyline}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover object-bottom opacity-45"
+          style={{ maskImage: "linear-gradient(180deg, transparent 0%, #000 45%)", WebkitMaskImage: "linear-gradient(180deg, transparent 0%, #000 45%)" }}
+        />
+        <motion.div
+          style={{ opacity: cityGlow, background: "linear-gradient(0deg, rgba(255,190,110,0.35) 0%, rgba(255,190,110,0) 70%)" }}
+          className="absolute inset-0"
+        />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(11,12,31,0.55) 0%, rgba(11,12,31,0) 60%)" }} />
+      </div>
+      <div
+        className="absolute top-4 right-4 flex items-center gap-2 rounded-full px-3 py-1.5"
+        style={{ backgroundColor: "rgba(11,12,31,0.6)", color: LAMPU, boxShadow: "0 0 0 1px rgba(255,199,119,0.35)" }}
+      >
+        <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: LAMPU }} />
+        <NightClock progress={progress} startMin={startMin} endMin={endMin} />
       </div>
     </div>
   );
@@ -804,6 +959,8 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
   const nightRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress: nightProgress } = useScroll({ target: nightRef, offset: ["start end", "end end"] });
   const nightSky = useTransform(nightProgress, [0, 0.55, 1], ["#3A3B6E", "#1C1E40", "#0B0C1F"]);
+  const nightStart = labelMinutes(data.akad.timeLabel, "start") ?? 17 * 60;
+  const nightEnd = Math.max(nightStart + 60, labelMinutes(data.resepsi.timeLabel, "end") ?? nightStart + 5 * 60);
 
   const [countdown, setCountdown] = useState<CountdownState>({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false });
 
@@ -1027,9 +1184,19 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
         }
         .rft-spark { animation: rftSpark 7.8s cubic-bezier(0.2, 0.7, 0.4, 1) infinite both; }
         .rft-hum { animation: rftHum 5.5s linear infinite 10s; }
+        @keyframes rftTwinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+        .rft-twinkle { animation: rftTwinkle 3.2s ease-in-out infinite; }
+        @keyframes rftFinale {
+          0% { transform: translate(0, 0); opacity: 0; }
+          4% { opacity: 1; }
+          70% { opacity: 0.8; }
+          100% { transform: translate(var(--dx), calc(var(--dy) + 240%)); opacity: 0; }
+        }
+        .rft-finale { animation: rftFinale 2.6s cubic-bezier(0.2, 0.7, 0.4, 1) infinite both; }
         @media (prefers-reduced-motion: reduce) {
           .rft-spark { animation: none !important; opacity: 0; }
-          .rft-hum { animation: none !important; }
+          .rft-hum, .rft-twinkle { animation: none !important; }
+          .rft-finale { animation: none !important; opacity: 0; }
         }
       `}</style>
 
@@ -1213,8 +1380,19 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
           </a>
         </section>
 
-        <motion.div ref={nightRef} style={{ backgroundColor: disableMotion ? MALAM : nightSky }} className="px-5 pt-14 pb-6">
-          <Reveal disabled={disableMotion} className="mb-12 pl-[96px]">
+        <motion.div ref={nightRef} style={{ backgroundColor: disableMotion ? MALAM : nightSky }} className="relative px-5 pb-6">
+          {motionOn && <NightBackdrop progress={nightProgress} startMin={nightStart} endMin={nightEnd} />}
+          {motionOn && (
+            <motion.span
+              aria-hidden="true"
+              style={{ scaleY: nightProgress }}
+              className="pointer-events-none absolute top-[220px] bottom-10 left-[111px] w-[3px] origin-top rounded-full"
+            >
+              <span className="absolute inset-0 rounded-full" style={{ background: `linear-gradient(180deg, rgba(255,199,119,0.2) 0%, ${LAMPU} 100%)`, boxShadow: `0 0 10px ${LAMPU}` }} />
+            </motion.span>
+          )}
+          <div className="relative z-10">
+          <Reveal disabled={disableMotion} className="relative mb-12 pt-14 pl-[96px]">
             <p className="font-[family-name:var(--font-cormorant)] text-[34px] leading-[1.05] font-medium" style={{ color: KRIM }}>
               Satu malam
               <br />
@@ -1511,6 +1689,7 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
               ))}
             </div>
           </Stamp>
+          </div>
         </motion.div>
 
         <section id="penutup" className="relative h-[88svh] overflow-hidden" style={{ backgroundColor: MALAM_TUA }}>
