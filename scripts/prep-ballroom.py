@@ -44,6 +44,24 @@ def key(name, solid=22, clear=58, warm_only=False):
     return im.crop(alpha.point(lambda a: 255 if a > 10 else 0).getbbox())
 
 
+def key_blue(name, solid=40, clear=110):
+    """Blue-screen key for the welcome sign (ivory board, gold easel, white and blush roses, none of
+    them blue): background by how far blue beats red and green, spill pulled to the brighter of them."""
+    im = Image.open(RAW / f"{name}.png").convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, _ = px[x, y]
+            m = b - max(r, g)
+            a = max(0, min(255, int((clear - m) * 255 / (clear - solid))))
+            if m > 0:
+                b = max(r, g)
+            px[x, y] = (r, g, b, a)
+    alpha = im.getchannel("A").filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.6))
+    im.putalpha(alpha)
+    return im.crop(alpha.point(lambda a: 255 if a > 10 else 0).getbbox())
+
+
 def ruang():
     im = Image.open(RAW / "ruang.png").convert("RGB")
     big = im.resize((W, round(im.height * W / im.width)), Image.LANCZOS)
@@ -88,4 +106,5 @@ if __name__ == "__main__":
     for name in ("bunga-tinggi", "bunga-rendah", "kado"):
         save(key(name), name)
     kelopak()
+    save(key_blue("papan-sambutan"), "papan-sambutan")
     tirai_tutup()

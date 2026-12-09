@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
 import {
   ArrowUpRight,
   CalendarPlus,
@@ -67,6 +67,7 @@ const ASSETS = {
   bungaTinggi: `${SC}/bunga-tinggi.webp`,
   bungaRendah: `${SC}/bunga-rendah.webp`,
   lampuTengah: `${SC}/lampu-tengah.webp`,
+  papan: `${SC}/papan.webp`,
   tiraiTutupKiri: `${BLR}/blr-tirai-tutup-kiri.webp`,
   tiraiTutupKanan: `${BLR}/blr-tirai-tutup-kanan.webp`,
   kelopak: `${SC}/kelopak.webp`,
@@ -88,6 +89,8 @@ const BOX = {
   bungaTinggi: dioBox(-120, 980, 591, 996.6),
   bungaRendah: dioBox(640, 1448, 560, 512),
   panel: dioBox(PANEL.x, PANEL.y, PANEL.w, PANEL.h),
+  papan: dioBox(636, 914, 340, 654.2),
+  papanTeks: dioBox(713, 998, 245, 239),
 };
 
 const WINDOW_BEAMS = [
@@ -351,14 +354,60 @@ function Drape({ box, left, at, sway }: { box: React.CSSProperties; left: boolea
   );
 }
 
+/** The welcome sign at the aisle: the couple's names lettered on its board, written in as the room lights. */
+function WelcomeSign({ groom, bride, date, at }: { groom: string; bride: string; date: string; at: number | null }) {
+  const line = (delay: number) =>
+    at === null
+      ? { initial: false as const }
+      : {
+          initial: { clipPath: "inset(0 100% 0 0)" },
+          animate: { clipPath: "inset(0 0% 0 0)" },
+          transition: { duration: 1, delay: at + delay, ease: [0.45, 0, 0.3, 1] as const },
+        };
+  return (
+    <>
+      <DioLayer src={ASSETS.papan} box={BOX.papan} />
+      <div className="absolute flex flex-col items-center justify-center text-center [container-type:inline-size]" style={BOX.papanTeks}>
+        <motion.p {...line(0)} className="text-[6.5cqw] font-semibold tracking-[0.2em] uppercase" style={{ color: SAMPANYE_TUA }}>
+          Selamat datang
+        </motion.p>
+        <motion.p
+          {...line(0.5)}
+          className="mt-[4cqw] font-[family-name:var(--font-cormorant)] text-[19cqw] leading-[0.95] font-semibold italic"
+          style={{ color: INK }}
+        >
+          {groom}
+        </motion.p>
+        <motion.p {...line(1)} className="font-[family-name:var(--font-cormorant)] text-[12cqw] leading-none italic" style={{ color: SAMPANYE }}>
+          &amp;
+        </motion.p>
+        <motion.p
+          {...line(1.4)}
+          className="font-[family-name:var(--font-cormorant)] text-[19cqw] leading-[0.95] font-semibold italic"
+          style={{ color: INK }}
+        >
+          {bride}
+        </motion.p>
+        <motion.p {...line(1.9)} className="mt-[5cqw] text-[6cqw] tracking-[0.18em] tabular-nums" style={{ color: INK_SOFT }}>
+          {date}
+        </motion.p>
+      </div>
+    </>
+  );
+}
+
 function BallroomScene({
   timing,
   sway,
-  inPanel,
+  groom,
+  bride,
+  date,
 }: {
   timing: SceneTiming | null;
   sway: boolean;
-  inPanel?: React.ReactNode;
+  groom: string;
+  bride: string;
+  date: string;
 }) {
   const at = (key: keyof SceneTiming, offset = 0) => {
     const start = timing?.[key];
@@ -401,13 +450,13 @@ function BallroomScene({
           background: "radial-gradient(60% 55% at 50% 55%, rgba(255,247,226,0.95) 0%, rgba(255,231,190,0.55) 60%, rgba(255,231,190,0) 100%)",
         }}
       />
-      {inPanel}
-
       <Chandelier box={BOX.lampuKiri} litAt={at("lampu")} sway={sway} phase={0} />
       <Chandelier box={BOX.lampuKanan} mirror litAt={at("lampu", 1.4)} sway={sway} phase={1.3} />
 
       <Drape box={BOX.tiraiKiri} left at={at("tirai")} sway={sway} />
       <Drape box={BOX.tiraiKanan} left={false} at={at("tirai", 0.3)} sway={sway} />
+
+      <WelcomeSign groom={groom} bride={bride} date={date} at={at("panel")} />
 
       <Slide at={at("bunga")} from={{ y: "70%" }} duration={3} className="absolute" style={BOX.bungaTinggi}>
         <motion.img
@@ -464,7 +513,7 @@ function FallingPetals({ enabled }: { enabled: boolean }) {
   );
 }
 
-function Prologue({ onDone }: { onDone: () => void }) {
+function Prologue({ onDone, groom, bride, date }: { onDone: () => void; groom: string; bride: string; date: string }) {
   useEffect(() => {
     const timer = window.setTimeout(onDone, PROLOGUE_MS);
     return () => window.clearTimeout(timer);
@@ -484,7 +533,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
           transition={{ duration: 10.4, delay: 0.3, ease: CAMERA_EASE }}
           className="absolute inset-0 origin-[50%_0%]"
         >
-          <BallroomScene timing={PROLOGUE_TIMING} sway />
+          <BallroomScene timing={PROLOGUE_TIMING} sway groom={groom} bride={bride} date={date} />
         </motion.div>
       </DioStage>
 
@@ -570,6 +619,130 @@ function ClosedCurtain({ left, opening }: { left: boolean; opening: boolean }) {
         <CurtainStrip key={k} k={k} left={left} opening={opening} />
       ))}
     </motion.div>
+  );
+}
+
+/** Gold thread on velvet: warm highlight over a dark stitch shadow. */
+const EMBROIDERED: React.CSSProperties = {
+  color: "#F3DFA8",
+  textShadow: "0 1px 0 rgba(60,38,10,0.85), 0 0 6px rgba(255,220,150,0.35)",
+};
+
+/** The gold tieback cord hanging by the curtain: pulling it draws the curtains open. */
+function TasselCord({ pulled, onPull, motionOn }: { pulled: boolean; onPull: () => void; motionOn: boolean }) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onPull}
+      disabled={pulled}
+      aria-label="Tarik tali tirai untuk membuka undangan"
+      initial={false}
+      animate={pulled ? { y: [0, 46, 0] } : motionOn ? { rotate: [0, 1.6, -1.2, 0] } : undefined}
+      transition={
+        pulled
+          ? { duration: 0.7, times: [0, 0.45, 1], ease: "easeInOut", type: "tween" }
+          : { duration: 4.5, repeat: Infinity, ease: "easeInOut", type: "tween" }
+      }
+      className="pointer-events-auto absolute top-0 right-[13%] flex w-14 origin-[50%_0%] cursor-pointer flex-col items-center"
+    >
+      <span
+        aria-hidden="true"
+        className="h-[44svh] w-[5px] rounded-full"
+        style={{
+          background: "repeating-linear-gradient(160deg, #8A6C36 0px, #E9D29E 3px, #B8975A 6px, #8A6C36 8px)",
+          boxShadow: "1px 0 2px rgba(0,0,0,0.3)",
+        }}
+      />
+      <span
+        aria-hidden="true"
+        className="-mt-1 h-6 w-6 rounded-full"
+        style={{ background: "radial-gradient(circle at 35% 30%, #F6E7BD 0%, #C9A660 55%, #7E5F2C 100%)", boxShadow: "0 2px 4px rgba(0,0,0,0.35)" }}
+      />
+      <span
+        aria-hidden="true"
+        className="-mt-1 h-7 w-7"
+        style={{ background: "linear-gradient(90deg, #8A6C36 0%, #E9D29E 45%, #B8975A 70%, #7E5F2C 100%)", clipPath: "polygon(30% 0, 70% 0, 100% 100%, 0 100%)" }}
+      />
+      <span aria-hidden="true" className="h-2.5 w-9 rounded-[2px]" style={{ background: "repeating-linear-gradient(90deg, #7E5F2C 0px, #E9D29E 2px, #B8975A 4px)" }} />
+      <span
+        aria-hidden="true"
+        className="h-16 w-11"
+        style={{
+          background: "repeating-linear-gradient(90deg, #8A6C36 0px, #EAD5A4 1.5px, #C2A061 3px, #9A7A3E 4.5px)",
+          clipPath: "polygon(12% 0, 88% 0, 100% 100%, 0 100%)",
+          boxShadow: "0 6px 10px rgba(0,0,0,0.35)",
+        }}
+      />
+      <span className="mt-2 text-[9px] font-semibold tracking-[0.24em] whitespace-nowrap uppercase" style={EMBROIDERED}>
+        {pulled ? "Membuka" : "Tarik tali"}
+      </span>
+    </motion.button>
+  );
+}
+
+/**
+ * One page of the reception programme. Pages pin as they finish, so the next one slides up over it
+ * like a turned leaf while the covered page sinks back and dims. A page taller than the screen pins
+ * by its bottom edge, so all of it is read first.
+ */
+function BookletPage({
+  id,
+  page,
+  title,
+  enabled,
+  tone = "light",
+  style,
+  children,
+}: {
+  id: string;
+  page: number;
+  title: string;
+  enabled: boolean;
+  tone?: "light" | "dark";
+  style?: React.CSSProperties;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const [pinTop, setPinTop] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setPinTop(Math.min(0, window.innerHeight - el.offsetHeight));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["end end", "end start"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.9]);
+  const dim = useTransform(scrollYProgress, [0, 1], [0, 0.5]);
+  const dark = tone === "dark";
+
+  return (
+    <section
+      ref={ref}
+      id={id}
+      className="sticky"
+      // every leaf is opaque, or the page underneath shows through while they overlap
+      style={{ top: pinTop, backgroundColor: PUTIH, boxShadow: "0 -16px 30px rgba(37,39,42,0.16)", ...style }}
+    >
+      <motion.div style={enabled ? { scale, transformOrigin: "50% 0%" } : undefined} className="relative">
+        <div
+          className="flex items-center justify-between px-6 pt-5 text-[9px] font-semibold tracking-[0.28em] uppercase"
+          style={{ color: dark ? "#D9BE86" : SAMPANYE_TUA }}
+        >
+          <span>Buku acara · {title}</span>
+          <span className="tabular-nums">Hal. {padTwo(page)}</span>
+        </div>
+        <div className="mx-6 mt-2 h-px" style={{ backgroundColor: dark ? "rgba(217,190,134,0.4)" : `${SAMPANYE}66` }} />
+        {children}
+        {enabled && <motion.div aria-hidden="true" style={{ opacity: dim }} className="pointer-events-none absolute inset-0 bg-[#1F2723]" />}
+      </motion.div>
+    </section>
   );
 }
 
@@ -988,6 +1161,14 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
     window.setTimeout(() => setIsOpen(true), CURTAIN_MS);
   }, [checkMutedQuery, disableMotion, embedded, isOpening]);
 
+  const [pulled, setPulled] = useState(false);
+  const pullCord = useCallback(() => {
+    if (pulled) return;
+    setPulled(true);
+    // the cord dips and springs back before the curtains start to draw
+    window.setTimeout(triggerEntrance, motionOn ? 450 : 0);
+  }, [motionOn, pulled, triggerEntrance]);
+
   const finishPrologue = useCallback(() => {
     setIsOpen(true);
     setShowPrologue(false);
@@ -1029,7 +1210,6 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
   };
 
   const coupleLabel = `${data.groom.nickname} & ${data.bride.nickname}`;
-  const coverPortrait = data.gallery[0] ?? data.bride.photoUrl;
   const numericDate = useMemo(() => formatNumericWeddingDate(data.weddingDateIso), [data.weddingDateIso]);
 
   const calendarUrl = useMemo(
@@ -1062,18 +1242,6 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
     { role: "Mempelai Pria", person: data.groom },
     { role: "Mempelai Wanita", person: data.bride },
   ];
-
-  const panelPhoto = (reveal: boolean) => (
-    <motion.div
-      initial={reveal ? { clipPath: "inset(100% 0% 0% 0%)" } : false}
-      animate={!reveal || heroReady ? { clipPath: "inset(0% 0% 0% 0%)" } : undefined}
-      transition={{ duration: 1.6, delay: 0.3, ease: CINEMATIC_EASE }}
-      className="absolute overflow-hidden"
-      style={{ ...BOX.panel, borderRadius: PANEL_ARCH }}
-    >
-      <img src={coverPortrait} alt={coupleLabel} className="h-full w-full object-cover" />
-    </motion.div>
-  );
 
   return (
     <main
@@ -1117,25 +1285,14 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
                 "calc(-1 * min(max(100vw - 500px, 56.25vh) * 1.7778 * 0.2, max(100vw - 500px, 56.25vh) * 1.7778 - 100vh))",
             }}
           >
-            <BallroomScene timing={motionOn ? PANEL_TIMING : null} sway={motionOn} inPanel={panelPhoto(false)} />
+            <BallroomScene
+              timing={motionOn ? PANEL_TIMING : null}
+              sway={motionOn}
+              groom={data.groom.nickname}
+              bride={data.bride.nickname}
+              date={numericDate}
+            />
           </div>
-          <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#F7F3EC]/95 via-[#F7F3EC]/55 to-transparent" />
-          <motion.div
-            initial={motionOn ? { opacity: 0, y: 16 } : false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.4, delay: PANEL_TIMING.akhir + 0.4, ease: CINEMATIC_EASE }}
-            className="absolute inset-x-0 bottom-6 z-20 px-8 text-center"
-          >
-            <p className="text-[11px] font-medium tracking-[0.28em] uppercase" style={{ color: SAMPANYE_TUA }}>
-              Undangan Pernikahan
-            </p>
-            <p className="mt-1 font-[family-name:var(--font-cormorant)] text-5xl font-medium" style={{ color: INK }}>
-              {coupleLabel}
-            </p>
-            <p className="mt-1.5 text-xs tracking-[0.14em]" style={{ color: INK_SOFT }}>
-              {data.akad.dateLabel}
-            </p>
-          </motion.div>
         </aside>
       )}
 
@@ -1154,53 +1311,45 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
               initial={motionOn ? { opacity: 0, y: 10 } : false}
               animate={isOpening ? { opacity: 0, y: -16 } : { opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: CINEMATIC_EASE }}
-              className="absolute inset-x-0 top-[22svh] px-6 text-center"
+              className="pointer-events-none absolute inset-x-0 top-[16svh] px-6 text-center"
             >
-              <div className="mx-auto max-w-[320px] px-5 py-8" style={{ backgroundColor: "rgba(255,253,249,0.82)", boxShadow: "0 18px 50px rgba(37,39,42,0.12)" }}>
-                <p className="text-[10px] font-semibold tracking-[0.36em] uppercase" style={{ color: SAMPANYE_TUA }}>
-                  Undangan Pernikahan
-                </p>
-                <h1 className="mt-4 font-[family-name:var(--font-cormorant)] text-[44px] leading-[1.02] font-medium" style={{ color: INK }}>
-                  {data.groom.nickname}
-                  <span className="block font-[family-name:var(--font-cormorant)] text-3xl italic" style={{ color: SAMPANYE }}>
-                    &amp;
-                  </span>
-                  {data.bride.nickname}
-                </h1>
-                <p className="mt-4 text-xs tracking-[0.24em] tabular-nums" style={{ color: INK_SOFT }}>
-                  {numericDate}
-                </p>
-              </div>
+              <p className="text-[10px] font-semibold tracking-[0.4em] uppercase" style={EMBROIDERED}>
+                Resepsi pernikahan
+              </p>
+              <p className="mt-4 font-[family-name:var(--font-cormorant)] text-[52px] leading-[0.95] font-semibold italic" style={EMBROIDERED}>
+                {data.groom.nickname}
+              </p>
+              <p className="font-[family-name:var(--font-cormorant)] text-3xl italic" style={EMBROIDERED}>
+                &amp;
+              </p>
+              <p className="font-[family-name:var(--font-cormorant)] text-[52px] leading-[0.95] font-semibold italic" style={EMBROIDERED}>
+                {data.bride.nickname}
+              </p>
+              <p className="mt-5 text-xs tracking-[0.3em] tabular-nums" style={EMBROIDERED}>
+                {numericDate}
+              </p>
             </motion.div>
 
             <motion.div
-              initial={motionOn ? { opacity: 0, y: 12 } : false}
-              animate={isOpening ? { opacity: 0, y: 16 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: isOpening ? 0 : 0.3, ease: CINEMATIC_EASE }}
-              className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-12 text-center"
+              initial={motionOn ? { opacity: 0 } : false}
+              animate={isOpening ? { opacity: 0 } : { opacity: 1 }}
+              transition={{ duration: 0.5, delay: isOpening ? 0 : 0.4 }}
+              className="pointer-events-none absolute inset-x-0 bottom-[10svh] px-6 text-center"
             >
-              <div className="px-5 py-3" style={{ backgroundColor: "rgba(255,253,249,0.8)" }}>
-                <p className="text-xs tracking-[0.08em]" style={{ color: INK_SOFT }}>
-                  Kepada Yth. Bapak/Ibu/Saudara/i
-                </p>
-                <p className="mt-1 font-[family-name:var(--font-cormorant)] text-[28px] font-semibold" style={{ color: INK }}>
-                  {guestName}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={triggerEntrance}
-                className="pointer-events-auto mt-6 cursor-pointer border px-7 py-3 text-xs font-semibold tracking-[0.24em] uppercase shadow-[0_10px_24px_rgba(37,39,42,0.18)] transition hover:brightness-110 active:scale-[0.98]"
-                style={{ borderColor: SAMPANYE, color: PUTIH, backgroundColor: SAGE_TUA }}
-              >
-                Buka Undangan
-              </button>
+              <p className="text-[10px] font-semibold tracking-[0.3em] uppercase" style={EMBROIDERED}>
+                Dengan hormat kami nantikan
+              </p>
+              <p className="mt-1 font-[family-name:var(--font-cormorant)] text-[30px] leading-tight font-semibold italic" style={EMBROIDERED}>
+                {guestName}
+              </p>
             </motion.div>
+
+            <TasselCord pulled={pulled} onPull={pullCord} motionOn={motionOn} />
           </motion.section>
         )}
       </AnimatePresence>
 
-      <AnimatePresence>{showPrologue && <Prologue key="ballroom-prologue" onDone={finishPrologue} />}</AnimatePresence>
+      <AnimatePresence>{showPrologue && <Prologue key="ballroom-prologue" onDone={finishPrologue} groom={data.groom.nickname} bride={data.bride.nickname} date={numericDate} />}</AnimatePresence>
 
       <MusicPlayer
         track={site.musicTrack}
@@ -1223,7 +1372,7 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
         <section id="hero" className="relative h-[100svh] overflow-hidden" style={{ backgroundColor: GADING }}>
           {!showPrologue && (
             <DioStage className="bottom-0">
-              <BallroomScene timing={null} sway={motionOn} inPanel={panelPhoto(motionOn)} />
+              <BallroomScene timing={null} sway={motionOn} groom={data.groom.nickname} bride={data.bride.nickname} date={numericDate} />
             </DioStage>
           )}
           <FallingPetals enabled={motionOn} />
@@ -1233,30 +1382,8 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
             style={{ background: "radial-gradient(70% 90% at 50% 100%, rgba(255,253,249,0.92) 0%, rgba(255,253,249,0.55) 55%, rgba(255,253,249,0) 100%)" }}
           />
 
-          <div className="relative flex h-full flex-col items-center px-6 pt-[27svh] pb-[76px] text-center">
-            <motion.p
-              initial={motionOn ? { opacity: 0, letterSpacing: "0.8em" } : false}
-              animate={!motionOn || heroReady ? { opacity: 1, letterSpacing: "0.34em" } : undefined}
-              transition={{ duration: 1.6, delay: 0.4, ease: CINEMATIC_EASE }}
-              className="text-[10px] font-semibold uppercase"
-              style={{ color: SAMPANYE_TUA, letterSpacing: "0.34em" }}
-            >
-              Undangan Pernikahan
-            </motion.p>
-            <motion.h1
-              initial={motionOn ? { opacity: 0, y: 14, filter: "blur(8px)" } : false}
-              animate={!motionOn || heroReady ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
-              transition={{ duration: 1.6, delay: 0.8, ease: CINEMATIC_EASE }}
-              className="mt-3 font-[family-name:var(--font-cormorant)] text-[46px] leading-[1.02] font-medium drop-shadow-[0_1px_8px_rgba(255,253,249,0.9)]"
-              style={{ color: INK }}
-            >
-              {data.groom.nickname}
-              <span className="mx-2.5 font-[family-name:var(--font-cormorant)] text-3xl italic" style={{ color: SAMPANYE }}>
-                &amp;
-              </span>
-              {data.bride.nickname}
-            </motion.h1>
-
+          <h1 className="sr-only">Resepsi pernikahan {coupleLabel}</h1>
+          <div className="relative flex h-full flex-col items-center px-6 pb-[76px] text-center">
             <div className="mt-auto">
               <motion.div
                 initial={motionOn ? { opacity: 0, y: 12 } : false}
@@ -1283,7 +1410,8 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
           </div>
         </section>
 
-        <section id="pembuka" className="px-6 pt-16 pb-16 text-center" style={{ backgroundColor: PUTIH }}>
+        <BookletPage id="pembuka" page={1} title="Sambutan" enabled={motionOn} style={{ backgroundColor: PUTIH }}>
+          <div className="px-6 pt-9 pb-16 text-center">
           <Reveal disabled={disableMotion}>
             <SectionTitle kicker="Dengan penuh syukur" title="Sepasang janji" />
           </Reveal>
@@ -1300,9 +1428,11 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
               </p>
             </Reveal>
           )}
-        </section>
+        </div>
+        </BookletPage>
 
-        <section id="mempelai" className="px-6 pt-4 pb-16" style={{ backgroundColor: PUTIH }}>
+        <BookletPage id="mempelai" page={2} title="Kedua mempelai" enabled={motionOn} style={{ backgroundColor: PUTIH }}>
+          <div className="px-6 pt-9 pb-16">
           {couple.map(({ role, person }, idx) => (
             <div key={role} className={cn("text-center", idx > 0 && "mt-14")}>
               <GildedFrame src={person.photoUrl} alt={person.fullName} enabled={motionOn} />
@@ -1322,9 +1452,11 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
               )}
             </div>
           ))}
-        </section>
+        </div>
+        </BookletPage>
 
-        <section id="hitung-mundur" className="relative overflow-hidden px-5 pt-16 pb-16" style={{ backgroundColor: ARANG, color: GADING }}>
+        <BookletPage id="hitung-mundur" page={3} title="Hitung mundur" enabled={motionOn} tone="dark" style={{ backgroundColor: ARANG, color: GADING }}>
+          <div className="relative overflow-hidden px-5 pt-9 pb-16">
           <img
             src={ASSETS.lampu}
             alt=""
@@ -1367,9 +1499,11 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
               <span>Simpan ke kalender</span>
             </a>
           </Reveal>
-        </section>
+        </div>
+        </BookletPage>
 
-        <section id="acara" className="px-6 pt-16 pb-16">
+        <BookletPage id="acara" page={4} title="Susunan acara" enabled={motionOn}>
+          <div className="px-6 pt-9 pb-16">
           <Reveal disabled={disableMotion}>
             <SectionTitle kicker="Kartu meja Anda" title="Rangkaian acara" />
           </Reveal>
@@ -1435,10 +1569,12 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
               </div>
             </Reveal>
           )}
-        </section>
+        </div>
+        </BookletPage>
 
         {data.gallery.length > 0 && (
-          <section id="galeri" className="pt-16">
+          <BookletPage id="galeri" page={5} title="Galeri" enabled={motionOn} style={{ backgroundColor: GADING }}>
+            <div className="pt-9">
             <Reveal disabled={disableMotion} className="px-6">
               <SectionTitle kicker="Galeri" title="Dinding cermin" />
               <p className="mx-auto mt-4 max-w-xs text-center text-xs leading-relaxed" style={{ color: INK_SOFT }}>
@@ -1448,11 +1584,13 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
             <div className="mt-6">
               <MirrorGallery photos={data.gallery} coupleLabel={coupleLabel} enabled={motionOn} onOpen={openPhoto} />
             </div>
-          </section>
+          </div>
+          </BookletPage>
         )}
 
         {data.storyTimeline.length > 0 && (
-          <section id="kisah" className="px-6 pt-16 pb-14" style={{ backgroundColor: PUTIH }}>
+          <BookletPage id="kisah" page={6} title="Kisah kami" enabled={motionOn} style={{ backgroundColor: PUTIH }}>
+            <div className="px-6 pt-9 pb-14">
             <Reveal disabled={disableMotion}>
               <SectionTitle kicker="Kisah kami" title="Menu kisah kami" />
             </Reveal>
@@ -1471,11 +1609,13 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
                 />
               ))}
             </div>
-          </section>
+          </div>
+          </BookletPage>
         )}
 
         {(data.digitalEnvelopes.length > 0 || data.giftAddress) && (
-          <section id="hadiah" className="px-6 pt-16 pb-16" style={{ background: `linear-gradient(180deg, ${GADING} 0%, #E9EDE4 100%)` }}>
+          <BookletPage id="hadiah" page={7} title="Tanda kasih" enabled={motionOn} style={{ background: `linear-gradient(180deg, ${GADING} 0%, #E9EDE4 100%)` }}>
+            <div className="px-6 pt-9 pb-16">
             <Reveal disabled={disableMotion}>
               <SectionTitle kicker="Tanda kasih" title="Sebuah kado kecil" />
               <p className="mx-auto mt-5 max-w-sm text-center text-sm leading-relaxed" style={{ color: INK_SOFT }}>
@@ -1539,10 +1679,12 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
                 </div>
               </GiftBox>
             </div>
-          </section>
+          </div>
+          </BookletPage>
         )}
 
-        <section id="rsvp" className="px-6 pt-16 pb-20" style={{ backgroundColor: PUTIH }}>
+        <BookletPage id="rsvp" page={8} title="Buku tamu" enabled={motionOn} style={{ backgroundColor: PUTIH }}>
+          <div className="px-6 pt-9 pb-20">
           <Reveal disabled={disableMotion}>
             <SectionTitle kicker="Buku tamu" title="Doa dan ucapan" />
             <p className="mt-3 text-center text-xs font-semibold tracking-[0.2em] uppercase tabular-nums" style={{ color: SAMPANYE_TUA }}>
@@ -1626,7 +1768,8 @@ export function NikahBallroomTemplate({ site, embedded = false }: NikahBallroomT
               </div>
             ))}
           </div>
-        </section>
+        </div>
+        </BookletPage>
 
         <section id="penutup" className="relative min-h-[90svh] overflow-hidden px-6 pt-24 pb-24 text-center">
           <img src={ASSETS.penutup} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-top" />

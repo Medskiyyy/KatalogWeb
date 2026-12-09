@@ -19,7 +19,10 @@ PLACE = {
     "tirai": ("tirai", -270, -20, 518),
     "bunga-tinggi": ("bunga-tinggi", -120, 980, 591),
     "bunga-rendah": ("bunga-rendah", 640, 1448, 560),
+    "papan": ("papan-sambutan", 636, 914, 340),
 }
+# lettering area on the welcome sign board, in papan-sambutan source px (527 wide): above its roses
+SIGN_TEXT = (120, 130, 500, 500)
 MIRROR = {"lampu-kanan": ("lampu", W - 120 - 260), "tirai-kanan": ("tirai", W + 270 - 518)}
 PANEL = (452, 915, 176, 309)
 
@@ -54,13 +57,18 @@ def main():
     body = kado.crop((0, lid_edge - 12, kado.width, kado.height))
     save(body.resize((366, round(body.height / 2)), Image.LANCZOS), "kado-badan", quality=88)
 
+    px_, py_, pw_, _ = boxes["papan"]
+    k = pw_ / 527
+    x0, y0, x1, y1 = SIGN_TEXT
+    boxes["papan-teks"] = (round(px_ + x0 * k), round(py_ + y0 * k), round((x1 - x0) * k), round((y1 - y0) * k))
+
     for name, b in boxes.items():
         print(f"{name}: dioBox{b}")
 
     poster(boxes)
 
 
-ORDER = ["lampu", "lampu-kanan", "lampu-tengah", "tirai", "tirai-kanan", "bunga-tinggi", "bunga-rendah"]
+ORDER = ["lampu", "lampu-kanan", "lampu-tengah", "tirai", "tirai-kanan", "papan", "bunga-tinggi", "bunga-rendah"]
 
 
 def poster(boxes):
@@ -74,6 +82,7 @@ def poster(boxes):
         layer = Image.new("RGBA", (W, H))
         layer.paste(im, (round(x), round(y)))
         canvas.alpha_composite(layer)
+    sign_lettering(canvas, boxes["papan-teks"])
     canvas.convert("RGB").resize((540, 960), Image.LANCZOS).save(OUT / "poster.webp", "WEBP", quality=82, method=6)
 
     x, y, w, h = PANEL
@@ -90,6 +99,22 @@ def poster(boxes):
     lit = canvas.copy()
     lit.paste(glow.filter(ImageFilter.GaussianBlur(8)), (0, 0), mask)
     lit.convert("RGB").resize((540, 960), Image.LANCZOS).save(OUT / "penutup.webp", "WEBP", quality=82, method=6)
+
+
+def sign_lettering(canvas, box):
+    """Demo names on the welcome sign for the storefront thumbnail (the page writes the real ones)."""
+    from PIL import ImageFont
+
+    x, y, w, h = box
+    draw = ImageDraw.Draw(canvas)
+    serif = "/usr/share/fonts/truetype/dejavu/DejaVuSerifCondensed-Italic.ttf"
+    lines = [("Selamat datang", 20, (138, 108, 54)), ("Arya", 54, (37, 39, 42)), ("&", 34, (184, 151, 90)), ("Kirana", 54, (37, 39, 42))]
+    cy = y + h * 0.12
+    for text, size, color in lines:
+        font = ImageFont.truetype(serif, size)
+        tw = draw.textlength(text, font=font)
+        draw.text((x + (w - tw) / 2, cy), text, font=font, fill=color)
+        cy += size * 1.25
 
 
 if __name__ == "__main__":

@@ -516,11 +516,11 @@ export const BRAND = {
       priceLabel: "Rp79.000",
       thumbnail: "/demo/ballroom-cinematic/scene/poster.webp",
       tagline:
-        "Tirai beludru emas tersibak ke ballroom yang bermandi cahaya pagi: lampu kristal turun dari plafon lalu menyala, foto mempelai bersinar di lengkung pelaminan bunga.",
+        "Tamu menarik tali rumbai, tirai beludru tersibak ke ballroom pagi: lampu kristal turun dan menyala, nama mempelai tertulis di papan selamat datang.",
       highlights: [
-        "Pembuka tirai beludru yang tersibak, lampu kristal turun dari plafon dan menyala, lalu kamera mundur ke pelaminan dengan rangkaian bunga di depan",
-        "Kutipan bertinta emas, foto mempelai di bingkai cermin bersepuh, kartu meja bernama tamu yang dibalik untuk melihat jadwal",
-        "Galeri dinding cermin, kisah cinta dalam kartu menu tiga hidangan, kado yang dibuka untuk rekening, serta RSVP & ucapan tamu",
+        "Pembuka tirai beludru bersulam nama yang dibuka dengan menarik tali rumbai emas, lalu kamera mundur dari plafon ke pelaminan",
+        "Isi undangan dibaca sebagai buku acara resepsi bernomor halaman yang saling menumpuk saat digulir",
+        "Kutipan bertinta emas, kartu meja bernama tamu untuk jadwal, galeri dinding cermin, kisah dalam menu tiga hidangan, kado untuk rekening, serta RSVP & ucapan tamu",
       ],
       buyerFormTemplate: [
         "FORMAT ORDER - UNDANGAN GRAND BALLROOM SINEMATIK",
