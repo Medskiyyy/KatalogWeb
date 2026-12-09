@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
 import {
   ArrowUpRight,
   CalendarPlus,
@@ -103,7 +103,7 @@ interface SceneTiming {
   lampu: number;
   kembangApi: number;
   bunga: number;
-  panel: number;
+  neon: number;
   akhir: number;
 }
 
@@ -111,7 +111,7 @@ const PROLOGUE_TIMING: SceneTiming = {
   lampu: 2.2,
   kembangApi: 5.4,
   bunga: 4.6,
-  panel: 7.2,
+  neon: 7.2,
   akhir: 9,
 };
 
@@ -119,17 +119,17 @@ const PANEL_TIMING: SceneTiming = {
   lampu: 0.4,
   kembangApi: 2,
   bunga: 1.4,
-  panel: 2.8,
+  neon: 2.8,
   akhir: 4,
 };
 
 const PROLOGUE_MS = 10200;
 const GATE_MS = 2100;
+const NEON_GLOW = "0 0 3px #FFF1F5, 0 0 10px #FF9CC0, 0 0 22px rgba(255,120,170,0.75), 0 0 40px rgba(255,120,170,0.35)";
 
-const FLOORS = [
-  { code: "A", label: "Akad" },
-  { code: "R", label: "Resepsi" },
-] as const;
+/** The rooftop sits on this floor; the call button counts the lift up to it before the doors open. */
+const TOP_FLOOR = 38;
+const RIDE_MS = 1500;
 const RSVP_OPTIONS = ["Hadir", "Masih Ragu", "Tidak Hadir"] as const;
 
 function padTwo(value: number): string {
@@ -222,30 +222,63 @@ function Reveal({
   );
 }
 
-function SectionTitle({ kicker, title, tone = "dark" }: { kicker: string; title: string; tone?: "dark" | "light" }) {
-  const light = tone === "light";
+
+/** Lettering cut into brass: a dark groove with a light lip under it. */
+const ETCHED: React.CSSProperties = {
+  color: "#3B2708",
+  textShadow: "0 1px 0 rgba(255,240,205,0.7), 0 -1px 0 rgba(40,26,6,0.3)",
+};
+
+/** A smooth brass plate fixed across the door seam, so the engraving reads against the sunburst. */
+function Plaque({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="text-center">
-      <p className="text-[10px] font-semibold tracking-[0.34em] uppercase" style={{ color: light ? LAMPU : EMAS_TUA }}>
-        {kicker}
-      </p>
-      <h2 className="mt-3 font-[family-name:var(--font-cormorant)] text-[38px] leading-tight font-medium" style={{ color: light ? KRIM : INK }}>
-        {title}
-      </h2>
-      <div aria-hidden="true" className="mt-3 flex items-center justify-center gap-2.5">
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: light ? LAMPU : EMAS, boxShadow: light ? `0 0 8px ${LAMPU}` : "none" }}
-          />
-        ))}
+    <div
+      className={cn("mx-auto w-[34%] px-4 py-6 text-center", className)}
+      style={{
+        background: "linear-gradient(175deg, #F0DCAA 0%, #D2AE68 48%, #E8CD93 72%, #C49B55 100%)",
+        boxShadow:
+          "0 0 0 1px #7A5A26, inset 0 1px 0 rgba(255,246,220,0.8), inset 0 -2px 4px rgba(90,60,15,0.35), 0 10px 22px rgba(30,18,4,0.45)",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A time stamp on the night's rail: the big time on the left, the scene to its right. */
+function Stamp({
+  time,
+  label,
+  children,
+  enabled,
+}: {
+  time: string;
+  label: string;
+  children: React.ReactNode;
+  enabled: boolean;
+}) {
+  return (
+    <div className="relative grid grid-cols-[76px_1fr] gap-4 pb-16">
+      <div className="relative pt-1 text-right">
+        <Reveal disabled={!enabled}>
+          {time && (
+            <p className="font-mono text-[22px] leading-none font-bold tabular-nums" style={{ color: LAMPU, textShadow: "0 0 10px rgba(255,199,119,0.45)" }}>
+              {time}
+            </p>
+          )}
+          <p className={cn("text-[9px] font-semibold tracking-[0.22em] uppercase", time ? "mt-1.5" : "mt-0.5")} style={{ color: "#9A9CC0" }}>
+            {label}
+          </p>
+        </Reveal>
+        <span aria-hidden="true" className="absolute top-2 -right-[11px] h-2.5 w-2.5 rounded-full" style={{ backgroundColor: LAMPU, boxShadow: `0 0 10px ${LAMPU}` }} />
+      </div>
+      <div className="min-w-0 border-l pl-5" style={{ borderColor: "rgba(255,199,119,0.25)" }}>
+        {children}
       </div>
     </div>
   );
 }
 
-/** String lights across the sky; each bulb switches on in turn from the left. */
 function Festoon({ at, live }: { at: number | null; live: boolean }) {
   return (
     <svg
@@ -340,14 +373,43 @@ function Fireworks({ at }: { at: number }) {
   );
 }
 
+/** The couple's names as a neon script hung inside the moon gate, switched on at the end of the reveal. */
+function NeonNames({ groom, bride, at, live }: { groom: string; bride: string; at: number | null; live: boolean }) {
+  return (
+    <motion.div
+      aria-hidden="true"
+      initial={at === null ? false : { opacity: 0.08 }}
+      animate={at === null ? { opacity: 1 } : { opacity: [0.08, 1, 0.25, 1, 0.6, 1] }}
+      transition={at === null ? { duration: 0 } : { duration: 1.3, delay: at, times: [0, 0.12, 0.26, 0.45, 0.6, 1], type: "tween" }}
+      className={cn("absolute flex flex-col items-center justify-center text-center [container-type:inline-size]", live && "rft-hum")}
+      style={BOX.panel}
+    >
+      <span className="font-[family-name:var(--font-caveat)] text-[21cqw] leading-[0.95] font-semibold" style={{ color: "#FFF4F7", textShadow: NEON_GLOW }}>
+        {groom}
+      </span>
+      <span
+        className="font-[family-name:var(--font-caveat)] text-[15cqw] leading-none"
+        style={{ color: "#FFE3A6", textShadow: `0 0 8px ${LAMPU}, 0 0 20px rgba(255,190,100,0.6)` }}
+      >
+        &amp;
+      </span>
+      <span className="font-[family-name:var(--font-caveat)] text-[21cqw] leading-[0.95] font-semibold" style={{ color: "#FFF4F7", textShadow: NEON_GLOW }}>
+        {bride}
+      </span>
+    </motion.div>
+  );
+}
+
 function RooftopScene({
   timing,
   live,
-  inPanel,
+  groom,
+  bride,
 }: {
   timing: SceneTiming | null;
   live: boolean;
-  inPanel?: React.ReactNode;
+  groom: string;
+  bride: string;
 }) {
   const at = (key: keyof SceneTiming, offset = 0) => (timing ? timing[key] + offset : null);
 
@@ -360,20 +422,8 @@ function RooftopScene({
       <DioLayer src={ASSETS.pohon} box={BOX.pohonKiri} />
       <img src={ASSETS.pohon} alt="" className="absolute" style={{ ...BOX.pohonKanan, scale: "-1 1" }} />
 
-      <motion.div
-        aria-hidden="true"
-        initial={timing ? { opacity: 0 } : false}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1.8, delay: at("panel") ?? 0, ease: "easeOut" }}
-        className="absolute rounded-full"
-        style={{
-          ...BOX.panel,
-          background: "radial-gradient(closest-side, rgba(255,232,190,0.95) 0%, rgba(255,214,150,0.5) 65%, rgba(255,214,150,0) 100%)",
-        }}
-      />
-      {inPanel}
-
       <DioLayer src={ASSETS.gerbang} box={BOX.gerbang} />
+      <NeonNames groom={groom} bride={bride} at={at("neon")} live={live} />
 
       <Slide at={at("bunga")} from={{ y: "100%" }} duration={3} className="absolute" style={BOX.bunga}>
         <DioLayer src={ASSETS.bunga} />
@@ -382,7 +432,7 @@ function RooftopScene({
   );
 }
 
-function Prologue({ onDone }: { onDone: () => void }) {
+function Prologue({ onDone, groom, bride }: { onDone: () => void; groom: string; bride: string }) {
   useEffect(() => {
     const timer = window.setTimeout(onDone, PROLOGUE_MS);
     return () => window.clearTimeout(timer);
@@ -402,7 +452,7 @@ function Prologue({ onDone }: { onDone: () => void }) {
           transition={{ duration: 9.4, delay: 0.2, ease: CAMERA_EASE }}
           className="absolute inset-0 origin-[50%_45%]"
         >
-          <RooftopScene timing={PROLOGUE_TIMING} live />
+          <RooftopScene timing={PROLOGUE_TIMING} live groom={groom} bride={bride} />
         </motion.div>
       </DioStage>
 
@@ -417,54 +467,37 @@ function Prologue({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Words switched on like a neon sign: each line stutters a couple of times, then holds its glow. */
-function NeonLines({ text, enabled }: { text: string; enabled: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.5 });
-  const shown = !enabled || inView;
-  const lines = text.split("\n").filter((line) => line.trim().length > 0);
-  const glow = `0 0 4px #FFE3B0, 0 0 12px ${LAMPU}, 0 0 26px rgba(255,180,90,0.7)`;
+/** One brass lift door with the half of the engraving that sits on it; the lettering parts with the doors. */
+function LiftDoor({
+  left,
+  opening,
+  closed,
+  engraving,
+  delay = 0,
+}: {
+  left: boolean;
+  opening?: boolean;
+  closed?: boolean;
+  engraving: React.ReactNode;
+  delay?: number;
+}) {
+  const shut = closed ?? !opening;
   return (
-    <div ref={ref} className="space-y-1.5">
-      {lines.map((line, i) => (
-        <motion.p
-          key={`${i}-${line}`}
-          initial={enabled ? { opacity: 0.12, textShadow: "0 0 0 rgba(0,0,0,0)" } : false}
-          animate={shown ? { opacity: [0.12, 1, 0.3, 1, 0.55, 1], textShadow: glow } : undefined}
-          transition={{ duration: 1.1, delay: 0.3 + i * 0.65, times: [0, 0.15, 0.3, 0.5, 0.65, 1], type: "tween" }}
-          className="font-[family-name:var(--font-cormorant)] text-[25px] leading-snug font-medium italic"
-          style={{ color: "#FFF1D6", textShadow: enabled ? undefined : glow }}
-        >
-          {line}
-        </motion.p>
-      ))}
-    </div>
-  );
-}
-
-function RingPortrait({ src, alt, enabled }: { src: string; alt: string; enabled: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.5 });
-  const shown = !enabled || inView;
-  return (
-    <div ref={ref} className="relative mx-auto aspect-square w-[66%]">
-      <div className="absolute inset-[6%] overflow-hidden rounded-full shadow-[0_18px_40px_rgba(34,36,58,0.25)]">
-        <img src={src} alt={alt} className="h-full w-full object-cover object-top" />
-      </div>
-      <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90">
-        <motion.circle
-          cx="50"
-          cy="50"
-          r="48"
-          fill="none"
-          stroke={EMAS}
-          strokeWidth="1.2"
-          initial={enabled ? { pathLength: 0 } : false}
-          animate={shown ? { pathLength: 1 } : undefined}
-          transition={{ duration: 1.8, delay: 0.2, ease: [0.45, 0, 0.3, 1] }}
-        />
-      </svg>
-    </div>
+    <motion.div
+      initial={false}
+      animate={{ x: shut ? "0%" : left ? "-100%" : "100%" }}
+      transition={{ duration: 1.5, delay, ease: [0.55, 0, 0.2, 1] }}
+      className={cn("absolute inset-y-0 w-1/2 overflow-hidden", left ? "left-0" : "right-0")}
+      style={{ boxShadow: shut ? "none" : left ? "8px 0 18px rgba(0,0,0,0.35)" : "-8px 0 18px rgba(0,0,0,0.35)" }}
+    >
+      <img
+        src={left ? ASSETS.liftKiri : ASSETS.liftKanan}
+        alt=""
+        aria-hidden="true"
+        className={cn("absolute inset-0 h-full w-full object-cover", left ? "object-right" : "object-left")}
+      />
+      <div className={cn("absolute inset-y-0 w-[200%]", left ? "left-0" : "right-0")}>{engraving}</div>
+    </motion.div>
   );
 }
 
@@ -494,94 +527,6 @@ function FlapDigit({ value, enabled }: { value: string; enabled: boolean }) {
 }
 
 /** A brass lift panel: pressing a floor lights its button, rings the bell and shows that event. */
-function LiftPanel({
-  enabled,
-  muted,
-  floors,
-}: {
-  enabled: boolean;
-  muted: () => boolean;
-  floors: { code: string; label: string; content: React.ReactNode }[];
-}) {
-  const [floor, setFloor] = useState<number | null>(enabled ? null : 0);
-  const press = (idx: number) => {
-    if (floor === idx) return;
-    if (!muted()) playSfx("lift-ding");
-    setFloor(idx);
-  };
-  return (
-    <div className="mx-auto w-full max-w-[360px]">
-      <div
-        className="flex items-center justify-between gap-4 px-5 py-4 shadow-[0_14px_30px_rgba(34,36,58,0.2)]"
-        style={{ background: "linear-gradient(135deg, #E9CF98 0%, #C49A56 45%, #E6CA90 70%, #B48A48 100%)" }}
-      >
-        <div className="flex h-14 w-20 flex-col items-center justify-center rounded-[4px]" style={{ backgroundColor: MALAM_TUA }}>
-          <span className="text-[8px] font-semibold tracking-[0.2em] uppercase" style={{ color: "#8C8FB0" }}>
-            Lantai
-          </span>
-          <span className="font-mono text-2xl leading-none font-bold" style={{ color: LAMPU, textShadow: `0 0 8px ${LAMPU}` }}>
-            {floor === null ? "--" : floors[floor].code}
-          </span>
-        </div>
-        <div className="flex gap-3">
-          {floors.map((f, idx) => {
-            const lit = floor === idx;
-            return (
-              <button
-                key={f.code}
-                type="button"
-                onClick={() => press(idx)}
-                aria-pressed={lit}
-                aria-label={`Lihat jadwal ${f.label}`}
-                className="flex cursor-pointer flex-col items-center gap-1.5"
-              >
-                <span
-                  className="flex h-12 w-12 items-center justify-center rounded-full border-2 font-[family-name:var(--font-cormorant)] text-xl font-semibold transition"
-                  style={{
-                    borderColor: lit ? "#FFF0C8" : "#7A5A26",
-                    backgroundColor: lit ? "#FFF3D6" : "#D8B675",
-                    color: lit ? EMAS_TUA : MALAM_TUA,
-                    boxShadow: lit ? `0 0 14px ${LAMPU}, inset 0 0 6px rgba(255,200,120,0.6)` : "inset 0 2px 4px rgba(0,0,0,0.25)",
-                  }}
-                >
-                  {f.code}
-                </span>
-                <span className="text-[9px] font-semibold tracking-[0.18em] uppercase" style={{ color: MALAM_TUA }}>
-                  {f.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="relative min-h-[96px] overflow-hidden border-x border-b" style={{ backgroundColor: PUTIH, borderColor: `${EMAS}55` }}>
-        <AnimatePresence mode="wait" initial={false}>
-          {floor === null ? (
-            <motion.p
-              key="hint"
-              exit={{ opacity: 0 }}
-              className="px-6 py-9 text-center text-xs leading-relaxed"
-              style={{ color: INK_SOFT }}
-            >
-              Tekan tombol lantai untuk melihat jadwal acara.
-            </motion.p>
-          ) : (
-            <motion.div
-              key={floor}
-              initial={enabled ? { y: "35%", opacity: 0 } : false}
-              animate={{ y: "0%", opacity: 1 }}
-              exit={enabled ? { y: "-35%", opacity: 0 } : undefined}
-              transition={{ duration: 0.5, ease: CINEMATIC_EASE }}
-            >
-              {floors[floor].content}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
-}
-
 /** Gallery as a lit facade: each window warms up in turn as the building scrolls into view. */
 function WindowGallery({
   photos,
@@ -856,6 +801,9 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
       : [{ name: "Keluarga Besar", relation: "Hadir", message: "Selamat menempuh hidup baru, semoga langgeng dan selalu bahagia." }]
   );
   const [burst, setBurst] = useState(0);
+  const nightRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: nightProgress } = useScroll({ target: nightRef, offset: ["start end", "end end"] });
+  const nightSky = useTransform(nightProgress, [0, 0.55, 1], ["#3A3B6E", "#1C1E40", "#0B0C1F"]);
 
   const [countdown, setCountdown] = useState<CountdownState>({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false });
 
@@ -903,23 +851,41 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
     return muteParam === "1" || muteParam === "true";
   }, [isMutedMode]);
 
-  const triggerEntrance = useCallback(() => {
-    if (isOpening) return;
+  const [calling, setCalling] = useState(false);
+  const [floor, setFloor] = useState(1);
+
+  const openDoors = useCallback(() => {
     if (!checkMutedQuery()) {
       playSfx("lift-ding");
-    }
-    if (!embedded) {
-      window.scrollTo({ top: 0 });
-    }
-    if (disableMotion) {
-      setIsOpen(true);
-      setHeroReady(true);
-      return;
     }
     setIsOpening(true);
     setShowPrologue(true);
     window.setTimeout(() => setIsOpen(true), GATE_MS);
-  }, [checkMutedQuery, disableMotion, embedded, isOpening]);
+  }, [checkMutedQuery]);
+
+  const triggerEntrance = useCallback(() => {
+    if (calling || isOpening) return;
+    if (!embedded) {
+      window.scrollTo({ top: 0 });
+    }
+    if (disableMotion) {
+      if (!checkMutedQuery()) playSfx("lift-ding");
+      setIsOpen(true);
+      setHeroReady(true);
+      return;
+    }
+    // the lift is called up to the rooftop: the indicator counts the floors, then the bell and the doors
+    setCalling(true);
+    const started = performance.now();
+    const tick = window.setInterval(() => {
+      const t = Math.min(1, (performance.now() - started) / RIDE_MS);
+      setFloor(Math.max(1, Math.round(1 + (TOP_FLOOR - 1) * t * t * (3 - 2 * t))));
+      if (t >= 1) {
+        window.clearInterval(tick);
+        openDoors();
+      }
+    }, 40);
+  }, [calling, checkMutedQuery, disableMotion, embedded, isOpening, openDoors]);
 
   const finishPrologue = useCallback(() => {
     setIsOpen(true);
@@ -964,7 +930,6 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
 
   const coupleLabel = `${data.groom.nickname} & ${data.bride.nickname}`;
   const initials = `${data.groom.nickname.charAt(0)}${data.bride.nickname.charAt(0)}`;
-  const coverPortrait = data.gallery[0] ?? data.bride.photoUrl;
   const numericDate = useMemo(() => formatNumericWeddingDate(data.weddingDateIso), [data.weddingDateIso]);
 
   const calendarUrl = useMemo(
@@ -988,10 +953,6 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
     return buildWhatsAppUrl(data.rsvpWhatsapp, msg);
   }, [data.bride.nickname, data.groom.nickname, data.rsvpWhatsapp, guestName, rsvpMessage, rsvpName, rsvpStatus]);
 
-  const events = [
-    { title: "Upacara Pernikahan", event: data.akad },
-    { title: "Resepsi", event: data.resepsi },
-  ];
 
   const couple = [
     { role: "Mempelai Pria", person: data.groom },
@@ -1005,22 +966,50 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
     { label: "Detik", value: padTwo(countdown.seconds) },
   ];
 
-  const panelPhoto = (reveal: boolean) => (
-    <motion.div
-      initial={reveal ? { clipPath: "circle(0% at 50% 50%)" } : false}
-      animate={!reveal || heroReady ? { clipPath: "circle(50% at 50% 50%)" } : undefined}
-      transition={{ duration: 1.6, delay: 0.3, ease: CINEMATIC_EASE }}
-      className="absolute overflow-hidden rounded-full"
-      style={BOX.panel}
-    >
-      <img src={coverPortrait} alt={coupleLabel} className="h-full w-full object-cover" />
-    </motion.div>
+  const venueLine = data.resepsi.venueName;
+
+  const doorEngraving = (
+    <div className="pt-[24svh]">
+      <Plaque>
+        <p className="text-[9px] font-semibold tracking-[0.36em] uppercase" style={ETCHED}>
+          Undangan pernikahan
+        </p>
+        <p className="mt-3 font-[family-name:var(--font-cormorant)] text-[44px] leading-[0.95] font-semibold" style={ETCHED}>
+          {data.groom.nickname}
+        </p>
+        <p className="font-[family-name:var(--font-cormorant)] text-2xl italic" style={ETCHED}>
+          &amp;
+        </p>
+        <p className="font-[family-name:var(--font-cormorant)] text-[44px] leading-[0.95] font-semibold" style={ETCHED}>
+          {data.bride.nickname}
+        </p>
+        <p className="mt-4 text-[11px] font-semibold tracking-[0.2em] whitespace-nowrap tabular-nums" style={ETCHED}>
+          {numericDate}
+        </p>
+      </Plaque>
+    </div>
+  );
+
+  const closingEngraving = (
+    <div className="flex h-full items-center">
+      <Plaque className="w-[38%]">
+        <p className="text-[9px] font-semibold tracking-[0.32em] uppercase" style={ETCHED}>
+          Sampai jumpa di lantai {TOP_FLOOR}
+        </p>
+        <p className="mt-3 font-[family-name:var(--font-cormorant)] text-[44px] leading-none font-semibold" style={ETCHED}>
+          Terima kasih
+        </p>
+        <p className="mt-3 font-[family-name:var(--font-cormorant)] text-xl italic" style={ETCHED}>
+          {coupleLabel}
+        </p>
+      </Plaque>
+    </div>
   );
 
   return (
     <main
       className="relative min-h-screen w-full font-[family-name:var(--font-jakarta)] selection:bg-[#D9A548]/30"
-      style={{ color: INK, backgroundColor: KRIM }}
+      style={{ color: KRIM, backgroundColor: MALAM_TUA }}
     >
       <style>{`
         @keyframes rftSpark {
@@ -1029,9 +1018,18 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
           84% { opacity: 0.85; }
           100% { transform: translate(var(--dx), calc(var(--dy) + 260%)); opacity: 0; }
         }
+        @keyframes rftHum {
+          0%, 100% { opacity: 1; }
+          47% { opacity: 1; }
+          48% { opacity: 0.72; }
+          49% { opacity: 1; }
+          83% { opacity: 0.88; }
+        }
         .rft-spark { animation: rftSpark 7.8s cubic-bezier(0.2, 0.7, 0.4, 1) infinite both; }
+        .rft-hum { animation: rftHum 5.5s linear infinite 10s; }
         @media (prefers-reduced-motion: reduce) {
           .rft-spark { animation: none !important; opacity: 0; }
+          .rft-hum { animation: none !important; }
         }
       `}</style>
 
@@ -1048,25 +1046,8 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
                 "calc(-1 * min(max(100vw - 500px, 56.25vh) * 1.7778 * 0.2, max(100vw - 500px, 56.25vh) * 1.7778 - 100vh))",
             }}
           >
-            <RooftopScene timing={motionOn ? PANEL_TIMING : null} live={motionOn} inPanel={panelPhoto(false)} />
+            <RooftopScene timing={motionOn ? PANEL_TIMING : null} live={motionOn} groom={data.groom.nickname} bride={data.bride.nickname} />
           </div>
-          <div className="absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-[#12142A]/80 via-[#12142A]/40 to-transparent" />
-          <motion.div
-            initial={motionOn ? { opacity: 0, y: -16 } : false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.4, delay: PANEL_TIMING.akhir + 0.4, ease: CINEMATIC_EASE }}
-            className="absolute inset-x-0 top-8 z-20 px-8 text-center"
-          >
-            <p className="text-[11px] font-medium tracking-[0.28em] uppercase" style={{ color: LAMPU }}>
-              Undangan Pernikahan
-            </p>
-            <p className="mt-1 font-[family-name:var(--font-cormorant)] text-5xl font-medium" style={{ color: KRIM }}>
-              {coupleLabel}
-            </p>
-            <p className="mt-1.5 text-xs tracking-[0.14em]" style={{ color: "#C9CADC" }}>
-              {data.akad.dateLabel}
-            </p>
-          </motion.div>
         </aside>
       )}
 
@@ -1078,89 +1059,71 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
             exit={{ opacity: 0, transition: { duration: 0.4, ease: "easeOut" } }}
             className={cn("fixed inset-0 z-50 overflow-hidden lg:left-auto lg:right-0 lg:w-[500px]", isOpening && "pointer-events-none")}
           >
-            {[true, false].map((left) => (
-              <motion.img
-                key={left ? "kiri" : "kanan"}
-                src={left ? ASSETS.liftKiri : ASSETS.liftKanan}
-                alt=""
-                aria-hidden="true"
-                initial={false}
-                animate={isOpening ? { x: left ? "-100%" : "100%" } : { x: "0%" }}
-                transition={{ duration: 1.5, delay: 0.45, ease: [0.55, 0, 0.2, 1] }}
-                className={cn("absolute inset-y-0 h-full w-1/2 object-cover", left ? "left-0 object-right" : "right-0 object-left")}
-                style={{ boxShadow: isOpening ? (left ? "8px 0 18px rgba(0,0,0,0.35)" : "-8px 0 18px rgba(0,0,0,0.35)") : "none" }}
-              />
-            ))}
+            <LiftDoor left opening={isOpening} delay={0.25} engraving={doorEngraving} />
+            <LiftDoor left={false} opening={isOpening} delay={0.25} engraving={doorEngraving} />
 
             <motion.div
               animate={isOpening ? { opacity: 0 } : { opacity: 1 }}
-              transition={{ duration: 0.4 }}
-              className="absolute top-[3.5svh] left-1/2 flex -translate-x-1/2 flex-col items-center"
+              transition={{ duration: 0.4, delay: 0.2 }}
+              className="absolute top-[4svh] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-[3px] px-3 py-1.5"
+              style={{ backgroundColor: MALAM_TUA, boxShadow: "0 0 0 2px #7A5A26, 0 6px 14px rgba(0,0,0,0.35)" }}
             >
-              <div
-                className="flex h-14 w-14 items-center justify-center rounded-full border-2"
-                style={{ borderColor: "#7A5A26", backgroundColor: MALAM_TUA, boxShadow: "0 4px 12px rgba(0,0,0,0.35)" }}
+              <span className="text-xs" style={{ color: calling ? LAMPU : "#5D5F80" }} aria-hidden="true">
+                ▲
+              </span>
+              <span
+                className="w-[2ch] text-center font-mono text-xl leading-none font-bold tabular-nums"
+                style={{ color: LAMPU, textShadow: `0 0 8px ${LAMPU}` }}
+                aria-live="polite"
               >
-                <span className="font-mono text-xl font-bold" style={{ color: LAMPU, textShadow: `0 0 8px ${LAMPU}` }}>
-                  R
-                </span>
-              </div>
-              <span className="mt-1 text-[9px] font-semibold tracking-[0.3em] uppercase" style={{ color: MALAM_TUA }}>
-                Rooftop
+                {floor}
               </span>
             </motion.div>
 
             <motion.div
-              initial={motionOn ? { opacity: 0, y: 10 } : false}
-              animate={isOpening ? { opacity: 0, y: -16 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: CINEMATIC_EASE }}
-              className="absolute inset-x-0 top-[22svh] px-6 text-center"
+              animate={isOpening ? { opacity: 0, y: 12 } : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="absolute inset-x-0 bottom-[7svh] flex flex-col items-center px-6 text-center"
             >
-              <div className="mx-auto max-w-[320px] px-5 py-8" style={{ backgroundColor: "rgba(18,20,42,0.82)", boxShadow: "0 18px 50px rgba(0,0,0,0.3)" }}>
-                <p className="text-[10px] font-semibold tracking-[0.36em] uppercase" style={{ color: LAMPU }}>
-                  Undangan Pernikahan
+              <div
+                className="flex flex-col items-center gap-2 rounded-[6px] px-7 pt-3 pb-3"
+                style={{
+                  background: "linear-gradient(160deg, #E8CC92 0%, #B88C46 55%, #D9B776 100%)",
+                  boxShadow: "inset 0 1px 0 rgba(255,240,205,0.7), inset 0 -2px 4px rgba(70,45,10,0.35), 0 8px 18px rgba(0,0,0,0.3)",
+                }}
+              >
+                <p className="text-[9px] font-semibold tracking-[0.3em] uppercase" style={ETCHED}>
+                  Untuk
                 </p>
-                <h1 className="mt-4 font-[family-name:var(--font-cormorant)] text-[44px] leading-[1.02] font-medium" style={{ color: KRIM }}>
-                  {data.groom.nickname}
-                  <span className="block font-[family-name:var(--font-cormorant)] text-3xl italic" style={{ color: EMAS }}>
-                    &amp;
-                  </span>
-                  {data.bride.nickname}
-                </h1>
-                <p className="mt-4 text-xs tracking-[0.24em] tabular-nums" style={{ color: "#C9CADC" }}>
-                  {numericDate}
-                </p>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={motionOn ? { opacity: 0, y: 12 } : false}
-              animate={isOpening ? { opacity: 0, y: 16 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: isOpening ? 0 : 0.3, ease: CINEMATIC_EASE }}
-              className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-12 text-center"
-            >
-              <div className="px-5 py-3" style={{ backgroundColor: "rgba(18,20,42,0.78)" }}>
-                <p className="text-xs tracking-[0.08em]" style={{ color: "#C9CADC" }}>
-                  Kepada Yth. Bapak/Ibu/Saudara/i
-                </p>
-                <p className="mt-1 font-[family-name:var(--font-cormorant)] text-[28px] font-semibold" style={{ color: KRIM }}>
+                <p className="-mt-1 mb-1 font-[family-name:var(--font-cormorant)] text-[22px] leading-tight font-semibold" style={ETCHED}>
                   {guestName}
                 </p>
+                <button
+                  type="button"
+                  onClick={triggerEntrance}
+                  aria-label="Panggil lift untuk membuka undangan"
+                  className="pointer-events-auto flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-2 transition active:scale-95"
+                  style={{
+                    borderColor: calling ? "#FFF0C8" : "#7A5A26",
+                    backgroundColor: calling ? "#FFF3D6" : "#D8B675",
+                    color: calling ? EMAS_TUA : MALAM_TUA,
+                    boxShadow: calling ? `0 0 18px ${LAMPU}, inset 0 0 8px rgba(255,200,120,0.6)` : "inset 0 2px 5px rgba(0,0,0,0.3)",
+                  }}
+                >
+                  <span className="text-lg leading-none">▲</span>
+                </button>
+                <span className="text-[9px] font-semibold tracking-[0.26em] uppercase" style={{ color: MALAM_TUA }}>
+                  {calling ? "Menuju rooftop" : "Panggil lift"}
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={triggerEntrance}
-                className="pointer-events-auto mt-6 cursor-pointer border px-7 py-3 text-xs font-semibold tracking-[0.24em] uppercase shadow-[0_10px_24px_rgba(0,0,0,0.3)] transition hover:brightness-110 active:scale-[0.98]"
-                style={{ borderColor: EMAS, color: MALAM_TUA, backgroundColor: LAMPU }}
-              >
-                Buka Undangan
-              </button>
             </motion.div>
           </motion.section>
         )}
       </AnimatePresence>
 
-      <AnimatePresence>{showPrologue && <Prologue key="rooftop-prologue" onDone={finishPrologue} />}</AnimatePresence>
+      <AnimatePresence>
+        {showPrologue && <Prologue key="rooftop-prologue" onDone={finishPrologue} groom={data.groom.nickname} bride={data.bride.nickname} />}
+      </AnimatePresence>
 
       <MusicPlayer
         track={site.musicTrack}
@@ -1175,342 +1138,312 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
       <div
         className={cn(
           "relative z-20 w-full overflow-x-clip",
-          !embedded && "lg:ml-auto lg:w-[500px] lg:shadow-[-20px_0_50px_rgba(18,20,42,0.35)]",
+          !embedded && "lg:ml-auto lg:w-[500px] lg:shadow-[-20px_0_50px_rgba(0,0,0,0.45)]",
           !isOpen && !embedded && "h-[100dvh] overflow-hidden"
         )}
-        style={{ backgroundColor: KRIM }}
+        style={{ backgroundColor: MALAM_TUA }}
       >
         <section id="hero" className="relative h-[100svh] overflow-hidden" style={{ backgroundColor: MALAM }}>
           {!showPrologue && (
             <DioStage className="bottom-0">
-              <RooftopScene timing={null} live={motionOn} inPanel={panelPhoto(motionOn)} />
+              <RooftopScene timing={null} live={motionOn} groom={data.groom.nickname} bride={data.bride.nickname} />
             </DioStage>
           )}
+          <span className="sr-only">
+            Undangan pernikahan {coupleLabel}, {data.akad.dateLabel}
+          </span>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%]"
-            style={{ background: "linear-gradient(0deg, rgba(18,20,42,0.85) 0%, rgba(18,20,42,0.4) 55%, rgba(18,20,42,0) 100%)" }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[26%]"
+            style={{ background: "linear-gradient(0deg, rgba(11,12,31,0.92) 0%, rgba(11,12,31,0.5) 55%, rgba(11,12,31,0) 100%)" }}
           />
-
-          <div className="relative flex h-full flex-col items-center px-6 pt-[11svh] pb-[76px] text-center">
-            <motion.p
-              initial={motionOn ? { opacity: 0, letterSpacing: "0.8em" } : false}
-              animate={!motionOn || heroReady ? { opacity: 1, letterSpacing: "0.34em" } : undefined}
-              transition={{ duration: 1.6, delay: 0.4, ease: CINEMATIC_EASE }}
-              className="text-[10px] font-semibold uppercase"
-              style={{ color: LAMPU, letterSpacing: "0.34em" }}
-            >
-              Undangan Pernikahan
-            </motion.p>
-            <motion.h1
-              initial={motionOn ? { opacity: 0, y: 14, filter: "blur(8px)" } : false}
-              animate={!motionOn || heroReady ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
-              transition={{ duration: 1.6, delay: 0.8, ease: CINEMATIC_EASE }}
-              className="mt-3 font-[family-name:var(--font-cormorant)] text-[48px] leading-[1.02] font-medium drop-shadow-[0_2px_12px_rgba(18,20,42,0.7)]"
-              style={{ color: KRIM }}
-            >
-              {data.groom.nickname}
-              <span className="mx-2.5 font-[family-name:var(--font-cormorant)] text-3xl italic" style={{ color: EMAS }}>
-                &amp;
-              </span>
-              {data.bride.nickname}
-            </motion.h1>
-
-            <div className="mt-auto">
-              <motion.div
-                initial={motionOn ? { opacity: 0, y: 12 } : false}
-                animate={!motionOn || heroReady ? { opacity: 1, y: 0 } : undefined}
-                transition={{ duration: 0.9, delay: 1.8, ease: CINEMATIC_EASE }}
-                className="flex items-center justify-center gap-3"
-              >
-                <span className="h-px w-8" style={{ backgroundColor: EMAS }} />
-                <p className="text-sm tracking-[0.24em] tabular-nums" style={{ color: KRIM }}>
-                  {numericDate}
-                </p>
-                <span className="h-px w-8" style={{ backgroundColor: EMAS }} />
-              </motion.div>
-              <motion.p
-                initial={motionOn ? { opacity: 0, y: 8 } : false}
-                animate={!motionOn || heroReady ? { opacity: 1, y: 0 } : undefined}
-                transition={{ duration: 0.9, delay: 2.2, ease: CINEMATIC_EASE }}
-                className="mt-2 font-[family-name:var(--font-cormorant)] text-2xl font-semibold italic"
-                style={{ color: KRIM }}
-              >
-                Kepada {guestName}
-              </motion.p>
+          <motion.div
+            initial={motionOn ? { opacity: 0, y: 10 } : false}
+            animate={!motionOn || heroReady ? { opacity: 1, y: 0 } : undefined}
+            transition={{ duration: 1, delay: 1.2, ease: CINEMATIC_EASE }}
+            className="absolute inset-x-6 bottom-[78px] flex items-end justify-between gap-4"
+          >
+            <div>
+              <p className="font-mono text-[11px] font-bold tracking-[0.12em] tabular-nums" style={{ color: LAMPU }}>
+                {getStartTime(data.akad.timeLabel)} · LT {TOP_FLOOR}
+              </p>
+              <p className="mt-1 text-sm" style={{ color: KRIM }}>
+                {data.akad.dateLabel}
+              </p>
+              <p className="text-xs" style={{ color: "#B9BAD0" }}>
+                {venueLine}
+              </p>
             </div>
-          </div>
-        </section>
-
-        <section id="pembuka" className="px-6 pt-16 pb-16 text-center" style={{ background: `linear-gradient(180deg, ${MALAM} 0%, ${MALAM_TUA} 100%)` }}>
-          <Reveal disabled={disableMotion}>
-            <SectionTitle kicker="Dengan penuh syukur" title="Menyala untukmu" tone="light" />
-          </Reveal>
-          <div className="mx-auto mt-9 max-w-sm">
-            {data.blessingQuote.text ? <NeonLines text={data.blessingQuote.text} enabled={motionOn} /> : null}
-            <p className="mt-5 text-[10px] font-semibold tracking-[0.24em] uppercase" style={{ color: "#8C8FB0" }}>
-              {data.blessingQuote.source}
+            <p className="max-w-[45%] text-right font-[family-name:var(--font-cormorant)] text-xl leading-tight italic" style={{ color: KRIM }}>
+              untuk {guestName}
             </p>
-          </div>
-          {data.culturalNote && (
-            <Reveal disabled={disableMotion} className="mx-auto mt-8 max-w-sm">
-              <p className="text-sm leading-relaxed" style={{ color: "#B9BAD0" }}>
-                {data.culturalNote}
-              </p>
-            </Reveal>
-          )}
+          </motion.div>
         </section>
 
-        <section id="mempelai" className="px-6 pt-16 pb-16" style={{ backgroundColor: KRIM }}>
-          {couple.map(({ role, person }, idx) => (
-            <div key={role} className={cn("text-center", idx > 0 && "mt-14")}>
-              <RingPortrait src={person.photoUrl} alt={person.fullName} enabled={motionOn} />
-              <Reveal disabled={disableMotion} className="mt-6">
-                <p className="text-[10px] font-semibold tracking-[0.3em] uppercase" style={{ color: EMAS_TUA }}>
-                  {role}
-                </p>
-                <h3 className="mt-2 font-[family-name:var(--font-cormorant)] text-[32px] leading-tight font-medium">{person.fullName}</h3>
-                <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed" style={{ color: INK_SOFT }}>
-                  {person.parents}
-                </p>
-              </Reveal>
-              {idx === 0 && (
-                <p aria-hidden="true" className="mt-10 font-[family-name:var(--font-cormorant)] text-5xl italic" style={{ color: EMAS }}>
-                  &amp;
-                </p>
-              )}
-            </div>
-          ))}
-        </section>
-
-        <section id="hitung-mundur" className="relative overflow-hidden px-5 pt-16 pb-16" style={{ backgroundColor: MALAM_TUA, color: KRIM }}>
-          <Reveal disabled={disableMotion} className="relative">
-            <SectionTitle kicker="Papan keberangkatan" title="Menuju malam itu" tone="light" />
-          </Reveal>
-          <Reveal disabled={disableMotion} className="relative mt-9 text-center">
-            {countdown.isPast ? (
-              <p className="font-[family-name:var(--font-cormorant)] text-3xl italic">Hari bahagia telah tiba. Terima kasih!</p>
-            ) : (
-              <div className="mx-auto grid max-w-sm grid-cols-4 gap-2">
-                {countdownUnits.map((unit) => (
-                  <div key={unit.label} className="flex flex-col items-center">
-                    <p className="flex gap-[3px] font-mono text-[34px] leading-none font-bold tabular-nums" style={{ color: LAMPU }}>
-                      <FlapDigit value={unit.value[0]} enabled={motionOn} />
-                      <FlapDigit value={unit.value[1]} enabled={motionOn} />
-                    </p>
-                    <p className="mt-2 text-[10px] font-semibold tracking-[0.2em] uppercase" style={{ color: "#8C8FB0" }}>
-                      {unit.label}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-            <a
-              href={calendarUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-9 inline-flex items-center gap-2 border-b pb-1 text-xs font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
-              style={{ borderColor: KRIM }}
-            >
-              <CalendarPlus size={15} weight="bold" aria-hidden="true" />
-              <span>Simpan ke kalender</span>
-            </a>
-          </Reveal>
-        </section>
-
-        <section id="acara" className="px-6 pt-16 pb-16" style={{ backgroundColor: KRIM }}>
-          <Reveal disabled={disableMotion}>
-            <SectionTitle kicker={`Untuk ${guestName}`} title="Naik ke acara" />
-          </Reveal>
-          <div className="mt-9">
-            <LiftPanel
-              enabled={motionOn}
-              muted={checkMutedQuery}
-              floors={FLOORS.map((f, idx) => {
-                const item = events[idx];
-                return {
-                  ...f,
-                  content: (
-                    <div className="px-5 py-6 text-center">
-                      <h3 className="font-[family-name:var(--font-cormorant)] text-[28px] leading-tight font-medium">{item.title}</h3>
-                      <p className="mt-1 font-[family-name:var(--font-cormorant)] text-[26px] leading-none tabular-nums" style={{ color: EMAS_TUA }}>
-                        {getStartTime(item.event.timeLabel)}
-                      </p>
-                      <p className="mt-2 text-sm" style={{ color: INK_SOFT }}>
-                        {item.event.dateLabel} · {item.event.timeLabel}
-                      </p>
-                      <p className="mt-3 text-sm font-semibold">{item.event.venueName}</p>
-                      <p className="mx-auto mt-0.5 max-w-xs text-sm leading-relaxed" style={{ color: INK_SOFT }}>
-                        {item.event.address}
-                      </p>
-                      <a
-                        href={item.event.mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-flex items-center gap-1.5 border-b pb-0.5 text-xs font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
-                        style={{ borderColor: INK, color: INK }}
-                      >
-                        <span>Petunjuk arah</span>
-                        <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
-                      </a>
-                    </div>
-                  ),
-                };
-              })}
-            />
-          </div>
-
-          {data.ceremonyExtras?.map((extra) => (
-            <Reveal key={extra.label} disabled={disableMotion}>
-              <div className="mt-8 text-center">
-                <h3 className="font-[family-name:var(--font-cormorant)] text-[24px] leading-tight font-medium">{extra.label}</h3>
-                <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed" style={{ color: INK_SOFT }}>
-                  {extra.detail}
-                </p>
-              </div>
-            </Reveal>
-          ))}
-
-          {data.dresscode && (
-            <Reveal disabled={disableMotion} className="mt-12 text-center">
-              <p className="text-[10px] font-semibold tracking-[0.3em] uppercase" style={{ color: EMAS_TUA }}>
-                Busana
-              </p>
-              <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed" style={{ color: INK_SOFT }}>
-                {data.dresscode.note}
-              </p>
-              <div className="mt-5 flex flex-wrap justify-center gap-5">
-                {data.dresscode.colors.map((c) => (
-                  <div key={c.label} className="flex flex-col items-center gap-2 text-xs">
-                    <span className="h-10 w-10 rounded-full border" style={{ backgroundColor: c.hex, borderColor: EMAS }} />
-                    <span>{c.label}</span>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-          )}
-        </section>
-
-        {data.gallery.length > 0 && (
-          <section id="galeri" className="pt-16" style={{ backgroundColor: MALAM }}>
-            <Reveal disabled={disableMotion} className="px-6">
-              <SectionTitle kicker="Galeri" title="Jendela-jendela kita" tone="light" />
-              <p className="mx-auto mt-4 max-w-xs text-center text-xs leading-relaxed" style={{ color: "#B9BAD0" }}>
-                Ketuk jendela mana pun untuk memperbesar foto.
-              </p>
-            </Reveal>
-            <div className="mt-8">
-              <WindowGallery photos={data.gallery} coupleLabel={coupleLabel} enabled={motionOn} onOpen={openPhoto} />
-            </div>
-          </section>
-        )}
-
-        {data.storyTimeline.length > 0 && (
-          <section id="kisah" className="px-6 pt-16 pb-10" style={{ backgroundColor: MALAM_TUA }}>
-            <Reveal disabled={disableMotion}>
-              <SectionTitle kicker="Kisah kami" title="Lampu demi lampu" tone="light" />
-            </Reveal>
-            <div className="relative mx-auto mt-10 max-w-[340px]">
-              <span aria-hidden="true" className="absolute top-0 bottom-10 left-[14px] w-px" style={{ backgroundColor: "#3B3550" }} />
-              {data.storyTimeline.map((story) => (
-                <StoryBulb
-                  key={`${story.year}-${story.title}`}
-                  year={story.year}
-                  title={story.title}
-                  description={story.description}
-                  enabled={motionOn}
-                />
+        <section id="hitung-mundur" className="px-6 pt-12 pb-12 text-center" style={{ backgroundColor: MALAM_TUA }}>
+          <p className="text-[10px] font-semibold tracking-[0.34em] uppercase" style={{ color: "#9A9CC0" }}>
+            Keberangkatan ke lantai {TOP_FLOOR}
+          </p>
+          {countdown.isPast ? (
+            <p className="mt-4 font-[family-name:var(--font-cormorant)] text-3xl italic">Malam itu telah tiba. Terima kasih!</p>
+          ) : (
+            <div className="mx-auto mt-5 grid max-w-sm grid-cols-4 gap-2">
+              {countdownUnits.map((unit) => (
+                <div key={unit.label} className="flex flex-col items-center">
+                  <p className="flex gap-[3px] font-mono text-[32px] leading-none font-bold tabular-nums" style={{ color: LAMPU }}>
+                    <FlapDigit value={unit.value[0]} enabled={motionOn} />
+                    <FlapDigit value={unit.value[1]} enabled={motionOn} />
+                  </p>
+                  <p className="mt-2 text-[9px] font-semibold tracking-[0.2em] uppercase" style={{ color: "#8C8FB0" }}>
+                    {unit.label}
+                  </p>
+                </div>
               ))}
             </div>
-          </section>
-        )}
+          )}
+          <a
+            href={calendarUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-7 inline-flex items-center gap-2 border-b pb-1 text-[11px] font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
+            style={{ borderColor: KRIM }}
+          >
+            <CalendarPlus size={14} weight="bold" aria-hidden="true" />
+            <span>Simpan ke kalender</span>
+          </a>
+        </section>
 
-        {(data.digitalEnvelopes.length > 0 || data.giftAddress) && (
-          <section id="hadiah" className="px-6 pt-16 pb-16" style={{ backgroundColor: KRIM }}>
-            <Reveal disabled={disableMotion}>
-              <SectionTitle kicker="Tanda kasih" title="Amplop bersegel" />
-              <p className="mx-auto mt-5 max-w-sm text-center text-sm leading-relaxed" style={{ color: INK_SOFT }}>
-                Kehadiran dan doa restu Anda adalah hadiah terindah bagi kami. Bila berkenan memberi tanda kasih, amplop di bawah ini bisa dibuka.
-              </p>
-            </Reveal>
-
-            <div className="mt-10">
-              <SealedEnvelope initials={initials} enabled={motionOn} muted={checkMutedQuery}>
-                <div style={{ color: INK }}>
-                  {data.digitalEnvelopes.map((env) => {
-                    const key = `bank-${env.accountNumber}`;
-                    const isCopied = copiedKey === key;
-                    return (
-                      <div key={env.accountNumber} className="border-b py-3 first:pt-0" style={{ borderColor: `${EMAS}40` }}>
-                        <p className="text-xs font-bold tracking-[0.18em] uppercase" style={{ color: EMAS_TUA }}>
-                          {env.bankName}
-                        </p>
-                        <div className="mt-1 flex items-center justify-between gap-2">
-                          <p className="font-[family-name:var(--font-cormorant)] text-[20px] leading-none font-semibold tracking-wide tabular-nums">
-                            {env.accountNumber}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyText(key, env.accountNumber)}
-                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 border px-2 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#D9A548]/15"
-                            style={{ borderColor: INK, color: INK }}
-                          >
-                            {isCopied ? <Check size={12} weight="bold" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-                            <span>{isCopied ? "Tersalin" : "Salin"}</span>
-                          </button>
-                        </div>
-                        <p className="mt-1 text-xs" style={{ color: INK_SOFT }}>
-                          a.n {env.accountHolder}
-                        </p>
-                      </div>
-                    );
-                  })}
-                  {data.giftAddress && (
-                    <div className="pt-3">
-                      <p className="text-xs font-bold tracking-[0.18em] uppercase" style={{ color: EMAS_TUA }}>
-                        Kirim kado
-                      </p>
-                      <p className="mt-1 text-sm font-semibold">{data.giftAddress.recipient}</p>
-                      <p className="mt-0.5 text-xs leading-relaxed" style={{ color: INK_SOFT }}>
-                        {data.giftAddress.address}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleCopyText("gift-address", `${data.giftAddress?.recipient ?? ""} - ${data.giftAddress?.address ?? ""}`)
-                        }
-                        className="mt-2 inline-flex cursor-pointer items-center gap-1 border px-2 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#D9A548]/15"
-                        style={{ borderColor: INK, color: INK }}
-                      >
-                        {copiedKey === "gift-address" ? <Check size={12} weight="bold" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-                        <span>{copiedKey === "gift-address" ? "Tersalin" : "Salin alamat"}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </SealedEnvelope>
-            </div>
-          </section>
-        )}
-
-        <section id="rsvp" className="px-6 pt-16 pb-20" style={{ backgroundColor: PUTIH }}>
-          <Reveal disabled={disableMotion}>
-            <SectionTitle kicker="Buku tamu" title="Doa dan ucapan" />
-            <p className="mt-3 text-center text-xs font-semibold tracking-[0.2em] uppercase tabular-nums" style={{ color: EMAS_TUA }}>
-              {wishes.length} ucapan tercatat
+        <motion.div ref={nightRef} style={{ backgroundColor: disableMotion ? MALAM : nightSky }} className="px-5 pt-14 pb-6">
+          <Reveal disabled={disableMotion} className="mb-12 pl-[96px]">
+            <p className="font-[family-name:var(--font-cormorant)] text-[34px] leading-[1.05] font-medium" style={{ color: KRIM }}>
+              Satu malam
+              <br />
+              di atas kota
+            </p>
+            <p className="mt-3 text-sm leading-relaxed" style={{ color: "#C9CADC" }}>
+              {data.culturalNote ?? "Kami mengundang Anda merayakan malam pernikahan kami."}
             </p>
           </Reveal>
 
-          <Reveal disabled={disableMotion}>
-            <form onSubmit={handleWishSubmit} className="mt-8 space-y-6">
+          <Stamp time={getStartTime(data.akad.timeLabel)} label="Akad" enabled={motionOn}>
+            <Reveal disabled={disableMotion}>
+              <h3 className="font-[family-name:var(--font-cormorant)] text-[28px] leading-tight font-medium">Yang menikah malam ini</h3>
+            </Reveal>
+            <div className="mt-6 space-y-7">
+              {couple.map(({ role, person }) => (
+                <Reveal key={role} disabled={disableMotion} className="flex items-center gap-4">
+                  <div className="h-[92px] w-[74px] shrink-0 overflow-hidden" style={{ boxShadow: `0 0 0 1px ${EMAS}, 0 10px 24px rgba(0,0,0,0.35)` }}>
+                    <img src={person.photoUrl} alt={person.fullName} className="h-full w-full object-cover object-top" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[9px] font-semibold tracking-[0.24em] uppercase" style={{ color: EMAS }}>
+                      {role}
+                    </p>
+                    <p className="mt-1 font-[family-name:var(--font-cormorant)] text-[22px] leading-tight font-semibold">{person.fullName}</p>
+                    <p className="mt-1 text-xs leading-relaxed" style={{ color: "#B9BAD0" }}>
+                      {person.parents}
+                    </p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+            <Reveal disabled={disableMotion} className="mt-7 text-sm leading-relaxed" >
+              <p className="font-semibold">{data.akad.venueName}</p>
+              <p style={{ color: "#B9BAD0" }}>
+                {data.akad.dateLabel} · {data.akad.timeLabel}
+              </p>
+              <p style={{ color: "#B9BAD0" }}>{data.akad.address}</p>
+              <a
+                href={data.akad.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1.5 border-b pb-0.5 text-[11px] font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
+                style={{ borderColor: LAMPU, color: LAMPU }}
+              >
+                <span>Petunjuk arah</span>
+                <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
+              </a>
+            </Reveal>
+          </Stamp>
+
+          {data.blessingQuote.text && (
+            <Stamp time="" label="Senja" enabled={motionOn}>
+              <Reveal disabled={disableMotion}>
+                <p className="font-[family-name:var(--font-cormorant)] text-[24px] leading-snug italic whitespace-pre-line" style={{ color: "#FFF1D6" }}>
+                  {data.blessingQuote.text}
+                </p>
+                <p className="mt-3 text-[10px] font-semibold tracking-[0.24em] uppercase" style={{ color: "#9A9CC0" }}>
+                  {data.blessingQuote.source}
+                </p>
+              </Reveal>
+            </Stamp>
+          )}
+
+          {data.storyTimeline.length > 0 && (
+            <Stamp time="" label="Cerita" enabled={motionOn}>
+              <Reveal disabled={disableMotion}>
+                <h3 className="font-[family-name:var(--font-cormorant)] text-[28px] leading-tight font-medium">Sambil menunggu, cerita kami</h3>
+              </Reveal>
+              <div className="relative mt-7">
+                <span aria-hidden="true" className="absolute top-0 bottom-10 left-[14px] w-px" style={{ backgroundColor: "#3B3550" }} />
+                {data.storyTimeline.map((story) => (
+                  <StoryBulb
+                    key={`${story.year}-${story.title}`}
+                    year={story.year}
+                    title={story.title}
+                    description={story.description}
+                    enabled={motionOn}
+                  />
+                ))}
+              </div>
+            </Stamp>
+          )}
+
+          <Stamp time={getStartTime(data.resepsi.timeLabel)} label="Resepsi" enabled={motionOn}>
+            <Reveal disabled={disableMotion}>
+              <h3 className="font-[family-name:var(--font-cormorant)] text-[28px] leading-tight font-medium">Lampu kota menyala, pesta dimulai</h3>
+              <div className="mt-4 text-sm leading-relaxed">
+                <p className="font-semibold">{data.resepsi.venueName}</p>
+                <p style={{ color: "#B9BAD0" }}>
+                  {data.resepsi.dateLabel} · {data.resepsi.timeLabel}
+                </p>
+                <p style={{ color: "#B9BAD0" }}>{data.resepsi.address}</p>
+                <a
+                  href={data.resepsi.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 border-b pb-0.5 text-[11px] font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
+                  style={{ borderColor: LAMPU, color: LAMPU }}
+                >
+                  <span>Petunjuk arah</span>
+                  <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
+                </a>
+              </div>
+            </Reveal>
+            {data.ceremonyExtras?.map((extra) => (
+              <Reveal key={extra.label} disabled={disableMotion} className="mt-6">
+                <p className="font-[family-name:var(--font-cormorant)] text-[21px] leading-tight font-semibold">{extra.label}</p>
+                <p className="mt-1 text-sm leading-relaxed" style={{ color: "#B9BAD0" }}>
+                  {extra.detail}
+                </p>
+              </Reveal>
+            ))}
+            {data.dresscode && (
+              <Reveal disabled={disableMotion} className="mt-7">
+                <p className="text-[9px] font-semibold tracking-[0.24em] uppercase" style={{ color: EMAS }}>
+                  Busana malam ini
+                </p>
+                <p className="mt-2 text-sm leading-relaxed" style={{ color: "#B9BAD0" }}>
+                  {data.dresscode.note}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-4">
+                  {data.dresscode.colors.map((c) => (
+                    <div key={c.label} className="flex items-center gap-2 text-xs">
+                      <span className="h-6 w-6 rounded-full" style={{ backgroundColor: c.hex, boxShadow: `0 0 0 1px ${EMAS}` }} />
+                      <span>{c.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </Reveal>
+            )}
+          </Stamp>
+
+          {data.gallery.length > 0 && (
+            <div className="-mx-5 pb-16">
+              <Reveal disabled={disableMotion} className="mb-6 px-5 pl-[116px]">
+                <p className="text-[9px] font-semibold tracking-[0.24em] uppercase" style={{ color: "#9A9CC0" }}>
+                  Dari gedung seberang
+                </p>
+                <h3 className="mt-1 font-[family-name:var(--font-cormorant)] text-[28px] leading-tight font-medium">Jendela-jendela kita</h3>
+              </Reveal>
+              <WindowGallery photos={data.gallery} coupleLabel={coupleLabel} enabled={motionOn} onOpen={openPhoto} />
+            </div>
+          )}
+
+          {(data.digitalEnvelopes.length > 0 || data.giftAddress) && (
+            <Stamp time="" label="Tanda kasih" enabled={motionOn}>
+              <Reveal disabled={disableMotion}>
+                <h3 className="font-[family-name:var(--font-cormorant)] text-[28px] leading-tight font-medium">Titipan di meja tamu</h3>
+                <p className="mt-2 text-sm leading-relaxed" style={{ color: "#B9BAD0" }}>
+                  Doa restu Anda sudah lebih dari cukup. Bila ingin memberi tanda kasih, amplop ini bisa dibuka.
+                </p>
+              </Reveal>
+              <div className="mt-8 -ml-5">
+                <SealedEnvelope initials={initials} enabled={motionOn} muted={checkMutedQuery}>
+                  <div style={{ color: INK }}>
+                    {data.digitalEnvelopes.map((env) => {
+                      const key = `bank-${env.accountNumber}`;
+                      const isCopied = copiedKey === key;
+                      return (
+                        <div key={env.accountNumber} className="border-b py-3 first:pt-0" style={{ borderColor: `${EMAS}40` }}>
+                          <p className="text-xs font-bold tracking-[0.18em] uppercase" style={{ color: EMAS_TUA }}>
+                            {env.bankName}
+                          </p>
+                          <div className="mt-1 flex items-center justify-between gap-2">
+                            <p className="font-[family-name:var(--font-cormorant)] text-[20px] leading-none font-semibold tracking-wide tabular-nums">
+                              {env.accountNumber}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText(key, env.accountNumber)}
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-1 border px-2 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#D9A548]/15"
+                              style={{ borderColor: INK, color: INK }}
+                            >
+                              {isCopied ? <Check size={12} weight="bold" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                              <span>{isCopied ? "Tersalin" : "Salin"}</span>
+                            </button>
+                          </div>
+                          <p className="mt-1 text-xs" style={{ color: INK_SOFT }}>
+                            a.n {env.accountHolder}
+                          </p>
+                        </div>
+                      );
+                    })}
+                    {data.giftAddress && (
+                      <div className="pt-3">
+                        <p className="text-xs font-bold tracking-[0.18em] uppercase" style={{ color: EMAS_TUA }}>
+                          Kirim kado
+                        </p>
+                        <p className="mt-1 text-sm font-semibold">{data.giftAddress.recipient}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed" style={{ color: INK_SOFT }}>
+                          {data.giftAddress.address}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopyText("gift-address", `${data.giftAddress?.recipient ?? ""} - ${data.giftAddress?.address ?? ""}`)
+                          }
+                          className="mt-2 inline-flex cursor-pointer items-center gap-1 border px-2 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase transition hover:bg-[#D9A548]/15"
+                          style={{ borderColor: INK, color: INK }}
+                        >
+                          {copiedKey === "gift-address" ? <Check size={12} weight="bold" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                          <span>{copiedKey === "gift-address" ? "Tersalin" : "Salin alamat"}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </SealedEnvelope>
+              </div>
+            </Stamp>
+          )}
+
+          <Stamp time="" label="Larut" enabled={motionOn}>
+            <Reveal disabled={disableMotion}>
+              <h3 className="font-[family-name:var(--font-cormorant)] text-[28px] leading-tight font-medium">Titip doa sebelum pulang</h3>
+              <p className="mt-2 text-[10px] font-semibold tracking-[0.2em] uppercase tabular-nums" style={{ color: LAMPU }}>
+                {wishes.length} ucapan tercatat
+              </p>
+            </Reveal>
+
+            <form onSubmit={handleWishSubmit} className="mt-6 space-y-5">
               <input
                 type="text"
                 value={rsvpName}
                 onChange={(e) => setRsvpNameOverride(e.target.value)}
                 placeholder="Nama Anda"
                 aria-label="Nama Anda"
-                className="w-full border-b bg-transparent py-2 text-base outline-none placeholder:text-[#5C5E72]/60 focus:border-[#D9A548]"
-                style={{ borderColor: "rgba(34,36,58,0.35)" }}
+                className="w-full border-b bg-transparent py-2 text-base outline-none placeholder:text-[#9A9CC0] focus:border-[#FFC777]"
+                style={{ borderColor: "rgba(247,242,234,0.3)" }}
               />
               <textarea
                 rows={3}
@@ -1518,8 +1451,8 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
                 onChange={(e) => setRsvpMessage(e.target.value)}
                 placeholder="Tulis ucapan dan doa terbaik..."
                 aria-label="Ucapan dan doa"
-                className="w-full resize-none border-b bg-transparent py-2 text-base outline-none placeholder:text-[#5C5E72]/60 focus:border-[#D9A548]"
-                style={{ borderColor: "rgba(34,36,58,0.35)" }}
+                className="w-full resize-none border-b bg-transparent py-2 text-base outline-none placeholder:text-[#9A9CC0] focus:border-[#FFC777]"
+                style={{ borderColor: "rgba(247,242,234,0.3)" }}
               />
               <div role="radiogroup" aria-label="Konfirmasi Kehadiran" className="grid grid-cols-3">
                 {RSVP_OPTIONS.map((option, idx) => {
@@ -1531,8 +1464,8 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
                       role="radio"
                       aria-checked={active}
                       onClick={() => setRsvpStatus(option)}
-                      className={cn("cursor-pointer border py-2.5 text-xs font-semibold transition", idx > 0 && "-ml-px")}
-                      style={{ borderColor: MALAM, backgroundColor: active ? MALAM : "transparent", color: active ? KRIM : MALAM }}
+                      className={cn("cursor-pointer border py-2.5 text-[11px] font-semibold transition", idx > 0 && "-ml-px")}
+                      style={{ borderColor: "rgba(255,199,119,0.6)", backgroundColor: active ? LAMPU : "transparent", color: active ? MALAM_TUA : KRIM }}
                     >
                       {option}
                     </button>
@@ -1543,7 +1476,7 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
                 <button
                   type="submit"
                   className="relative inline-flex cursor-pointer items-center gap-2 px-5 py-3 text-xs font-semibold tracking-[0.18em] uppercase transition hover:brightness-110"
-                  style={{ backgroundColor: MALAM, color: LAMPU }}
+                  style={{ backgroundColor: LAMPU, color: MALAM_TUA }}
                 >
                   <PaperPlaneRight size={13} weight="fill" aria-hidden="true" />
                   <span>Kirim ucapan</span>
@@ -1553,57 +1486,35 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
                   href={whatsappRsvpUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 border-b pb-0.5 text-xs font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
-                  style={{ borderColor: INK }}
+                  className="inline-flex items-center gap-1.5 border-b pb-0.5 text-[11px] font-semibold tracking-[0.14em] uppercase transition hover:opacity-70"
+                  style={{ borderColor: KRIM }}
                 >
                   <WhatsappLogo size={14} weight="fill" aria-hidden="true" />
                   <span>Konfirmasi WA</span>
                 </a>
               </div>
             </form>
-          </Reveal>
 
-          <div className="mt-10 max-h-[360px] space-y-6 overflow-y-auto pr-1">
-            {wishes.map((w, idx) => (
-              <div key={`${w.name}-${idx}`} className="border-l-2 pl-4" style={{ borderColor: EMAS }}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-[family-name:var(--font-cormorant)] text-xl font-semibold">{w.name}</p>
-                  <span className="shrink-0 text-[10px] font-semibold tracking-[0.16em] uppercase" style={{ color: getWishBadgeColor(w.relation) }}>
-                    {w.relation}
-                  </span>
+            <div className="mt-9 max-h-[340px] space-y-5 overflow-y-auto pr-1">
+              {wishes.map((w, idx) => (
+                <div key={`${w.name}-${idx}`}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="font-[family-name:var(--font-cormorant)] text-lg font-semibold">{w.name}</p>
+                    <span className="shrink-0 text-[9px] font-semibold tracking-[0.16em] uppercase" style={{ color: getWishBadgeColor(w.relation) }}>
+                      {w.relation}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-sm leading-relaxed" style={{ color: "#C9CADC" }}>
+                    {w.message}
+                  </p>
                 </div>
-                <p className="mt-1 text-sm leading-relaxed" style={{ color: INK_SOFT }}>
-                  {w.message}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </Stamp>
+        </motion.div>
 
-        <section id="penutup" className="relative min-h-[90svh] overflow-hidden px-6 pt-24 pb-24 text-center" style={{ backgroundColor: MALAM }}>
-          <img src={ASSETS.penutup} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-top" />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0"
-            style={{ background: "linear-gradient(180deg, rgba(18,20,42,0.9) 0%, rgba(18,20,42,0.65) 40%, rgba(18,20,42,0.1) 70%, rgba(18,20,42,0.55) 100%)" }}
-          />
-          <Reveal disabled={disableMotion} className="relative">
-            <p className="text-[10px] font-semibold tracking-[0.36em] uppercase" style={{ color: LAMPU }}>
-              Sampai jumpa di atas sana
-            </p>
-            <h2 className="mt-3 font-[family-name:var(--font-cormorant)] text-[50px] leading-none font-medium" style={{ color: KRIM }}>
-              Terima kasih
-            </h2>
-            <p className="mx-auto mt-4 max-w-xs text-[13px] leading-relaxed" style={{ color: "#C9CADC" }}>
-              Merupakan kebahagiaan bagi kami dan kedua keluarga apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.
-            </p>
-            <p className="mt-5 font-[family-name:var(--font-cormorant)] text-3xl italic" style={{ color: LAMPU }}>
-              {coupleLabel}
-            </p>
-            <p className="mt-2 text-[10px] tracking-[0.24em] uppercase" style={{ color: "#C9CADC" }}>
-              {data.resepsi.venueName}
-            </p>
-          </Reveal>
+        <section id="penutup" className="relative h-[88svh] overflow-hidden" style={{ backgroundColor: MALAM_TUA }}>
+          <ClosingDoors enabled={motionOn} engraving={closingEngraving} />
         </section>
       </div>
 
@@ -1662,5 +1573,19 @@ export function NikahRooftopTemplate({ site, embedded = false }: NikahRooftopTem
         )}
       </AnimatePresence>
     </main>
+  );
+}
+
+/** The bookend: once the end of the night scrolls in, the lift doors slide shut with the thanks cut into them. */
+function ClosingDoors({ enabled, engraving }: { enabled: boolean; engraving: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.55 });
+  const closed = !enabled || inView;
+  return (
+    <div ref={ref} className="absolute inset-0">
+      <img src={ASSETS.penutup} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-top opacity-80" />
+      <LiftDoor left closed={closed} engraving={engraving} delay={0.2} />
+      <LiftDoor left={false} closed={closed} engraving={engraving} delay={0.2} />
+    </div>
   );
 }

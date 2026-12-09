@@ -568,11 +568,11 @@ export const BRAND = {
       priceLabel: "Rp79.000",
       thumbnail: "/demo/rooftop-cinematic/scene/poster.webp",
       tagline:
-        "Pintu lift kuningan terbuka dengan bunyi ding ke rooftop senja: lampu untai menyala satu per satu di atas gemerlap kota, kembang api kecil di cakrawala.",
+        "Tamu memanggil lift ke lantai 38, pintu kuningan terbuka ke rooftop senja, dan nama mempelai menyala sebagai papan neon di gapura bunga.",
       highlights: [
-        "Pembuka pintu lift art deco, lalu kamera mundur dari kerlip kota ke gapura bunga bulat di atas dek rooftop",
-        "Kutipan yang menyala seperti lampu neon, hitung mundur papan keberangkatan, jadwal acara lewat tombol lantai lift",
-        "Galeri jendela gedung yang menyala satu per satu, kisah cinta dalam untaian lampu, amplop bersegel lilin untuk rekening, serta RSVP & ucapan tamu",
+        "Pembuka pintu lift berplakat nama, tombol panggil, dan indikator lantai yang naik sebelum pintu terbuka dengan bunyi ding",
+        "Undangan dibaca sebagai satu malam: jam akad dan resepsi di garis waktu, langit makin gelap saat digulir, hitung mundur papan keberangkatan",
+        "Cerita dalam untaian lampu, galeri jendela gedung yang menyala, amplop bersegel lilin, ucapan dengan percikan kembang api, ditutup pintu lift yang menutup",
       ],
       buyerFormTemplate: [
         "FORMAT ORDER - UNDANGAN ROOFTOP KOTA MALAM SINEMATIK",
