@@ -1,5 +1,5 @@
 """Bake the beach diorama: size each layer to its canvas box and render the poster
-(storefront thumbnail) and the closing backdrop.
+(storefront thumbnail).
 
 Run: python3 scripts/prep-pantai.py first, then python3 scripts/bake-pantai-scene.py
 (prints the dioBox values used in NikahPantaiTemplate.tsx)
@@ -53,8 +53,6 @@ def main():
     boxes["panel"] = (round(gx + x0 * k), round(gy + y0 * k), round((x1 - x0) * k), round((y1 - y0) * k))
 
     camar_sheet()
-    kain = load("kain-tipis")
-    save(kain, "kain", quality=82)
 
     for name, b in boxes.items():
         print(f"{name}: dioBox{b}")
@@ -108,7 +106,6 @@ def poster(boxes):
         layer.paste(Image.open(OUT / f"{name}.webp").convert("RGBA"), (round(x), round(y)))
         canvas.alpha_composite(layer)
     canvas.convert("RGB").resize((540, 960), Image.LANCZOS).save(OUT / "poster.webp", "WEBP", quality=82, method=6)
-    canvas.convert("RGB").resize((540, 960), Image.LANCZOS).save(OUT / "penutup.webp", "WEBP", quality=82, method=6)
 
 
 if __name__ == "__main__":

@@ -104,25 +104,6 @@ def botol():
     return body.resize(size, Image.LANCZOS), cork.resize(size, Image.LANCZOS)
 
 
-def kain():
-    """Sheer white cloth shot on black: its brightness is its opacity; the colour is
-    un-premultiplied so the folds stay white instead of turning grey."""
-    im = Image.open(RAW / "kain-tipis.png").convert("RGB")
-    px = im.load()
-    out = Image.new("RGBA", im.size)
-    po = out.load()
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b = px[x, y]
-            a = max(r, g, b)
-            if a < 14:
-                po[x, y] = (0, 0, 0, 0)
-                continue
-            k = 255 / a
-            po[x, y] = (min(255, round(r * k)), min(255, round(g * k)), min(255, round(b * k)), min(255, round(a * 1.08)))
-    return out
-
-
 def langit():
     im = Image.open(RAW / "langit-laut.png").convert("RGB")
     big = im.resize((W, round(im.height * W / im.width)), Image.LANCZOS)
@@ -135,7 +116,6 @@ if __name__ == "__main__":
     save(gazebo(), "gazebo")
     for name in ("tebing-kelapa", "kelapa-depan", "bunga-depan", "camar"):
         save(key_blue(name), name)
-    save(kain(), "kain-tipis")
     body, cork = botol()
     save(body, "botol")
     save(cork, "botol-gabus")

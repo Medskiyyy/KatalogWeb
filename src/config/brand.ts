@@ -542,11 +542,11 @@ export const BRAND = {
       priceLabel: "Rp79.000",
       thumbnail: "/demo/pantai-cinematic/scene/poster.webp",
       tagline:
-        "Kain putih tipis tertiup angin laut, lalu kamera mundur dari langit sore ke gazebo kayu di tepi pantai, camar melintas dan ombak menyapu pasir.",
+        "Nama mempelai tertulis di pasir basah, tamu menyentuh ombak untuk membuka, lalu nama itu berkilau di permukaan laut senja di belakang gazebo bunga.",
       highlights: [
-        "Pembuka kain tipis yang terbawa angin diiringi suara ombak, lalu kamera mundur dari matahari sore ke gazebo bunga di tepi pantai",
-        "Kutipan yang tertulis di pasir, tiket perahu bernama tamu yang disobek untuk melihat jadwal, galeri foto di tali jemuran",
-        "Kisah cinta dalam jejak kaki, pesan dalam botol yang dibuka untuk rekening, serta RSVP & ucapan tamu",
+        "Pembuka pasir basah bertulis nama mempelai dan nama tamu, lalu ombak naik menyapu tulisan dan kamera mundur dari matahari ke gazebo bunga",
+        "Undangan dibaca sebagai satu sore: matahari turun pelan sampai tenggelam di laut saat digulir, jadwal akad dan resepsi tertulis di pasir",
+        "Jejak kaki dua mempelai bertemu lalu berjalan berdua dari satu cerita ke cerita berikutnya, galeri tali jemuran, pesan dalam botol, ditutup ucapan terima kasih di pasir senja",
       ],
       buyerFormTemplate: [
         "FORMAT ORDER - UNDANGAN PANTAI SENJA SINEMATIK",
