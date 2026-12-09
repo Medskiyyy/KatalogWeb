@@ -12,7 +12,8 @@ export type SfxName =
   | "gong-batak"
   | "talempong"
   | "midnight-celesta"
-  | "kristal-chime";
+  | "kristal-chime"
+  | "ombak-pantai";
 
 const SFX_URLS: Record<SfxName, string> = {
   "chat-pop": "/audio/sfx/chat-pop.mp3",
@@ -29,6 +30,7 @@ const SFX_URLS: Record<SfxName, string> = {
   talempong: "/audio/sfx/talempong.mp3",
   "midnight-celesta": "/audio/sfx/midnight-celesta.mp3",
   "kristal-chime": "/audio/sfx/kristal-chime.mp3",
+  "ombak-pantai": "/audio/sfx/ombak-pantai.mp3",
 };
 
 const SFX_VOLUMES: Record<SfxName, number> = {
@@ -46,6 +48,7 @@ const SFX_VOLUMES: Record<SfxName, number> = {
   talempong: 0.5,
   "midnight-celesta": 0.5,
   "kristal-chime": 0.5,
+  "ombak-pantai": 0.5,
 };
 
 const sfxCache = new Map<SfxName, HTMLAudioElement>();

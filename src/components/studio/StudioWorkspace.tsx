@@ -65,6 +65,7 @@ const MUSIC_PRESETS = [
   { value: "builtin:nikah-aceh", label: "Bungong Jeumpa Adat Aceh (Bawaan)" },
   { value: "builtin:nikah-chinese", label: "Gaohu Solo Lianhuan Kou Chinese (Bawaan)" },
   { value: "builtin:classic-valse", label: "Valse Chopin Pesta Istana (Bawaan)" },
+  { value: "builtin:nikah-pantai", label: "Ukulele Luau Pantai (Bawaan)" },
   { value: "builtin:classic-waltz-gentle", label: "Waltz Chopin Lembut (Bawaan)" },
   { value: "builtin:nocturne-chopin-c", label: "Nocturne Chopin C Minor (Bawaan)" },
   { value: "builtin:nocturne-chopin-f", label: "Nocturne Chopin F Minor (Bawaan)" },
@@ -135,6 +136,10 @@ const TEMPLATE_META: Record<
   "nikah-grand-ballroom": {
     label: "Nikah Ballroom Sinematik",
     badgeClass: "border-stone-300 bg-stone-50 text-stone-900",
+  },
+  "nikah-pantai-senja": {
+    label: "Nikah Pantai Sinematik",
+    badgeClass: "border-teal-300 bg-teal-50 text-teal-900",
   },
   "nikah-sunda": {
     label: "Nikah Adat Sunda",

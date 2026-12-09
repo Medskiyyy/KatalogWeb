@@ -19,6 +19,7 @@ export type TemplateId =
   | "nikah-batak-bolon"
   | "nikah-minang-gadang"
   | "nikah-grand-ballroom"
+  | "nikah-pantai-senja"
   | "nikah-sunda"
   | "nikah-motion"
   | ExtendedNikahTemplateId
@@ -516,13 +517,39 @@ export const BRAND = {
       tagline:
         "Tirai beludru emas tersibak ke ballroom yang bermandi cahaya pagi: lampu kristal turun dari plafon lalu menyala, foto mempelai bersinar di lengkung pelaminan bunga.",
       highlights: [
-        "Pembuka tirai kristal diiringi denting lonceng angin, lalu kamera mundur dari plafon ke pelaminan dengan rangkaian bunga di depan",
+        "Pembuka tirai beludru yang tersibak, lampu kristal turun dari plafon dan menyala, lalu kamera mundur ke pelaminan dengan rangkaian bunga di depan",
         "Kutipan bertinta emas, foto mempelai di bingkai cermin bersepuh, kartu meja bernama tamu yang dibalik untuk melihat jadwal",
         "Galeri dinding cermin, kisah cinta dalam kartu menu tiga hidangan, kado yang dibuka untuk rekening, serta RSVP & ucapan tamu",
       ],
       buyerFormTemplate: [
         "FORMAT ORDER - UNDANGAN GRAND BALLROOM SINEMATIK",
         "Pilihan Nama Link Web: (contoh: arya-kirana)",
+        "Mempelai Pria (panggilan, nama lengkap, putra dari Bapak/Ibu):",
+        "Mempelai Wanita (panggilan, nama lengkap, putri dari Bapak/Ibu):",
+        "Jadwal Upacara Pernikahan & Resepsi (hari, tanggal, jam, tempat, link Maps):",
+        "Kutipan pilihan & acara tambahan (opsional):",
+        "Kisah Singkat (3 momen), Rekening Tanda Kasih & Alamat Kirim Kado:",
+        "Nomor WhatsApp Konfirmasi Hadir & Foto Prewedding (5-6 foto):",
+      ].join("\n"),
+    },
+    {
+      id: "nikah-pantai-senja",
+      name: "Undangan Pantai Senja Sinematik",
+      category: "Pernikahan",
+      demoSlug: "bima-laras",
+      price: 79000,
+      priceLabel: "Rp79.000",
+      thumbnail: "/demo/pantai-cinematic/scene/poster.webp",
+      tagline:
+        "Kain putih tipis tertiup angin laut, lalu kamera mundur dari langit sore ke gazebo kayu di tepi pantai, camar melintas dan ombak menyapu pasir.",
+      highlights: [
+        "Pembuka kain tipis yang terbawa angin diiringi suara ombak, lalu kamera mundur dari matahari sore ke gazebo bunga di tepi pantai",
+        "Kutipan yang tertulis di pasir, tiket perahu bernama tamu yang disobek untuk melihat jadwal, galeri foto di tali jemuran",
+        "Kisah cinta dalam jejak kaki, pesan dalam botol yang dibuka untuk rekening, serta RSVP & ucapan tamu",
+      ],
+      buyerFormTemplate: [
+        "FORMAT ORDER - UNDANGAN PANTAI SENJA SINEMATIK",
+        "Pilihan Nama Link Web: (contoh: bima-laras)",
         "Mempelai Pria (panggilan, nama lengkap, putra dari Bapak/Ibu):",
         "Mempelai Wanita (panggilan, nama lengkap, putri dari Bapak/Ibu):",
         "Jadwal Upacara Pernikahan & Resepsi (hari, tanggal, jam, tempat, link Maps):",

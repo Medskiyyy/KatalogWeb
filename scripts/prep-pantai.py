@@ -59,6 +59,51 @@ def gazebo():
     return shadow
 
 
+def botol():
+    """Message bottle shot on magenta: key by how far red and blue both beat green (the clear
+    glass keeps only its highlights), then lift the cork out into its own layer so it can pop."""
+    im = Image.open(RAW / "botol.png").convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, _ = px[x, y]
+            m = min(r, b) - g - 0.5 * abs(r - b)
+            a = max(0, min(255, int((70 - m) * 255 / 48)))
+            spill = min(r, b) - g
+            if spill > 0:
+                r -= spill
+                b -= spill
+            px[x, y] = (r, g, b, a)
+    im.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(0.6)))
+    bbox = im.getchannel("A").point(lambda a: 255 if a > 10 else 0).getbbox()
+    box = (436, 78, 588, 236)
+    mask = Image.new("L", im.size)
+    mp = mask.load()
+    for y in range(box[1], box[3]):
+        for x in range(box[0], box[2]):
+            r, g, b, a = px[x, y]
+            if a > 40 and r > g + 12 and g > b + 8:
+                mp[x, y] = 255
+    # grow the cork mask over its light rim so no cut-out halo is left in the neck
+    mask = mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1))
+    cork = im.copy()
+    cork.putalpha(Image.composite(im.getchannel("A"), Image.new("L", im.size), mask))
+    body_alpha = im.getchannel("A").point(lambda a: a)
+    bp, mk = body_alpha.load(), mask.load()
+    for y in range(box[1] - 6, box[3] + 6):
+        for x in range(box[0] - 6, box[2] + 6):
+            bp[x, y] = bp[x, y] * (255 - mk[x, y]) // 255
+    for y in range(box[1] - 6, 153):  # above the glass rim everything is cork
+        for x in range(box[0] - 6, box[2] + 6):
+            bp[x, y] = 0
+    im.putalpha(body_alpha)
+    body = im.crop(bbox)
+    cork = cork.crop(bbox)
+    scale = 360 / body.width
+    size = (360, round(body.height * scale))
+    return body.resize(size, Image.LANCZOS), cork.resize(size, Image.LANCZOS)
+
+
 def kain():
     """Sheer white cloth shot on black: its brightness is its opacity; the colour is
     un-premultiplied so the folds stay white instead of turning grey."""
@@ -91,3 +136,6 @@ if __name__ == "__main__":
     for name in ("tebing-kelapa", "kelapa-depan", "bunga-depan", "camar"):
         save(key_blue(name), name)
     save(kain(), "kain-tipis")
+    body, cork = botol()
+    save(body, "botol")
+    save(cork, "botol-gabus")

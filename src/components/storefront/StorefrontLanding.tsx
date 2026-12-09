@@ -45,6 +45,7 @@ const ADAT_BASE_IDS = new Set<TemplateCatalogItem["id"]>([
 ]);
 const ROMANTIC_BASE_IDS = new Set<TemplateCatalogItem["id"]>([
   "nikah-grand-ballroom",
+  "nikah-pantai-senja",
   "nikah-garden",
   "nikah-motion",
 ]);
@@ -109,6 +110,7 @@ const HERO_TAB_LABELS: Record<TemplateCatalogItem["id"], string> = {
   "nikah-batak-bolon": "Batak Sinematik",
   "nikah-minang-gadang": "Minang Sinematik",
   "nikah-grand-ballroom": "Ballroom Sinematik",
+  "nikah-pantai-senja": "Pantai Sinematik",
   "nikah-sunda": "Adat Sunda",
   "nikah-motion": "Motion Bunga",
   ...(Object.fromEntries(
@@ -139,6 +141,7 @@ const STAGE_TINTS: Record<TemplateCatalogItem["id"], string> = {
   "nikah-batak-bolon": "#ECE7EA",
   "nikah-minang-gadang": "#EAF0F4",
   "nikah-grand-ballroom": "#F4EFE6",
+  "nikah-pantai-senja": "#F3ECE0",
   "nikah-sunda": "#EEF4EF",
   "nikah-motion": "#F4ECE0",
   ...(Object.fromEntries(

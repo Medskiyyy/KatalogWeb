@@ -32,6 +32,7 @@ export const BUILTIN_MUSIC_URLS: Record<string, string> = {
   "builtin:nikah-aceh": "/audio/music/nikah-aceh.mp3",
   "builtin:nikah-chinese": "/audio/music/nikah-chinese.mp3",
   "builtin:classic-valse": "/audio/music/classic-valse.mp3",
+  "builtin:nikah-pantai": "/audio/music/nikah-pantai.mp3",
   "builtin:nocturne-chopin-g": "/audio/music/nocturne-chopin-g.mp3",
   "builtin:nocturne-chopin-f": "/audio/music/nocturne-chopin-f.mp3",
   "builtin:classic-waltz-gentle": "/audio/music/classic-waltz-gentle.mp3",

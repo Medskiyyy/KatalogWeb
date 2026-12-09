@@ -445,6 +445,11 @@ export const SiteConfigSchema = z.discriminatedUnion("templateId", [
   }),
   z.object({
     ...BaseSiteFields,
+    templateId: z.literal("nikah-pantai-senja"),
+    data: NikahDataSchema,
+  }),
+  z.object({
+    ...BaseSiteFields,
     templateId: z.literal("nikah-pink-castle"),
     data: NikahDataSchema,
   }),
@@ -573,6 +578,7 @@ export type NikahSiteConfig = Extract<
       | "nikah-batak-bolon"
       | "nikah-minang-gadang"
       | "nikah-grand-ballroom"
+      | "nikah-pantai-senja"
       | "nikah-sunda"
       | "nikah-motion"
       | ExtendedNikahTemplateId;
@@ -1876,6 +1882,128 @@ export function createDefaultSiteConfig(
             }
           ]
         },
+      };
+
+    case "nikah-pantai-senja":
+      return {
+        slug: cleanedSlug,
+        templateId,
+        title: "Pernikahan Bima & Laras",
+        seoDescription: "Undangan pernikahan Bima Satria Nugraha dan Larasati Putri Anjani di tepi Pantai Jimbaran, Bali.",
+        createdAt: today,
+        orderNote: "Order baru Shopee",
+        musicTrack: "builtin:nikah-pantai",
+        data: {
+            "bride": {
+              "nickname": "Laras",
+              "fullName": "Larasati Putri Anjani",
+              "parents": "Putri dari Bapak Made Suardana & Ibu Ni Luh Sari",
+              "photoUrl": "/demo/nikah-bride.webp"
+            },
+            "groom": {
+              "nickname": "Bima",
+              "fullName": "Bima Satria Nugraha",
+              "parents": "Putra dari Bapak Agus Nugraha & Ibu Wulan Hapsari",
+              "photoUrl": "/demo/nikah-groom.webp"
+            },
+            "weddingDateIso": "2027-07-17T16:00:00+08:00",
+            "blessingQuote": {
+              "text": "Seperti ombak yang selalu\nkembali ke pantainya,\nkami memilih pulang\npada satu sama lain.",
+              "source": "Bima & Laras"
+            },
+            "akad": {
+              "dateLabel": "Sabtu, 17 Juli 2027",
+              "timeLabel": "16.00 - 17.00 WITA",
+              "venueName": "Pantai Jimbaran, Bali",
+              "address": "Jl. Pantai Kedonganan, Jimbaran, Kuta Selatan, Badung, Bali",
+              "mapsUrl": "https://maps.google.com/?q=-8.7706,115.1666"
+            },
+            "resepsi": {
+              "dateLabel": "Sabtu, 17 Juli 2027",
+              "timeLabel": "18.00 - 21.00 WITA",
+              "venueName": "Pantai Jimbaran, Bali",
+              "address": "Jl. Pantai Kedonganan, Jimbaran, Kuta Selatan, Badung, Bali",
+              "mapsUrl": "https://maps.google.com/?q=-8.7706,115.1666"
+            },
+            "storyTimeline": [
+              {
+                "year": "2020",
+                "title": "Satu Perahu Snorkeling",
+                "description": "Liburan kantor yang berbeda, satu perahu yang sama. Bima meminjamkan kacamata selam, Laras meminjamkan senyumnya."
+              },
+              {
+                "year": "2025",
+                "title": "Lamaran Saat Senja",
+                "description": "Di pantai yang sama, Bima berlutut ketika matahari turun, dan Laras menjawab iya sebelum ombak sempat datang."
+              },
+              {
+                "year": "2027",
+                "title": "Pulang ke Tepi Pantai",
+                "description": "Kami mengikat janji di tempat semuanya dimulai, bersama orang-orang yang paling kami sayangi."
+              }
+            ],
+            "gallery": [
+              "/demo/nikah-couple.webp",
+              "/demo/nikah-gallery-1.webp",
+              "/demo/nikah-gallery-2.webp",
+              "/demo/nikah-gallery-3.webp",
+              "/demo/nikah-gallery-4.webp",
+              "/demo/nikah-gallery-5.webp"
+            ],
+            "digitalEnvelopes": [
+              {
+                "bankName": "BCA",
+                "accountNumber": "7710293845",
+                "accountHolder": "Larasati Putri Anjani"
+              },
+              {
+                "bankName": "BNI",
+                "accountNumber": "0912837465",
+                "accountHolder": "Bima Satria Nugraha"
+              }
+            ],
+            "rsvpWhatsapp": "6281234567890",
+            "dresscode": {
+              "note": "Busana santai rapi untuk di pantai: linen atau katun, dengan nuansa pasir, putih, dan toska. Disarankan memakai alas kaki yang nyaman di pasir.",
+              "colors": [
+                {
+                  "label": "Pasir",
+                  "hex": "#E8D9C0"
+                },
+                {
+                  "label": "Putih",
+                  "hex": "#FFFDF8"
+                },
+                {
+                  "label": "Toska",
+                  "hex": "#2F8C91"
+                }
+              ]
+            },
+            "giftAddress": {
+              "recipient": "Bima & Laras (0812-3456-7890)",
+              "address": "Jl. Pantai Kedonganan No. 8, Jimbaran, Badung, Bali"
+            },
+            "initialPrayers": [
+              {
+                "name": "Keluarga Besar Suardana",
+                "relation": "Hadir",
+                "message": "Selamat menempuh hidup baru, semoga cintanya seluas laut dan sehangat senja Jimbaran."
+              },
+              {
+                "name": "Teman Snorkeling 2020",
+                "relation": "Hadir",
+                "message": "Dari satu perahu jadi satu bahtera. Kami pasti datang, bawa sandal!"
+              }
+            ],
+            "culturalNote": "Dengan penuh rasa syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan merayakan hari pernikahan kami di tepi pantai.",
+            "ceremonyExtras": [
+              {
+                "label": "Makan Malam Tepi Pantai",
+                "detail": "Setelah resepsi, makan malam hidangan laut bersama di bawah lampu gantung, pukul 19.00 WITA."
+              }
+            ]
+          },
       };
 
     case "nikah-sunda":
